@@ -1,0 +1,104 @@
+@page "/hr"
+@inject HrApiService HrService
+@inject ISnackbar Snackbar
+
+<PageTitle>Nhân sự - CoreBiz ERP</PageTitle>
+
+<MudStack Spacing="4">
+    <MudStack Spacing="0">
+        <MudText Typo="Typo.h5"><b>Nhân sự — Hồ sơ nhân viên</b></MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">Quản lý thông tin nhân sự theo phòng ban, chức vụ và ngày vào làm.</MudText>
+    </MudStack>
+
+    <MudPaper Class="pa-5" Elevation="2">
+        <MudText Typo="Typo.h6" Class="mb-3">Thêm hồ sơ nhân viên</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudTextField Label="Mã nhân viên (trống tự sinh)" @bind-Value="_model.EmployeeCode" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="5">
+                <MudTextField Label="Họ và tên" @bind-Value="_model.FullName" Variant="Variant.Outlined" Required="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="4">
+                <MudSelect T="string" Label="Phòng ban" @bind-Value="_model.Department" Variant="Variant.Outlined">
+                    <MudSelectItem T="string" Value="@("Phòng Kế toán")">Phòng Kế toán</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Xưởng Sản xuất")">Xưởng Sản xuất</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Kho vận")">Kho vận</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Phòng Nhân sự")">Phòng Nhân sự</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Phòng Kỹ thuật")">Phòng Kỹ thuật</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudTextField Label="Chức vụ" @bind-Value="_model.Position" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudTextField Label="Email" @bind-Value="_model.Email" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudTextField Label="Số điện thoại" @bind-Value="_model.Phone" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudDatePicker Label="Ngày vào làm" @bind-Date="_model.JoinDate" Variant="Variant.Outlined" DateFormat="dd/MM/yyyy" />
+            </MudItem>
+        </MudGrid>
+        <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAddAlt1" OnClick="SaveAsync">
+                Lưu hồ sơ nhân viên
+            </MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <MudPaper Class="pa-4" Elevation="2">
+        <MudTable Items="_items" Hover="true" Striped="true" Dense="true" Elevation="0">
+            <HeaderContent>
+                <MudTh>Mã NV</MudTh>
+                <MudTh>Họ và tên</MudTh>
+                <MudTh>Phòng ban</MudTh>
+                <MudTh>Chức vụ</MudTh>
+                <MudTh>Email</MudTh>
+                <MudTh>Ngày vào</MudTh>
+                <MudTh>Trạng thái</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.EmployeeCode</b></MudTd>
+                <MudTd>@context.FullName</MudTd>
+                <MudTd>@context.Department</MudTd>
+                <MudTd>@context.Position</MudTd>
+                <MudTd>@context.Email</MudTd>
+                <MudTd>@context.JoinDate?.ToString("dd/MM/yyyy")</MudTd>
+                <MudTd><MudChip T="string" Color="Color.Success" Size="Size.Small">@context.Status</MudChip></MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+</MudStack>
+
+@code {
+    private EmployeeDto _model = new();
+    private IReadOnlyList<EmployeeDto> _items = [];
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try { _items = await HrService.GetAllAsync(); }
+        catch { Snackbar.Add("Chưa kết nối được CoreBiz.Erp.Api.", Severity.Warning); }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_model.FullName))
+        {
+            Snackbar.Add("Vui lòng nhập họ tên nhân viên.", Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            await HrService.CreateAsync(_model);
+            _model = new();
+            Snackbar.Add("Đã lưu hồ sơ nhân viên.", Severity.Success);
+            await LoadAsync();
+        }
+        catch { Snackbar.Add("Không gửi được do API chưa chạy.", Severity.Error); }
+    }
+}

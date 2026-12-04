@@ -1,0 +1,326 @@
+@page
+@model CoreBiz.Public.Web.Pages.IndexModel
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+
+<!-- HERO SECTION -->
+<section class="hero-section py-5 py-lg-6">
+    <div class="container py-lg-4">
+        <div class="row align-items-center gy-5">
+            <div class="col-lg-6" data-aos="fade-right">
+                <span class="hero-pill mb-3 d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-patch-check-fill text-primary"></i>
+                    Tiêu chuẩn chất lượng ISO 9001:2015
+                </span>
+                <h1 class="display-5 fw-bold lh-sm mb-3 text-slate-900">
+                    @Model.Profile.Slogan
+                </h1>
+                <p class="lead text-secondary mb-4">
+                    @Model.Profile.SubHeadline
+                </p>
+                <div class="d-flex flex-wrap gap-3 mb-5">
+                    <a href="#products" class="btn btn-primary btn-lg rounded-pill px-4 fw-semibold shadow">
+                        Khám phá năng lực <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                    <a href="#contact" class="btn btn-outline-dark btn-lg rounded-pill px-4 fw-semibold">
+                        Đặt lịch tư vấn
+                    </a>
+                </div>
+
+                <div class="row g-3 pt-2">
+                    <div class="col-4">
+                        <div class="stat-box">
+                            <div class="fs-3 fw-bold text-primary">
+                                <span class="count-up" data-target="@Model.Profile.YearsExperience">@Model.Profile.YearsExperience</span>+
+                            </div>
+                            <div class="small text-secondary">Năm kinh nghiệm</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat-box">
+                            <div class="fs-3 fw-bold text-primary">
+                                <span class="count-up" data-target="@Model.Profile.PartnerCount">@Model.Profile.PartnerCount</span>+
+                            </div>
+                            <div class="small text-secondary">Đối tác tin cậy</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat-box">
+                            <div class="fs-3 fw-bold text-success">@Model.Profile.OnTimeRate%</div>
+                            <div class="small text-secondary">Đúng tiến độ</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6" data-aos="fade-left">
+                <div class="hero-showcase-card p-4 p-lg-5">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <div class="small text-uppercase text-primary fw-bold">Năng lực nhà máy</div>
+                            <h3 class="h5 fw-bold mb-0">Hệ sinh thái Sản xuất & Vận hành</h3>
+                        </div>
+                        <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">
+                            <i class="bi bi-circle-fill me-1 small"></i> Hoạt động 24/7
+                        </span>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="mini-feature-card">
+                                <i class="bi bi-cpu text-primary fs-3 mb-2 d-block"></i>
+                                <div class="fw-bold">Gia công CNC 5 trục</div>
+                                <div class="small text-secondary">Độ chính xác ±0.005mm</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="mini-feature-card">
+                                <i class="bi bi-boxes text-teal fs-3 mb-2 d-block"></i>
+                                <div class="fw-bold">Sản xuất hàng loạt</div>
+                                <div class="small text-secondary">Đáp ứng đơn lớn OEM</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="mini-feature-card">
+                                <i class="bi bi-shield-check text-success fs-3 mb-2 d-block"></i>
+                                <div class="fw-bold">Kiểm định CO / CQ</div>
+                                <div class="small text-secondary">100% QC trước giao</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="mini-feature-card">
+                                <i class="bi bi-graph-up-arrow text-warning fs-3 mb-2 d-block"></i>
+                                <div class="fw-bold">Quản trị bằng ERP</div>
+                                <div class="small text-secondary">Minh bạch tiến độ đơn</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- GIÁ TRỊ CỐT LÕI -->
+<section id="about" class="py-5 bg-white">
+    <div class="container py-4">
+        <div class="text-center mx-auto mb-5" style="max-width: 660px;" data-aos="fade-up">
+            <span class="section-eyebrow">VÌ SAO CHỌN COREBIZ</span>
+            <h2 class="fw-bold mt-2">Chất lượng tạo niềm tin — Tiến độ tạo uy tín</h2>
+            <p class="text-secondary">Chúng tôi kết hợp đội ngũ kỹ sư giàu kinh nghiệm với hệ thống quản trị số hóa để mọi đơn hàng đều chuẩn xác.</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="50">
+                <div class="value-card h-100 p-4">
+                    <div class="icon-circle mb-3"><i class="bi bi-award"></i></div>
+                    <h3 class="h6 fw-bold">Chính xác tuyệt đối</h3>
+                    <p class="small text-secondary mb-0">Kiểm tra kích thước bằng máy đo CMM trước khi đóng gói xuất xưởng.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="120">
+                <div class="value-card h-100 p-4">
+                    <div class="icon-circle mb-3"><i class="bi bi-clock-history"></i></div>
+                    <h3 class="h6 fw-bold">Cam kết đúng hẹn</h3>
+                    <p class="small text-secondary mb-0">Theo dõi từng công đoạn theo thời gian thực qua hệ thống CoreBiz ERP.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="190">
+                <div class="value-card h-100 p-4">
+                    <div class="icon-circle mb-3"><i class="bi bi-cash-coin"></i></div>
+                    <h3 class="h6 fw-bold">Chi phí tối ưu</h3>
+                    <p class="small text-secondary mb-0">Tư vấn vật liệu và phương án gia công giúp doanh nghiệp tiết kiệm 15–20%.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="260">
+                <div class="value-card h-100 p-4">
+                    <div class="icon-circle mb-3"><i class="bi bi-headset"></i></div>
+                    <h3 class="h6 fw-bold">Đồng hành tận tâm</h3>
+                    <p class="small text-secondary mb-0">Kỹ sư hỗ trợ kỹ thuật trực tiếp từ khâu bản vẽ đến bảo hành sau bán.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- SẢN PHẨM & DỊCH VỤ NỔI BẬT (SWIPER) -->
+<section id="products" class="py-5">
+    <div class="container py-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3" data-aos="fade-up">
+            <div>
+                <span class="section-eyebrow">SẢN PHẨM & NĂNG LỰC</span>
+                <h2 class="fw-bold mt-2 mb-0">Giải pháp sản xuất nổi bật</h2>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-secondary rounded-circle swiper-prev-btn" type="button" aria-label="Trước">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <button class="btn btn-outline-secondary rounded-circle swiper-next-btn" type="button" aria-label="Tiếp">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="swiper product-swiper pb-4" data-aos="fade-up">
+            <div class="swiper-wrapper">
+                @foreach (var item in Model.Products)
+                {
+                    <div class="swiper-slide h-auto">
+                        <div class="product-card h-100 p-4 d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">@item.Category</span>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">@item.Badge</span>
+                                </div>
+                                <h3 class="h5 fw-bold mb-2">@item.Name</h3>
+                                <div class="small text-primary fw-semibold mb-2">@item.Highlight</div>
+                                <p class="text-secondary small mb-4">@item.Summary</p>
+                            </div>
+                            <a href="#contact" class="btn btn-light border rounded-pill fw-semibold w-100">
+                                Yêu cầu báo giá <i class="bi bi-arrow-up-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="swiper-pagination"></div>
+        </div>
+    </div>
+</section>
+
+<!-- QUY TRÌNH HỢP TÁC -->
+<section id="process" class="py-5 bg-white">
+    <div class="container py-4">
+        <div class="text-center mx-auto mb-5" style="max-width: 620px;" data-aos="fade-up">
+            <span class="section-eyebrow">QUY TRÌNH LÀM VIỆC</span>
+            <h2 class="fw-bold mt-2">4 bước hợp tác nhanh gọn, minh bạch</h2>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3" data-aos="zoom-in" data-aos-delay="50">
+                <div class="step-card p-4 h-100">
+                    <div class="step-num">01</div>
+                    <h4 class="h6 fw-bold mt-3">Tiếp nhận bản vẽ</h4>
+                    <p class="small text-secondary mb-0">Phân tích yêu cầu kỹ thuật, vật liệu và sản lượng dự kiến trong 24h.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3" data-aos="zoom-in" data-aos-delay="120">
+                <div class="step-card p-4 h-100">
+                    <div class="step-num">02</div>
+                    <h4 class="h6 fw-bold mt-3">Báo giá & Làm mẫu</h4>
+                    <p class="small text-secondary mb-0">Báo giá chi tiết minh bạch và gia công mẫu thử để khách hàng duyệt.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3" data-aos="zoom-in" data-aos-delay="190">
+                <div class="step-card p-4 h-100">
+                    <div class="step-num">03</div>
+                    <h4 class="h6 fw-bold mt-3">Sản xuất & Kiểm định</h4>
+                    <p class="small text-secondary mb-0">Vận hành sản xuất hàng loạt kết hợp QC nghiêm ngặt từng lô hàng.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3" data-aos="zoom-in" data-aos-delay="260">
+                <div class="step-card p-4 h-100">
+                    <div class="step-num">04</div>
+                    <h4 class="h6 fw-bold mt-3">Giao hàng & Hậu mãi</h4>
+                    <p class="small text-secondary mb-0">Bàn giao đúng tiến độ kèm chứng từ CO/CQ và bảo hành dài hạn.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- TIN TỨC DOANH NGHIỆP -->
+<section id="news" class="py-5">
+    <div class="container py-4">
+        <div class="mb-4" data-aos="fade-up">
+            <span class="section-eyebrow">TIN TỨC & SỰ KIỆN</span>
+            <h2 class="fw-bold mt-2">Cập nhật hoạt động mới nhất</h2>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var post in Model.News)
+            {
+                <div class="col-md-4" data-aos="fade-up">
+                    <article class="news-card h-100 p-4 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between small text-secondary mb-2">
+                                <span class="text-primary fw-semibold">@post.Category</span>
+                                <span>@post.PublishedDate.ToString("dd/MM/yyyy")</span>
+                            </div>
+                            <h3 class="h6 fw-bold mb-2">@post.Title</h3>
+                            <p class="small text-secondary mb-0">@post.Excerpt</p>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- LIÊN HỆ TƯ VẤN -->
+<section id="contact" class="py-5">
+    <div class="container">
+        <div class="contact-banner p-4 p-lg-5" data-aos="fade-up">
+            <div class="row gy-4 align-items-center">
+                <div class="col-lg-5 text-white">
+                    <span class="badge bg-white bg-opacity-25 rounded-pill px-3 py-2 mb-3">Tư vấn miễn phí 1-1</span>
+                    <h2 class="fw-bold mb-3">Sẵn sàng đồng hành cùng dự án của bạn</h2>
+                    <p class="text-white-50 mb-4">
+                        Để lại thông tin, đội ngũ kỹ sư & kinh doanh của @Model.Profile.CompanyName sẽ liên hệ tư vấn giải pháp và báo giá tối ưu nhất.
+                    </p>
+                    <div class="d-flex flex-column gap-2 small">
+                        <div><i class="bi bi-telephone-fill me-2"></i> Hotline: <strong>@Model.Profile.Hotline</strong></div>
+                        <div><i class="bi bi-envelope-fill me-2"></i> Email: <strong>@Model.Profile.Email</strong></div>
+                        <div><i class="bi bi-geo-alt-fill me-2"></i> @Model.Profile.Address</div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="bg-white rounded-4 p-4 p-lg-4 shadow">
+                        @if (!string.IsNullOrEmpty(Model.ContactFeedback))
+                        {
+                            <div class="alert @(Model.ContactSubmitted ? "alert-success" : "alert-warning") mb-3">
+                                @Model.ContactFeedback
+                            </div>
+                        }
+
+                        <form method="post" asp-page-handler="Contact">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Họ và tên *</label>
+                                    <input asp-for="Inquiry.FullName" class="form-control" placeholder="Nguyễn Văn A" required />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Số điện thoại *</label>
+                                    <input asp-for="Inquiry.Phone" class="form-control" placeholder="090..." required />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Doanh nghiệp</label>
+                                    <input asp-for="Inquiry.Company" class="form-control" placeholder="Tên công ty" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Dịch vụ quan tâm</label>
+                                    <select asp-for="Inquiry.ServiceInterest" class="form-select">
+                                        <option value="Gia công cơ khí chính xác">Gia công cơ khí chính xác</option>
+                                        <option value="Sản xuất tủ điện & vỏ máy">Sản xuất tủ điện & vỏ máy</option>
+                                        <option value="Hợp tác gia công OEM">Hợp tác gia công OEM</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small fw-semibold">Nội dung yêu cầu</label>
+                                    <textarea asp-for="Inquiry.Message" rows="3" class="form-control" placeholder="Mô tả sơ bộ sản phẩm hoặc số lượng cần báo giá..."></textarea>
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill fw-semibold">
+                                        Gửi yêu cầu báo giá <i class="bi bi-send ms-1"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

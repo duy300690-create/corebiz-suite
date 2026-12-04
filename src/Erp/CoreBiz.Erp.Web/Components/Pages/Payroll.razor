@@ -1,0 +1,114 @@
+@page "/payroll"
+@inject PayrollApiService PayrollService
+@inject ISnackbar Snackbar
+
+<PageTitle>Tiền lương - CoreBiz ERP</PageTitle>
+
+<MudStack Spacing="4">
+    <MudStack Spacing="0">
+        <MudText Typo="Typo.h5"><b>Tiền lương — Bảng lương tháng</b></MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">Tính lương cơ bản, phụ cấp, thưởng, khấu trừ và phê duyệt chi trả lương.</MudText>
+    </MudStack>
+
+    <MudPaper Class="pa-5" Elevation="2">
+        <MudText Typo="Typo.h6" Class="mb-3">Lập phiếu lương</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="4" md="3">
+                <MudTextField Label="Mã nhân viên" @bind-Value="_model.EmployeeCode" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="8" md="5">
+                <MudTextField Label="Họ tên nhân viên" @bind-Value="_model.EmployeeName" Variant="Variant.Outlined" Required="true" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="2">
+                <MudTextField Label="Kỳ lương (YYYY-MM)" @bind-Value="_model.Period" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="2">
+                <MudSelect T="string" Label="Trạng thái" @bind-Value="_model.Status" Variant="Variant.Outlined">
+                    <MudSelectItem T="string" Value="@("Chờ duyệt")">Chờ duyệt</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Đã duyệt")">Đã duyệt</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Đã chi trả")">Đã chi trả</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudNumericField T="decimal" Label="Lương cơ bản (VNĐ)" @bind-Value="_model.BaseSalary" Variant="Variant.Outlined" Format="N0" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudNumericField T="decimal" Label="Phụ cấp (VNĐ)" @bind-Value="_model.Allowance" Variant="Variant.Outlined" Format="N0" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudNumericField T="decimal" Label="Thưởng hiệu suất (VNĐ)" @bind-Value="_model.Bonus" Variant="Variant.Outlined" Format="N0" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudNumericField T="decimal" Label="Khấu trừ BHXH/Thuế" @bind-Value="_model.Deduction" Variant="Variant.Outlined" Format="N0" />
+            </MudItem>
+        </MudGrid>
+        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mt-4">
+            <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Large">
+                Thực lĩnh dự kiến: @_model.NetSalary.ToString("N0") đ
+            </MudChip>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Payments" OnClick="SaveAsync">
+                Lưu phiếu lương
+            </MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <MudPaper Class="pa-4" Elevation="2">
+        <MudTable Items="_items" Hover="true" Striped="true" Dense="true" Elevation="0">
+            <HeaderContent>
+                <MudTh>Mã BL</MudTh>
+                <MudTh>Nhân viên</MudTh>
+                <MudTh>Kỳ</MudTh>
+                <MudTh>Lương CB</MudTh>
+                <MudTh>Phụ cấp + Thưởng</MudTh>
+                <MudTh>Khấu trừ</MudTh>
+                <MudTh>Thực lĩnh</MudTh>
+                <MudTh>Trạng thái</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.PayrollCode</b></MudTd>
+                <MudTd>@context.EmployeeName (@context.EmployeeCode)</MudTd>
+                <MudTd>@context.Period</MudTd>
+                <MudTd>@context.BaseSalary.ToString("N0") đ</MudTd>
+                <MudTd>@((context.Allowance + context.Bonus).ToString("N0")) đ</MudTd>
+                <MudTd>@context.Deduction.ToString("N0") đ</MudTd>
+                <MudTd><b>@context.NetSalary.ToString("N0") đ</b></MudTd>
+                <MudTd>
+                    <MudChip T="string" Color="@(context.Status == "Đã duyệt" ? Color.Success : Color.Warning)" Size="Size.Small">
+                        @context.Status
+                    </MudChip>
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+</MudStack>
+
+@code {
+    private PayrollEntryDto _model = new();
+    private IReadOnlyList<PayrollEntryDto> _items = [];
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try { _items = await PayrollService.GetAllAsync(); }
+        catch { Snackbar.Add("Chưa kết nối được CoreBiz.Erp.Api.", Severity.Warning); }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_model.EmployeeName))
+        {
+            Snackbar.Add("Vui lòng nhập họ tên nhân viên.", Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            await PayrollService.CreateAsync(_model);
+            _model = new();
+            Snackbar.Add("Đã lưu bảng lương.", Severity.Success);
+            await LoadAsync();
+        }
+        catch { Snackbar.Add("Không gửi được do API chưa chạy.", Severity.Error); }
+    }
+}

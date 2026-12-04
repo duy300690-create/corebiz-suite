@@ -1,0 +1,129 @@
+@page "/purchasing"
+@inject PurchasingApiService PurchasingService
+@inject ISnackbar Snackbar
+
+<PageTitle>Mua hàng & Nhà cung cấp - CoreBiz ERP</PageTitle>
+
+<MudStack Spacing="4">
+    <MudStack Spacing="0">
+        <MudText Typo="Typo.h5"><b>Mua hàng & Nhà cung cấp (Purchasing)</b></MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">Quản lý đơn đặt mua nguyên vật liệu (PO) và đánh giá nhà cung cấp đầu vào.</MudText>
+    </MudStack>
+
+    <MudPaper Class="pa-5" Elevation="2">
+        <MudText Typo="Typo.h6" Class="mb-3">Lập đơn mua hàng (PO)</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudTextField Label="Mã PO (trống tự sinh)" @bind-Value="_po.PoCode" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="4">
+                <MudSelect T="string" Label="Nhà cung cấp" @bind-Value="_po.SupplierName" Variant="Variant.Outlined">
+                    @foreach (var s in _suppliers)
+                    {
+                        <MudSelectItem T="string" Value="@s.Name">@s.Name (@s.Rating)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" md="5">
+                <MudTextField Label="Nội dung vật tư / hàng hóa" @bind-Value="_po.MaterialSummary" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudDatePicker Label="Ngày dự kiến nhận" @bind-Date="_po.ExpectedDate" Variant="Variant.Outlined" DateFormat="dd/MM/yyyy" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudNumericField T="decimal" Label="Tổng giá trị (VNĐ)" @bind-Value="_po.TotalAmount" Variant="Variant.Outlined" Format="N0" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudSelect T="string" Label="Trạng thái" @bind-Value="_po.Status" Variant="Variant.Outlined">
+                    <MudSelectItem T="string" Value="@("Chờ duyệt")">Chờ duyệt</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Đã duyệt")">Đã duyệt</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Đã nhập kho")">Đã nhập kho</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+        <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.LocalShipping" OnClick="SavePoAsync">
+                Tạo đơn mua hàng
+            </MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <MudTabs Elevation="2" Rounded="true" ApplyEffectsToContainer="true" PanelClass="pa-4">
+        <MudTabPanel Text="Đơn mua hàng (PO)" Icon="@Icons.Material.Filled.Assignment">
+            <MudTable Items="_orders" Hover="true" Striped="true" Dense="true" Elevation="0">
+                <HeaderContent>
+                    <MudTh>Mã PO</MudTh>
+                    <MudTh>Nhà cung cấp</MudTh>
+                    <MudTh>Vật tư</MudTh>
+                    <MudTh>Ngày nhận dự kiến</MudTh>
+                    <MudTh>Tổng tiền</MudTh>
+                    <MudTh>Trạng thái</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd><b>@context.PoCode</b></MudTd>
+                    <MudTd>@context.SupplierName</MudTd>
+                    <MudTd>@context.MaterialSummary</MudTd>
+                    <MudTd>@context.ExpectedDate?.ToString("dd/MM/yyyy")</MudTd>
+                    <MudTd><b>@context.TotalAmount.ToString("N0") đ</b></MudTd>
+                    <MudTd><MudChip T="string" Color="Color.Warning" Size="Size.Small">@context.Status</MudChip></MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudTabPanel>
+
+        <MudTabPanel Text="Danh bạ Nhà cung cấp" Icon="@Icons.Material.Filled.Business">
+            <MudTable Items="_suppliers" Hover="true" Striped="true" Dense="true" Elevation="0">
+                <HeaderContent>
+                    <MudTh>Mã NCC</MudTh>
+                    <MudTh>Tên nhà cung cấp</MudTh>
+                    <MudTh>Ngành hàng</MudTh>
+                    <MudTh>Điện thoại</MudTh>
+                    <MudTh>Email</MudTh>
+                    <MudTh>Xếp hạng</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd><b>@context.SupplierCode</b></MudTd>
+                    <MudTd>@context.Name</MudTd>
+                    <MudTd>@context.Category</MudTd>
+                    <MudTd>@context.Phone</MudTd>
+                    <MudTd>@context.Email</MudTd>
+                    <MudTd><MudChip T="string" Color="Color.Success" Size="Size.Small">@context.Rating</MudChip></MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudTabPanel>
+    </MudTabs>
+</MudStack>
+
+@code {
+    private PurchaseOrderDto _po = new();
+    private IReadOnlyList<SupplierDto> _suppliers = [];
+    private IReadOnlyList<PurchaseOrderDto> _orders = [];
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _suppliers = await PurchasingService.GetSuppliersAsync();
+            _orders = await PurchasingService.GetOrdersAsync();
+            if (string.IsNullOrEmpty(_po.SupplierName) && _suppliers.Count > 0)
+            {
+                _po.SupplierName = _suppliers[0].Name;
+            }
+        }
+        catch { Snackbar.Add("Chưa kết nối được CoreBiz.Erp.Api.", Severity.Warning); }
+    }
+
+    private async Task SavePoAsync()
+    {
+        try
+        {
+            await PurchasingService.CreateOrderAsync(_po);
+            var sup = _po.SupplierName;
+            _po = new() { SupplierName = sup };
+            Snackbar.Add("Đã tạo đơn mua hàng.", Severity.Success);
+            await LoadAsync();
+        }
+        catch { Snackbar.Add("Không gửi được do API chưa chạy.", Severity.Error); }
+    }
+}

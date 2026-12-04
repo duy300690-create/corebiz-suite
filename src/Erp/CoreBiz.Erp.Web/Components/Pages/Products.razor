@@ -1,0 +1,132 @@
+@page "/products"
+@inject ProductApiService ProductService
+@inject ISnackbar Snackbar
+
+<PageTitle>Quản lý sản phẩm - CoreBiz ERP</PageTitle>
+
+<MudStack Spacing="4">
+    <MudStack Spacing="0">
+        <MudText Typo="Typo.h5"><b>Quản lý sản phẩm & Vật tư</b></MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">Khai báo danh mục sản phẩm, giá vốn, giá bán và định mức tồn kho tối thiểu.</MudText>
+    </MudStack>
+
+    <MudPaper Class="pa-5" Elevation="2">
+        <MudText Typo="Typo.h6" Class="mb-3">Thêm sản phẩm mới</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudTextField Label="Mã SKU (trống sẽ tự sinh)" @bind-Value="_model.Sku" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="5">
+                <MudTextField Label="Tên sản phẩm" @bind-Value="_model.Name" Variant="Variant.Outlined" Required="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="4">
+                <MudSelect T="string" Label="Nhóm sản phẩm" @bind-Value="_model.Category" Variant="Variant.Outlined">
+                    <MudSelectItem T="string" Value="@("Cơ khí chính xác")">Cơ khí chính xác</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Tủ điện & Vỏ máy")">Tủ điện & Vỏ máy</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Kết cấu thép")">Kết cấu thép</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Nguyên vật liệu")">Nguyên vật liệu</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudSelect T="string" Label="Đơn vị tính" @bind-Value="_model.Unit" Variant="Variant.Outlined">
+                    <MudSelectItem T="string" Value="@("Cái")">Cái</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Bộ")">Bộ</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Thanh")">Thanh</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Kg")">Kg</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudNumericField T="decimal" Label="Giá vốn (VNĐ)" @bind-Value="_model.CostPrice" Variant="Variant.Outlined" Format="N0" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudNumericField T="decimal" Label="Giá bán (VNĐ)" @bind-Value="_model.SalePrice" Variant="Variant.Outlined" Format="N0" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudNumericField T="int" Label="Định mức tồn tối thiểu" @bind-Value="_model.MinStockLevel" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" md="9">
+                <MudTextField Label="Mô tả kỹ thuật" @bind-Value="_model.Description" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" md="3" Class="d-flex align-center">
+                <MudSwitch T="bool" @bind-Value="_model.IsActive" Color="Color.Primary" Label="Đang kinh doanh" />
+            </MudItem>
+        </MudGrid>
+        <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Save" OnClick="SaveAsync">
+                Lưu sản phẩm
+            </MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <MudPaper Class="pa-4" Elevation="2">
+        <MudTable Items="_items" Hover="true" Striped="true" Dense="true" Elevation="0" Filter="new Func<ProductDto, bool>(FilterFunc)">
+            <ToolBarContent>
+                <MudText Typo="Typo.h6">Danh mục sản phẩm</MudText>
+                <MudSpacer />
+                <MudTextField @bind-Value="_search" Placeholder="Tìm mã SKU hoặc tên..." Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true" />
+            </ToolBarContent>
+            <HeaderContent>
+                <MudTh>Mã SKU</MudTh>
+                <MudTh>Tên sản phẩm</MudTh>
+                <MudTh>Danh mục</MudTh>
+                <MudTh>ĐVT</MudTh>
+                <MudTh>Giá vốn</MudTh>
+                <MudTh>Giá bán</MudTh>
+                <MudTh>Trạng thái</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.Sku</b></MudTd>
+                <MudTd>@context.Name</MudTd>
+                <MudTd>@context.Category</MudTd>
+                <MudTd>@context.Unit</MudTd>
+                <MudTd>@context.CostPrice.ToString("N0") đ</MudTd>
+                <MudTd>@context.SalePrice.ToString("N0") đ</MudTd>
+                <MudTd>
+                    <MudChip T="string" Color="@(context.IsActive ? Color.Success : Color.Default)" Size="Size.Small">
+                        @(context.IsActive ? "Đang bán" : "Ngừng bán")
+                    </MudChip>
+                </MudTd>
+            </RowTemplate>
+            <PagerContent>
+                <MudTablePager />
+            </PagerContent>
+        </MudTable>
+    </MudPaper>
+</MudStack>
+
+@code {
+    private ProductDto _model = new();
+    private IReadOnlyList<ProductDto> _items = [];
+    private string _search = string.Empty;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try { _items = await ProductService.GetAllAsync(); }
+        catch { Snackbar.Add("Chưa kết nối được CoreBiz.Erp.Api.", Severity.Warning); }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_model.Name))
+        {
+            Snackbar.Add("Vui lòng nhập tên sản phẩm.", Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            await ProductService.CreateAsync(_model);
+            _model = new();
+            Snackbar.Add("Đã lưu sản phẩm thành công.", Severity.Success);
+            await LoadAsync();
+        }
+        catch { Snackbar.Add("Không gửi được yêu cầu do API chưa chạy.", Severity.Error); }
+    }
+
+    private bool FilterFunc(ProductDto item)
+        => string.IsNullOrWhiteSpace(_search) ||
+           item.Sku.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+           item.Name.Contains(_search, StringComparison.OrdinalIgnoreCase);
+}

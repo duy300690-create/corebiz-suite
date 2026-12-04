@@ -1,0 +1,103 @@
+@page "/customers"
+@inject CustomerApiService CustomerService
+@inject ISnackbar Snackbar
+
+<PageTitle>Khách hàng (CRM) - CoreBiz ERP</PageTitle>
+
+<MudStack Spacing="4">
+    <MudStack Spacing="0">
+        <MudText Typo="Typo.h5"><b>Khách hàng & Đối tác (CRM)</b></MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">Quản lý thông tin doanh nghiệp đối tác, người liên hệ và hạn mức công nợ.</MudText>
+    </MudStack>
+
+    <MudPaper Class="pa-5" Elevation="2">
+        <MudText Typo="Typo.h6" Class="mb-3">Thêm khách hàng mới</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudTextField Label="Mã KH (trống tự sinh)" @bind-Value="_model.CustomerCode" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="5">
+                <MudTextField Label="Tên công ty / Khách hàng" @bind-Value="_model.CompanyName" Variant="Variant.Outlined" Required="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="4">
+                <MudSelect T="string" Label="Phân khúc" @bind-Value="_model.Segment" Variant="Variant.Outlined">
+                    <MudSelectItem T="string" Value="@("Doanh nghiệp (B2B)")">Doanh nghiệp (B2B)</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("OEM / Đối tác lớn")">OEM / Đối tác lớn</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Khách lẻ (B2C)")">Khách lẻ (B2C)</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudTextField Label="Người liên hệ" @bind-Value="_model.ContactPerson" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudTextField Label="Số điện thoại" @bind-Value="_model.Phone" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudTextField Label="Email" @bind-Value="_model.Email" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" sm="4" md="3">
+                <MudNumericField T="decimal" Label="Hạn mức công nợ" @bind-Value="_model.CreditLimit" Variant="Variant.Outlined" Format="N0" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField Label="Ghi chú chăm sóc" @bind-Value="_model.Note" Variant="Variant.Outlined" />
+            </MudItem>
+        </MudGrid>
+        <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd" OnClick="SaveAsync">
+                Lưu khách hàng
+            </MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <MudPaper Class="pa-4" Elevation="2">
+        <MudTable Items="_items" Hover="true" Striped="true" Dense="true" Elevation="0">
+            <HeaderContent>
+                <MudTh>Mã KH</MudTh>
+                <MudTh>Doanh nghiệp</MudTh>
+                <MudTh>Người liên hệ</MudTh>
+                <MudTh>Điện thoại</MudTh>
+                <MudTh>Phân khúc</MudTh>
+                <MudTh>Hạn mức công nợ</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd><b>@context.CustomerCode</b></MudTd>
+                <MudTd>@context.CompanyName</MudTd>
+                <MudTd>@context.ContactPerson</MudTd>
+                <MudTd>@context.Phone</MudTd>
+                <MudTd><MudChip T="string" Color="Color.Primary" Size="Size.Small">@context.Segment</MudChip></MudTd>
+                <MudTd>@context.CreditLimit.ToString("N0") đ</MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+</MudStack>
+
+@code {
+    private CustomerDto _model = new();
+    private IReadOnlyList<CustomerDto> _items = [];
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try { _items = await CustomerService.GetAllAsync(); }
+        catch { Snackbar.Add("Chưa kết nối được CoreBiz.Erp.Api.", Severity.Warning); }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_model.CompanyName))
+        {
+            Snackbar.Add("Vui lòng nhập tên khách hàng.", Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            await CustomerService.CreateAsync(_model);
+            _model = new();
+            Snackbar.Add("Đã lưu khách hàng.", Severity.Success);
+            await LoadAsync();
+        }
+        catch { Snackbar.Add("Không gửi được do API chưa chạy.", Severity.Error); }
+    }
+}
