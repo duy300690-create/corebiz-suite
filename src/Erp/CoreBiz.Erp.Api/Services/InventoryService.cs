@@ -77,6 +77,8 @@ public class InventoryService(IAuditLogService auditLog) : IInventoryService
         }
     ];
 
+    private int _nextTxNumber = 3;
+
     public Task<IReadOnlyList<WarehouseStockDto>> GetStocksAsync()
         => Task.FromResult<IReadOnlyList<WarehouseStockDto>>(_stocks.ToList());
 
@@ -88,20 +90,73 @@ public class InventoryService(IAuditLogService auditLog) : IInventoryService
         if (string.IsNullOrWhiteSpace(dto.TransactionCode))
         {
             var prefix = dto.Type == "Nhập kho" ? "NK" : "XK";
-            dto.TransactionCode = $"{prefix}-2026-{_transactions.Count + 1:D3}";
+            dto.TransactionCode = $"{prefix}-2026-{_nextTxNumber++:D3}";
         }
 
+        var stock = ApplyStockDelta(dto.WarehouseName, dto.Sku, dto.ProductName, dto.Type, dto.Quantity, isReverse: false);
+        if (string.IsNullOrWhiteSpace(dto.ProductName))
+        {
+            dto.ProductName = stock.ProductName;
+        }
+
+        _transactions.Insert(0, dto);
+        auditLog.Record("Thủ kho", "Kho vận", dto.Type, $"{dto.TransactionCode}: {dto.Type} {dto.Quantity} {stock.Unit} {stock.ProductName}");
+        return Task.FromResult(dto);
+    }
+
+    public Task<StockTransactionDto?> UpdateTransactionAsync(string transactionCode, StockTransactionDto dto)
+    {
+        var existing = _transactions.FirstOrDefault(t => t.TransactionCode.Equals(transactionCode, StringComparison.OrdinalIgnoreCase));
+        if (existing is null) return Task.FromResult<StockTransactionDto?>(null);
+
+        // Hoàn lại số tồn cũ trước khi áp dụng số liệu mới
+        ApplyStockDelta(existing.WarehouseName, existing.Sku, existing.ProductName, existing.Type, existing.Quantity, isReverse: true);
+
+        existing.TransactionDate = dto.TransactionDate;
+        existing.Type = dto.Type;
+        existing.WarehouseName = dto.WarehouseName;
+        existing.Sku = dto.Sku;
+        existing.ProductName = dto.ProductName;
+        existing.Quantity = dto.Quantity;
+        existing.ReferenceCode = dto.ReferenceCode;
+        existing.Note = dto.Note;
+
+        var stock = ApplyStockDelta(existing.WarehouseName, existing.Sku, existing.ProductName, existing.Type, existing.Quantity, isReverse: false);
+        if (string.IsNullOrWhiteSpace(existing.ProductName))
+        {
+            existing.ProductName = stock.ProductName;
+        }
+
+        auditLog.Record("Thủ kho", "Kho vận", "Sửa phiếu kho", $"{existing.TransactionCode}: {existing.Type} {existing.Quantity} {existing.ProductName}");
+        return Task.FromResult<StockTransactionDto?>(existing);
+    }
+
+    public Task<bool> DeleteTransactionAsync(string transactionCode)
+    {
+        var existing = _transactions.FirstOrDefault(t => t.TransactionCode.Equals(transactionCode, StringComparison.OrdinalIgnoreCase));
+        if (existing is null) return Task.FromResult(false);
+
+        // Hoàn lại tồn kho khi xóa phiếu
+        ApplyStockDelta(existing.WarehouseName, existing.Sku, existing.ProductName, existing.Type, existing.Quantity, isReverse: true);
+        _transactions.Remove(existing);
+
+        auditLog.Record("Thủ kho", "Kho vận", "Xóa phiếu kho", $"{existing.TransactionCode} ({existing.ProductName})");
+        return Task.FromResult(true);
+    }
+
+    private WarehouseStockDto ApplyStockDelta(string warehouseName, string sku, string productName, string type, int quantity, bool isReverse)
+    {
         var stock = _stocks.FirstOrDefault(s =>
-            s.Sku.Equals(dto.Sku, StringComparison.OrdinalIgnoreCase) &&
-            s.WarehouseName.Equals(dto.WarehouseName, StringComparison.OrdinalIgnoreCase));
+            s.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase) &&
+            s.WarehouseName.Equals(warehouseName, StringComparison.OrdinalIgnoreCase));
 
         if (stock is null)
         {
             stock = new WarehouseStockDto
             {
-                WarehouseName = dto.WarehouseName,
-                Sku = dto.Sku,
-                ProductName = string.IsNullOrWhiteSpace(dto.ProductName) ? dto.Sku : dto.ProductName,
+                WarehouseName = warehouseName,
+                Sku = sku,
+                ProductName = string.IsNullOrWhiteSpace(productName) ? sku : productName,
                 Unit = "Cái",
                 QuantityOnHand = 0,
                 MinStockLevel = 20
@@ -109,23 +164,13 @@ public class InventoryService(IAuditLogService auditLog) : IInventoryService
             _stocks.Add(stock);
         }
 
-        if (string.IsNullOrWhiteSpace(dto.ProductName))
-        {
-            dto.ProductName = stock.ProductName;
-        }
+        var isImport = type == "Nhập kho";
+        var effectiveAdd = isReverse ? !isImport : isImport;
 
-        if (dto.Type == "Nhập kho")
-        {
-            stock.QuantityOnHand += dto.Quantity;
-        }
-        else
-        {
-            stock.QuantityOnHand = Math.Max(0, stock.QuantityOnHand - dto.Quantity);
-        }
+        stock.QuantityOnHand = effectiveAdd
+            ? stock.QuantityOnHand + quantity
+            : Math.Max(0, stock.QuantityOnHand - quantity);
         stock.LastUpdated = DateTime.Now;
-
-        _transactions.Insert(0, dto);
-        auditLog.Record("Thủ kho", "Kho vận", dto.Type, $"{dto.TransactionCode}: {dto.Type} {dto.Quantity} {stock.Unit} {stock.ProductName}");
-        return Task.FromResult(dto);
+        return stock;
     }
 }

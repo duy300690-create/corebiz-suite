@@ -20,6 +20,9 @@ builder.Services.AddSingleton<ICustomerService, CustomerService>();
 builder.Services.AddSingleton<IPurchasingService, PurchasingService>();
 builder.Services.AddSingleton<IUserAccessService, UserAccessService>();
 builder.Services.AddSingleton<IDashboardService, DashboardService>();
+builder.Services.AddSingleton<ITradeDossierService, TradeDossierService>();
+builder.Services.AddSingleton<IInvoiceService, InvoiceService>();
+builder.Services.AddSingleton<IGlobalSearchService, GlobalSearchService>();
 
 var app = builder.Build();
 

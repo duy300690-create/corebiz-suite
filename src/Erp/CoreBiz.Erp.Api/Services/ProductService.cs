@@ -57,18 +57,94 @@ public class ProductService(IAuditLogService auditLog) : IProductService
         }
     ];
 
+    private int _nextCode = 5;
+
     public Task<IReadOnlyList<ProductDto>> GetAllAsync()
         => Task.FromResult<IReadOnlyList<ProductDto>>(_products.ToList());
+
+    public Task<ProductDto?> GetBySkuAsync(string sku)
+    {
+        var item = _products.FirstOrDefault(p => p.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
+        return Task.FromResult(item);
+    }
 
     public Task<ProductDto> CreateAsync(ProductDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Sku))
         {
-            dto.Sku = $"SP-{_products.Count + 1:D3}";
+            dto.Sku = $"SP-{_nextCode++:D3}";
         }
 
         _products.Insert(0, dto);
         auditLog.Record("Admin", "Sản phẩm", "Thêm sản phẩm", $"{dto.Sku} - {dto.Name} (Giá bán: {dto.SalePrice:N0} đ)");
         return Task.FromResult(dto);
+    }
+
+    public Task<ProductDto?> UpdateAsync(string sku, ProductDto dto)
+    {
+        var existing = _products.FirstOrDefault(p => p.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
+        if (existing is null) return Task.FromResult<ProductDto?>(null);
+
+        existing.Name = dto.Name;
+        existing.Category = dto.Category;
+        existing.Unit = dto.Unit;
+        existing.CostPrice = dto.CostPrice;
+        existing.SalePrice = dto.SalePrice;
+        existing.MinStockLevel = dto.MinStockLevel;
+        existing.IsActive = dto.IsActive;
+        existing.Description = dto.Description;
+
+        auditLog.Record("Admin", "Sản phẩm", "Cập nhật sản phẩm", $"{existing.Sku} - {existing.Name}");
+        return Task.FromResult<ProductDto?>(existing);
+    }
+
+    public Task<bool> DeleteAsync(string sku)
+    {
+        var existing = _products.FirstOrDefault(p => p.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
+        if (existing is null) return Task.FromResult(false);
+
+        _products.Remove(existing);
+        auditLog.Record("Admin", "Sản phẩm", "Xóa sản phẩm", $"{existing.Sku} - {existing.Name}");
+        return Task.FromResult(true);
+    }
+
+    public Task<int> ImportAsync(IReadOnlyList<ProductDto> items)
+    {
+        var importedCount = 0;
+        foreach (var item in items)
+        {
+            if (string.IsNullOrWhiteSpace(item.Name)) continue;
+
+            if (string.IsNullOrWhiteSpace(item.Sku))
+            {
+                item.Sku = $"SP-{_nextCode++:D3}";
+            }
+
+            var existing = _products.FirstOrDefault(p => p.Sku.Equals(item.Sku, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                existing.Name = item.Name;
+                existing.Category = item.Category;
+                existing.Unit = item.Unit;
+                existing.CostPrice = item.CostPrice;
+                existing.SalePrice = item.SalePrice;
+                existing.MinStockLevel = item.MinStockLevel;
+                existing.IsActive = item.IsActive;
+                existing.Description = item.Description;
+            }
+            else
+            {
+                _products.Insert(0, item);
+            }
+
+            importedCount++;
+        }
+
+        if (importedCount > 0)
+        {
+            auditLog.Record("Admin", "Sản phẩm", "Import CSV", $"Đã nhập/cập nhật {importedCount} sản phẩm từ file.");
+        }
+
+        return Task.FromResult(importedCount);
     }
 }

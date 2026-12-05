@@ -22,6 +22,8 @@ public class UserAccessService(IAuditLogService auditLog) : IUserAccessService
         CreateRole("HR", "Nhân sự", "Quản lý hồ sơ nhân viên và lập bảng lương", hr: true, payroll: true, dashboard: true)
     ];
 
+    private int _nextUserNumber = 5;
+
     public Task<IReadOnlyList<UserAccountDto>> GetUsersAsync()
         => Task.FromResult<IReadOnlyList<UserAccountDto>>(_users.ToList());
 
@@ -29,12 +31,38 @@ public class UserAccessService(IAuditLogService auditLog) : IUserAccessService
     {
         if (string.IsNullOrWhiteSpace(dto.UserId))
         {
-            dto.UserId = $"USR-{_users.Count + 1:D2}";
+            dto.UserId = $"USR-{_nextUserNumber++:D2}";
         }
 
         _users.Insert(0, dto);
         auditLog.Record("Admin", "Phân quyền", "Tạo tài khoản", $"{dto.Username} ({dto.FullName}) - Vai trò: {dto.RoleName}");
         return Task.FromResult(dto);
+    }
+
+    public Task<UserAccountDto?> UpdateUserAsync(string userId, UserAccountDto dto)
+    {
+        var existing = _users.FirstOrDefault(u => u.UserId.Equals(userId, StringComparison.OrdinalIgnoreCase));
+        if (existing is null) return Task.FromResult<UserAccountDto?>(null);
+
+        existing.Username = dto.Username;
+        existing.FullName = dto.FullName;
+        existing.Email = dto.Email;
+        existing.Department = dto.Department;
+        existing.RoleName = dto.RoleName;
+        existing.IsActive = dto.IsActive;
+
+        auditLog.Record("Admin", "Phân quyền", "Sửa tài khoản", $"{existing.UserId} - {existing.Username}");
+        return Task.FromResult<UserAccountDto?>(existing);
+    }
+
+    public Task<bool> DeleteUserAsync(string userId)
+    {
+        var existing = _users.FirstOrDefault(u => u.UserId.Equals(userId, StringComparison.OrdinalIgnoreCase));
+        if (existing is null) return Task.FromResult(false);
+
+        _users.Remove(existing);
+        auditLog.Record("Admin", "Phân quyền", "Xóa tài khoản", $"{existing.UserId} - {existing.Username}");
+        return Task.FromResult(true);
     }
 
     public Task<UserAccountDto?> ToggleUserActiveAsync(string userId)

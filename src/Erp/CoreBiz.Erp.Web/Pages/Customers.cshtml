@@ -1,0 +1,248 @@
+﻿@page
+@model CoreBiz.Erp.Web.Pages.CustomersModel
+@{
+    ViewData["Title"] = T["Menu.Customers"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@T["Customers.Title"]</h3>
+        <div class="text-muted small">@T["Customers.Subtitle"]</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="?handler=TemplateCsv" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i> @T["Common.TemplateCsv"]</a>
+        <label class="btn btn-outline-primary mb-0">
+            <i class="bi bi-upload me-1"></i> @T["Common.ImportCsv"]
+            <input type="file" id="fileImportCsv" accept=".csv" class="d-none" />
+        </label>
+        <a href="?handler=ExportCsv" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> @T["Common.ExportCsv"]</a>
+        <button type="button" id="btnAddCustomer" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i> @T["Customers.Add"]</button>
+    </div>
+</div>
+
+<div class="erp-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="text" id="txtSearchCustomer" class="form-control" value="@Model.QueryCode"
+                       placeholder="@T["Common.SearchPlaceholder"]" />
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-4">
+            <select id="ddlFilterSegment" class="form-select">
+                <option value="">@T["Common.All"] — @T["Customers.Segment"]</option>
+                <option value="Doanh nghiệp (B2B)">Doanh nghiệp (B2B)</option>
+                <option value="OEM / Đối tác lớn">OEM / Đối tác lớn</option>
+                <option value="Khách lẻ (B2C)">Khách lẻ (B2C)</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <button type="button" id="btnResetFilter" class="btn btn-light border w-100">@T["Common.ClearFilter"]</button>
+        </div>
+    </div>
+</div>
+
+<div class="erp-card p-4">
+    <div class="table-responsive">
+        <table id="customersTable" class="table table-hover align-middle w-100">
+            <thead>
+                <tr>
+                    <th>@T["Customers.Code"]</th>
+                    <th>@T["Customers.Company"]</th>
+                    <th>@T["Customers.Contact"]</th>
+                    <th>@T["Customers.Phone"]</th>
+                    <th>@T["Customers.Segment"]</th>
+                    <th>@T["Customers.CreditLimit"]</th>
+                    <th style="width: 110px;">@T["Common.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr data-item='@Html.Raw(JsonSerializer.Serialize(item))'>
+                        <td><strong>@item.CustomerCode</strong></td>
+                        <td>
+                            <div class="fw-semibold">@item.CompanyName</div>
+                            <div class="small text-muted">@item.Email</div>
+                        </td>
+                        <td>@item.ContactPerson</td>
+                        <td>@item.Phone</td>
+                        <td><span class="badge bg-primary-subtle text-primary">@item.Segment</span></td>
+                        <td><strong>@item.CreditLimit.ToString("N0") đ</strong></td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-edit" title="@T["Common.Edit"]"><i class="bi bi-pencil-square"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger btn-delete" data-code="@item.CustomerCode" data-name="@item.CompanyName" title="@T["Common.Delete"]"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Thêm / Sửa Khách hàng -->
+<div class="modal fade" id="customerModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="customerModalTitle">@T["Customers.Add"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="hfIsEdit" value="false" />
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Customers.Code"]</label>
+                        <input type="text" id="txtCustomerCode" class="form-control" />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">@T["Customers.Company"] *</label>
+                        <input type="text" id="txtCompanyName" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Customers.Segment"]</label>
+                        <select id="ddlSegment" class="form-select">
+                            <option value="Doanh nghiệp (B2B)">Doanh nghiệp (B2B)</option>
+                            <option value="OEM / Đối tác lớn">OEM / Đối tác lớn</option>
+                            <option value="Khách lẻ (B2C)">Khách lẻ (B2C)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Customers.Contact"]</label>
+                        <input type="text" id="txtContactPerson" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Customers.Phone"]</label>
+                        <input type="text" id="txtPhone" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input type="email" id="txtEmail" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Customers.CreditLimit"]</label>
+                        <input type="number" id="txtCreditLimit" class="form-control" min="0" value="200000000" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">@T["Common.Note"]</label>
+                        <input type="text" id="txtNote" class="form-control" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">@T["Common.Cancel"]</button>
+                <button type="button" id="btnSaveCustomer" class="btn btn-primary px-4">@T["Common.Save"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const table = khoiTaoBangDuLieu('#customersTable');
+            const modal = bootstrap.Modal.getOrCreateInstance('#customerModal');
+
+            function applyFilters() {
+                table.search($('#txtSearchCustomer').val());
+                table.column(4).search($('#ddlFilterSegment').val());
+                table.draw();
+            }
+
+            $('#txtSearchCustomer').on('input', applyFilters);
+            $('#ddlFilterSegment').on('change', applyFilters);
+            if ($('#txtSearchCustomer').val()) applyFilters();
+
+            $('#btnResetFilter').on('click', function () {
+                $('#txtSearchCustomer').val('');
+                $('#ddlFilterSegment').val('');
+                applyFilters();
+            });
+
+            $('#btnAddCustomer').on('click', function () {
+                $('#hfIsEdit').val('false');
+                $('#customerModalTitle').text('@Html.Raw(T["Customers.Add"])');
+                $('#txtCustomerCode').val('').prop('disabled', false);
+                $('#txtCompanyName').val('');
+                $('#ddlSegment').val('Doanh nghiệp (B2B)');
+                $('#txtContactPerson').val('');
+                $('#txtPhone').val('');
+                $('#txtEmail').val('');
+                $('#txtCreditLimit').val(200000000);
+                $('#txtNote').val('');
+                modal.show();
+            });
+
+            $('#customersTable').on('click', '.btn-edit', function () {
+                const item = $(this).closest('tr').data('item');
+                $('#hfIsEdit').val('true');
+                $('#customerModalTitle').text('@Html.Raw(T["Common.Edit"]) (' + item.CustomerCode + ')');
+                $('#txtCustomerCode').val(item.CustomerCode).prop('disabled', true);
+                $('#txtCompanyName').val(item.CompanyName);
+                $('#ddlSegment').val(item.Segment);
+                $('#txtContactPerson').val(item.ContactPerson);
+                $('#txtPhone').val(item.Phone);
+                $('#txtEmail').val(item.Email);
+                $('#txtCreditLimit').val(item.CreditLimit);
+                $('#txtNote').val(item.Note);
+                modal.show();
+            });
+
+            $('#btnSaveCustomer').on('click', function () {
+                const companyName = $('#txtCompanyName').val().trim();
+                if (!companyName) {
+                    Swal.fire({ icon: 'warning', title: '@Html.Raw(T["Msg.RequiredCustomerName"])' });
+                    return;
+                }
+
+                const payload = {
+                    isEdit: $('#hfIsEdit').val() === 'true',
+                    data: {
+                        customerCode: $('#txtCustomerCode').val().trim(),
+                        companyName: companyName,
+                        segment: $('#ddlSegment').val(),
+                        contactPerson: $('#txtContactPerson').val().trim(),
+                        phone: $('#txtPhone').val().trim(),
+                        email: $('#txtEmail').val().trim(),
+                        creditLimit: Number($('#txtCreditLimit').val()) || 0,
+                        note: $('#txtNote').val().trim()
+                    }
+                };
+
+                guiDuLieuJson('?handler=Save', payload, function () {
+                    modal.hide();
+                    baoThanhCongVaTaiLai('@Html.Raw(T["Js.SavedSuccess"])');
+                });
+            });
+
+            $('#customersTable').on('click', '.btn-delete', function () {
+                const code = $(this).data('code');
+                const name = $(this).data('name');
+                xacNhanXoa(code + ' - ' + name, '?handler=Delete&customerCode=' + encodeURIComponent(code));
+            });
+
+            $('#fileImportCsv').on('change', function () {
+                const file = this.files[0];
+                if (!file) return;
+                const formData = new FormData();
+                formData.append('file', file);
+
+                $.ajax({
+                    url: '?handler=ImportCsv',
+                    type: 'POST',
+                    headers: { 'RequestVerificationToken': layTokenBaoMat() },
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        baoThanhCongVaTaiLai('@Html.Raw(T["Js.SavedSuccess"]) (' + res.count + ')');
+                    },
+                    error: function (xhr) {
+                        Swal.fire({ icon: 'error', title: '@Html.Raw(T["Js.ErrorTitle"])', text: xhr.responseText });
+                    }
+                });
+            });
+        });
+    </script>
+}

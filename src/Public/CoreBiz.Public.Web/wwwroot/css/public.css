@@ -1,0 +1,413 @@
+/* =========================================================================
+   COREBIZ PUBLIC PORTAL - HỆ THỐNG GIAO DIỆN & THEME MÀU SẮC
+   ========================================================================= */
+
+:root,
+body.theme-default {
+    --cb-navy: #0f172a;
+    --cb-primary: #2563eb;
+    --cb-primary-dark: #1d4ed8;
+    --cb-accent: #0d9488;
+    --cb-primary-soft: rgba(37, 99, 235, 0.10);
+    --cb-bg: #f8fafc;
+    --cb-banner-bg: linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #0f766e 100%);
+}
+
+body.theme-ocean {
+    --cb-navy: #0c192e;
+    --cb-primary: #0284c7;
+    --cb-primary-dark: #0369a1;
+    --cb-accent: #2563eb;
+    --cb-primary-soft: rgba(2, 132, 199, 0.12);
+    --cb-bg: #f0f9ff;
+    --cb-banner-bg: linear-gradient(135deg, #0c192e 0%, #0369a1 65%, #0284c7 100%);
+}
+
+body.theme-emerald {
+    --cb-navy: #06281e;
+    --cb-primary: #059669;
+    --cb-primary-dark: #047857;
+    --cb-accent: #0d9488;
+    --cb-primary-soft: rgba(5, 150, 105, 0.12);
+    --cb-bg: #f0fdf4;
+    --cb-banner-bg: linear-gradient(135deg, #06281e 0%, #047857 65%, #0d9488 100%);
+}
+
+body.theme-indigo {
+    --cb-navy: #1e1b4b;
+    --cb-primary: #4f46e5;
+    --cb-primary-dark: #4338ca;
+    --cb-accent: #7c3aed;
+    --cb-primary-soft: rgba(79, 70, 229, 0.12);
+    --cb-bg: #eef2ff;
+    --cb-banner-bg: linear-gradient(135deg, #1e1b4b 0%, #4338ca 65%, #6d28d9 100%);
+}
+
+body.theme-crimson {
+    --cb-navy: #2a0a10;
+    --cb-primary: #dc2626;
+    --cb-primary-dark: #b91c1c;
+    --cb-accent: #ea580c;
+    --cb-primary-soft: rgba(220, 38, 38, 0.11);
+    --cb-bg: #fef2f2;
+    --cb-banner-bg: linear-gradient(135deg, #2a0a10 0%, #991b1b 65%, #dc2626 100%);
+}
+
+body.theme-slate {
+    --cb-navy: #0f172a;
+    --cb-primary: #334155;
+    --cb-primary-dark: #1e293b;
+    --cb-accent: #475569;
+    --cb-primary-soft: rgba(51, 65, 85, 0.12);
+    --cb-bg: #f1f5f9;
+    --cb-banner-bg: linear-gradient(135deg, #0f172a 0%, #334155 65%, #475569 100%);
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background-color: var(--cb-bg);
+    color: #1e293b;
+    transition: background-color 0.25s ease;
+}
+
+.text-slate-900 { color: var(--cb-navy); }
+.text-theme-primary { color: var(--cb-primary) !important; }
+.text-teal { color: var(--cb-accent); }
+
+/* Nút màu chủ đạo theo Theme */
+.btn-theme-primary {
+    background-color: var(--cb-primary);
+    border-color: var(--cb-primary);
+    color: #ffffff;
+}
+
+.btn-theme-primary:hover,
+.btn-theme-primary:focus {
+    background-color: var(--cb-primary-dark);
+    border-color: var(--cb-primary-dark);
+    color: #ffffff;
+}
+
+.btn-outline-theme {
+    border: 1.5px solid var(--cb-primary);
+    color: var(--cb-primary);
+    background: #ffffff;
+}
+
+.btn-outline-theme:hover {
+    background-color: var(--cb-primary);
+    color: #ffffff;
+}
+
+/* Thanh thông tin trên cùng */
+.top-utility-bar {
+    background: var(--cb-navy);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hover-white:hover {
+    color: #ffffff !important;
+}
+
+/* Navbar kính mờ */
+.glass-nav {
+    background: rgba(255, 255, 255, 0.90);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.navbar-nav .nav-link {
+    color: #334155;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    transition: all 0.2s ease;
+}
+
+.navbar-nav .nav-link:hover,
+.navbar-nav .nav-link.active {
+    color: var(--cb-primary);
+    background-color: var(--cb-primary-soft);
+}
+
+.brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--cb-primary), var(--cb-accent));
+    color: #fff;
+    font-weight: 800;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 14px var(--cb-primary-soft);
+}
+
+.brand-dot {
+    color: var(--cb-primary);
+}
+
+/* Chấm màu chọn theme */
+.theme-dot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+
+/* Hero với lưới kiến trúc tinh tế */
+.hero-section {
+    background:
+        radial-gradient(circle at 88% 12%, var(--cb-primary-soft), transparent 42%),
+        radial-gradient(circle at 8% 82%, rgba(13, 148, 136, 0.10), transparent 36%),
+        linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        var(--cb-bg);
+    background-size: auto, auto, 42px 42px, 42px 42px, auto;
+}
+
+.hero-pill {
+    background: #ffffff;
+    color: var(--cb-primary);
+    border: 1px solid var(--cb-primary-soft);
+    padding: 7px 15px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.stat-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.03);
+}
+
+.hero-showcase-card {
+    background: linear-gradient(160deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px solid #e2e8f0;
+    border-radius: 24px;
+    box-shadow: 0 24px 54px rgba(15, 23, 42, 0.09);
+}
+
+.mini-feature-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 18px;
+    height: 100%;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.mini-feature-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px var(--cb-primary-soft);
+    border-color: var(--cb-primary);
+}
+
+/* Dải ngành nghề đối tác */
+.trust-strip {
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.trust-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.section-eyebrow {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    color: var(--cb-primary);
+    text-transform: uppercase;
+}
+
+/* Card chuyên nghiệp */
+.value-card,
+.product-card,
+.step-card,
+.news-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.03);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.value-card:hover,
+.product-card:hover,
+.step-card:hover,
+.news-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 18px 36px rgba(15, 23, 42, 0.09);
+    border-color: var(--cb-primary);
+}
+
+.icon-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
+    background: var(--cb-primary-soft);
+    color: var(--cb-primary);
+    font-size: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Badge độ tương phản cao, rõ nét */
+.cb-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    line-height: 1.2;
+}
+
+.cb-badge-blue {
+    background-color: #dbeafe;
+    color: #1e40af;
+    border-color: #93c5fd;
+}
+
+.cb-badge-amber {
+    background-color: #fef3c7;
+    color: #92400e;
+    border-color: #fcd34d;
+}
+
+.cb-badge-emerald {
+    background-color: #d1fae5;
+    color: #065f46;
+    border-color: #6ee7b7;
+}
+
+.cb-badge-indigo {
+    background-color: #e0e7ff;
+    color: #3730a3;
+    border-color: #a5b4fc;
+}
+
+.cb-badge-slate {
+    background-color: #e2e8f0;
+    color: #1e293b;
+    border-color: #cbd5e1;
+}
+
+/* Bộ lọc danh mục dạng Pill */
+.category-pill-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 16px;
+    border-radius: 999px;
+    transition: all 0.2s ease;
+}
+
+.category-pill-btn:hover {
+    border-color: var(--cb-primary);
+    color: var(--cb-primary);
+}
+
+.category-pill-btn.active {
+    background: var(--cb-primary);
+    border-color: var(--cb-primary);
+    color: #ffffff;
+    box-shadow: 0 6px 16px var(--cb-primary-soft);
+}
+
+.sku-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+    background: #f1f5f9;
+    padding: 3px 9px;
+    border-radius: 7px;
+}
+
+.step-num {
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--cb-primary);
+    opacity: 0.25;
+    line-height: 1;
+}
+
+/* Banner Liên hệ đồng bộ theo Theme */
+.contact-banner {
+    background: var(--cb-banner-bg);
+    border-radius: 28px;
+    box-shadow: 0 24px 52px rgba(15, 23, 42, 0.18);
+}
+
+.contact-banner.highlight-pulse {
+    box-shadow: 0 0 0 4px var(--cb-primary-soft), 0 24px 52px rgba(15, 23, 42, 0.22);
+}
+
+.site-footer {
+    background: var(--cb-navy);
+    color: #e2e8f0;
+}
+
+.footer-link {
+    color: rgba(255, 255, 255, 0.68);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.footer-link:hover {
+    color: #ffffff;
+}
+
+/* Nút quay về đầu trang */
+.btn-back-to-top {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: var(--cb-primary);
+    color: #ffffff;
+    font-size: 18px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1030;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-back-to-top:hover {
+    background: var(--cb-primary-dark);
+    transform: translateY(-3px);
+}
+

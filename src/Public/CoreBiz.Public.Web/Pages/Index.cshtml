@@ -1,102 +1,133 @@
 @page
 @model CoreBiz.Public.Web.Pages.IndexModel
 @{
-    ViewData["Title"] = "Trang chủ";
+    ViewData["Title"] = T["App.HomeTitle"];
 }
 
-<!-- HERO SECTION -->
-<section class="hero-section py-5 py-lg-6">
+<!-- GIỚI THIỆU CHÍNH (HERO) -->
+<section class="hero-section py-5">
     <div class="container py-lg-4">
         <div class="row align-items-center gy-5">
-            <div class="col-lg-6" data-aos="fade-right">
+            <div class="col-lg-6">
                 <span class="hero-pill mb-3 d-inline-flex align-items-center gap-2">
-                    <i class="bi bi-patch-check-fill text-primary"></i>
-                    Tiêu chuẩn chất lượng ISO 9001:2015
+                    <i class="bi bi-patch-check-fill text-theme-primary"></i>
+                    @T["Hero.Pill"]
                 </span>
                 <h1 class="display-5 fw-bold lh-sm mb-3 text-slate-900">
-                    @Model.Profile.Slogan
+                    @T.Map(Model.Profile.Slogan)
                 </h1>
                 <p class="lead text-secondary mb-4">
-                    @Model.Profile.SubHeadline
+                    @T.Map(Model.Profile.SubHeadline)
                 </p>
                 <div class="d-flex flex-wrap gap-3 mb-5">
-                    <a href="#products" class="btn btn-primary btn-lg rounded-pill px-4 fw-semibold shadow">
-                        Khám phá năng lực <i class="bi bi-arrow-right ms-1"></i>
+                    <a href="#products" class="btn btn-theme-primary btn-lg rounded-pill px-4 fw-semibold shadow">
+                        @T["Hero.BtnExplore"] <i class="bi bi-arrow-right ms-1"></i>
                     </a>
-                    <a href="#contact" class="btn btn-outline-dark btn-lg rounded-pill px-4 fw-semibold">
-                        Đặt lịch tư vấn
+                    <a href="#contact" class="btn btn-outline-theme btn-lg rounded-pill px-4 fw-semibold">
+                        @T["Hero.BtnConsult"]
                     </a>
                 </div>
 
-                <div class="row g-3 pt-2">
+                <div class="row g-3 pt-1">
                     <div class="col-4">
                         <div class="stat-box">
-                            <div class="fs-3 fw-bold text-primary">
-                                <span class="count-up" data-target="@Model.Profile.YearsExperience">@Model.Profile.YearsExperience</span>+
-                            </div>
-                            <div class="small text-secondary">Năm kinh nghiệm</div>
+                            <div class="fs-3 fw-bold text-theme-primary">@Model.Profile.YearsExperience+</div>
+                            <div class="small text-secondary">@T["Hero.StatYears"]</div>
                         </div>
                     </div>
                     <div class="col-4">
                         <div class="stat-box">
-                            <div class="fs-3 fw-bold text-primary">
-                                <span class="count-up" data-target="@Model.Profile.PartnerCount">@Model.Profile.PartnerCount</span>+
-                            </div>
-                            <div class="small text-secondary">Đối tác tin cậy</div>
+                            <div class="fs-3 fw-bold text-theme-primary">@Model.Profile.PartnerCount+</div>
+                            <div class="small text-secondary">@T["Hero.StatPartners"]</div>
                         </div>
                     </div>
                     <div class="col-4">
                         <div class="stat-box">
                             <div class="fs-3 fw-bold text-success">@Model.Profile.OnTimeRate%</div>
-                            <div class="small text-secondary">Đúng tiến độ</div>
+                            <div class="small text-secondary">@T["Hero.StatOnTime"]</div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="col-lg-6" data-aos="fade-left">
+            <div class="col-lg-6">
                 <div class="hero-showcase-card p-4 p-lg-5">
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <div>
-                            <div class="small text-uppercase text-primary fw-bold">Năng lực nhà máy</div>
-                            <h3 class="h5 fw-bold mb-0">Hệ sinh thái Sản xuất & Vận hành</h3>
+                            <div class="small text-uppercase text-theme-primary fw-bold">@T["Hero.ShowcaseEyebrow"]</div>
+                            <h3 class="h5 fw-bold mb-0">@T["Hero.ShowcaseTitle"]</h3>
                         </div>
-                        <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">
-                            <i class="bi bi-circle-fill me-1 small"></i> Hoạt động 24/7
+                        <span class="cb-badge cb-badge-emerald">
+                            <i class="bi bi-circle-fill me-1" style="font-size: 8px;"></i> @T["Hero.LiveBadge"]
                         </span>
+                    </div>
+
+                    <!-- Chỉ số vận hành nhà máy -->
+                    <div class="bg-white border rounded-4 p-3 mb-3">
+                        <div class="d-flex justify-content-between small fw-semibold mb-1">
+                            <span>@T["Hero.MetricUtilLabel"]</span>
+                            <span class="text-theme-primary">94%</span>
+                        </div>
+                        <div class="progress mb-3" style="height: 7px;">
+                            <div class="progress-bar" style="width: 94%; background-color: var(--cb-primary);"></div>
+                        </div>
+                        <div class="d-flex justify-content-between small fw-semibold mb-1">
+                            <span>@T["Hero.MetricQcLabel"]</span>
+                            <span class="text-success">99.8%</span>
+                        </div>
+                        <div class="progress" style="height: 7px;">
+                            <div class="progress-bar bg-success" style="width: 99.8%;"></div>
+                        </div>
                     </div>
 
                     <div class="row g-3">
                         <div class="col-6">
                             <div class="mini-feature-card">
-                                <i class="bi bi-cpu text-primary fs-3 mb-2 d-block"></i>
-                                <div class="fw-bold">Gia công CNC 5 trục</div>
-                                <div class="small text-secondary">Độ chính xác ±0.005mm</div>
+                                <i class="bi bi-cpu text-theme-primary fs-3 mb-2 d-block"></i>
+                                <div class="fw-bold">@T["Hero.Cap1.Title"]</div>
+                                <div class="small text-secondary">@T["Hero.Cap1.Desc"]</div>
                             </div>
                         </div>
                         <div class="col-6">
                             <div class="mini-feature-card">
                                 <i class="bi bi-boxes text-teal fs-3 mb-2 d-block"></i>
-                                <div class="fw-bold">Sản xuất hàng loạt</div>
-                                <div class="small text-secondary">Đáp ứng đơn lớn OEM</div>
+                                <div class="fw-bold">@T["Hero.Cap2.Title"]</div>
+                                <div class="small text-secondary">@T["Hero.Cap2.Desc"]</div>
                             </div>
                         </div>
                         <div class="col-6">
                             <div class="mini-feature-card">
                                 <i class="bi bi-shield-check text-success fs-3 mb-2 d-block"></i>
-                                <div class="fw-bold">Kiểm định CO / CQ</div>
-                                <div class="small text-secondary">100% QC trước giao</div>
+                                <div class="fw-bold">@T["Hero.Cap3.Title"]</div>
+                                <div class="small text-secondary">@T["Hero.Cap3.Desc"]</div>
                             </div>
                         </div>
                         <div class="col-6">
                             <div class="mini-feature-card">
                                 <i class="bi bi-graph-up-arrow text-warning fs-3 mb-2 d-block"></i>
-                                <div class="fw-bold">Quản trị bằng ERP</div>
-                                <div class="small text-secondary">Minh bạch tiến độ đơn</div>
+                                <div class="fw-bold">@T["Hero.Cap4.Title"]</div>
+                                <div class="small text-secondary">@T["Hero.Cap4.Desc"]</div>
                             </div>
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- DẢI NGÀNH NGHỀ ĐỐI TÁC -->
+<section class="trust-strip py-4">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="small fw-bold text-secondary text-uppercase" style="letter-spacing: .04em;">
+                @T["Trust.Label"]
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <span class="trust-chip"><i class="bi bi-robot text-theme-primary"></i> @T["Trust.Ind1"]</span>
+                <span class="trust-chip"><i class="bi bi-cpu text-theme-primary"></i> @T["Trust.Ind2"]</span>
+                <span class="trust-chip"><i class="bi bi-heart-pulse text-theme-primary"></i> @T["Trust.Ind3"]</span>
+                <span class="trust-chip"><i class="bi bi-gear-wide-connected text-theme-primary"></i> @T["Trust.Ind4"]</span>
             </div>
         </div>
     </div>
@@ -105,86 +136,147 @@
 <!-- GIÁ TRỊ CỐT LÕI -->
 <section id="about" class="py-5 bg-white">
     <div class="container py-4">
-        <div class="text-center mx-auto mb-5" style="max-width: 660px;" data-aos="fade-up">
-            <span class="section-eyebrow">VÌ SAO CHỌN COREBIZ</span>
-            <h2 class="fw-bold mt-2">Chất lượng tạo niềm tin — Tiến độ tạo uy tín</h2>
-            <p class="text-secondary">Chúng tôi kết hợp đội ngũ kỹ sư giàu kinh nghiệm với hệ thống quản trị số hóa để mọi đơn hàng đều chuẩn xác.</p>
+        <div class="text-center mx-auto mb-5" style="max-width: 660px;">
+            <span class="section-eyebrow">@T["About.Eyebrow"]</span>
+            <h2 class="fw-bold mt-2">@T["About.Title"]</h2>
+            <p class="text-secondary">@T["About.Desc"]</p>
         </div>
 
         <div class="row g-4">
-            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="50">
+            <div class="col-md-6 col-lg-3">
                 <div class="value-card h-100 p-4">
                     <div class="icon-circle mb-3"><i class="bi bi-award"></i></div>
-                    <h3 class="h6 fw-bold">Chính xác tuyệt đối</h3>
-                    <p class="small text-secondary mb-0">Kiểm tra kích thước bằng máy đo CMM trước khi đóng gói xuất xưởng.</p>
+                    <h3 class="h6 fw-bold">@T["About.V1.Title"]</h3>
+                    <p class="small text-secondary mb-0">@T["About.V1.Desc"]</p>
                 </div>
             </div>
-            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="120">
+            <div class="col-md-6 col-lg-3">
                 <div class="value-card h-100 p-4">
                     <div class="icon-circle mb-3"><i class="bi bi-clock-history"></i></div>
-                    <h3 class="h6 fw-bold">Cam kết đúng hẹn</h3>
-                    <p class="small text-secondary mb-0">Theo dõi từng công đoạn theo thời gian thực qua hệ thống CoreBiz ERP.</p>
+                    <h3 class="h6 fw-bold">@T["About.V2.Title"]</h3>
+                    <p class="small text-secondary mb-0">@T["About.V2.Desc"]</p>
                 </div>
             </div>
-            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="190">
+            <div class="col-md-6 col-lg-3">
                 <div class="value-card h-100 p-4">
                     <div class="icon-circle mb-3"><i class="bi bi-cash-coin"></i></div>
-                    <h3 class="h6 fw-bold">Chi phí tối ưu</h3>
-                    <p class="small text-secondary mb-0">Tư vấn vật liệu và phương án gia công giúp doanh nghiệp tiết kiệm 15–20%.</p>
+                    <h3 class="h6 fw-bold">@T["About.V3.Title"]</h3>
+                    <p class="small text-secondary mb-0">@T["About.V3.Desc"]</p>
                 </div>
             </div>
-            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="260">
+            <div class="col-md-6 col-lg-3">
                 <div class="value-card h-100 p-4">
                     <div class="icon-circle mb-3"><i class="bi bi-headset"></i></div>
-                    <h3 class="h6 fw-bold">Đồng hành tận tâm</h3>
-                    <p class="small text-secondary mb-0">Kỹ sư hỗ trợ kỹ thuật trực tiếp từ khâu bản vẽ đến bảo hành sau bán.</p>
+                    <h3 class="h6 fw-bold">@T["About.V4.Title"]</h3>
+                    <p class="small text-secondary mb-0">@T["About.V4.Desc"]</p>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- SẢN PHẨM & DỊCH VỤ NỔI BẬT (SWIPER) -->
+<!-- SẢN PHẨM & DỊCH VỤ NỔI BẬT (CÓ TÌM KIẾM TỨC THÌ + XEM CHI TIẾT) -->
 <section id="products" class="py-5">
     <div class="container py-4">
-        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3" data-aos="fade-up">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-3">
             <div>
-                <span class="section-eyebrow">SẢN PHẨM & NĂNG LỰC</span>
-                <h2 class="fw-bold mt-2 mb-0">Giải pháp sản xuất nổi bật</h2>
+                <span class="section-eyebrow">@T["Products.Eyebrow"]</span>
+                <h2 class="fw-bold mt-2 mb-1">@T["Products.Title"]</h2>
+                <p class="text-secondary small mb-0">@T["Products.Subtitle"]</p>
             </div>
-            <div class="d-flex gap-2">
-                <button class="btn btn-outline-secondary rounded-circle swiper-prev-btn" type="button" aria-label="Trước">
-                    <i class="bi bi-chevron-left"></i>
-                </button>
-                <button class="btn btn-outline-secondary rounded-circle swiper-next-btn" type="button" aria-label="Tiếp">
-                    <i class="bi bi-chevron-right"></i>
-                </button>
-            </div>
+
+            <form method="get" action="#products" class="d-flex flex-wrap gap-2">
+                <input id="publicSearchInput"
+                       type="text"
+                       name="Search"
+                       value="@Model.Search"
+                       class="form-control"
+                       style="width: 240px;"
+                       placeholder="@T["Products.SearchPlaceholder"]" />
+                <select id="publicCategorySelect" name="Category" class="form-select" style="width: 210px;">
+                    <option value="Tất cả">@T["Products.AllCategories"]</option>
+                    @foreach (var cat in Model.Categories)
+                    {
+                        <option value="@cat" selected="@(Model.Category == cat)">@T.Map(cat)</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-theme-primary px-3">@T["Products.BtnSearch"]</button>
+                <a id="btnPublicClearFilter" href="/#products" class="btn btn-outline-secondary">@T["Products.BtnClear"]</a>
+            </form>
         </div>
 
-        <div class="swiper product-swiper pb-4" data-aos="fade-up">
-            <div class="swiper-wrapper">
-                @foreach (var item in Model.Products)
-                {
-                    <div class="swiper-slide h-auto">
-                        <div class="product-card h-100 p-4 d-flex flex-column justify-content-between">
-                            <div>
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">@item.Category</span>
-                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">@item.Badge</span>
-                                </div>
-                                <h3 class="h5 fw-bold mb-2">@item.Name</h3>
-                                <div class="small text-primary fw-semibold mb-2">@item.Highlight</div>
-                                <p class="text-secondary small mb-4">@item.Summary</p>
+        <!-- Nút lọc danh mục nhanh dạng Pill -->
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <button type="button"
+                    class="category-pill-btn @(string.IsNullOrWhiteSpace(Model.Category) || Model.Category == "Tất cả" ? "active" : "")"
+                    data-category="Tất cả">
+                @T["Products.AllCategories"]
+            </button>
+            @foreach (var cat in Model.Categories)
+            {
+                <button type="button"
+                        class="category-pill-btn @(Model.Category == cat ? "active" : "")"
+                        data-category="@cat">
+                    @T.Map(cat)
+                </button>
+            }
+        </div>
+
+        <div id="publicEmptyProducts" class="alert alert-info @(Model.Products.Count == 0 ? "" : "d-none")">
+            @T["Products.Empty"]
+        </div>
+
+        <div class="row g-4">
+            @foreach (var item in Model.Products)
+            {
+                var localizedName = T.Map(item.Name);
+                var localizedCat = T.Map(item.Category);
+                var localizedBadge = T.Map(item.Badge);
+                var localizedHighlight = T.Map(item.Highlight);
+                var localizedSummary = T.Map(item.Summary);
+                var searchBlob = $"{item.Code} {item.Name} {item.Summary} {localizedName} {localizedSummary} {localizedCat}";
+
+                <div class="col-md-6 col-lg-3 product-item-col"
+                     data-category-raw="@item.Category"
+                     data-search="@searchBlob">
+                    <div class="product-card h-100 p-4 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+                                <span class="cb-badge cb-badge-blue">@localizedCat</span>
+                                <span class="@FormatHelper.BadgeCss(item.Badge)">@localizedBadge</span>
                             </div>
-                            <a href="#contact" class="btn btn-light border rounded-pill fw-semibold w-100">
-                                Yêu cầu báo giá <i class="bi bi-arrow-up-right ms-1"></i>
-                            </a>
+
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <div class="icon-circle"><i class="bi @FormatHelper.ProductIcon(item.Code)"></i></div>
+                                <span class="sku-chip">@T["Products.CodeLabel"]: @item.Code</span>
+                            </div>
+
+                            <h3 class="h5 fw-bold mb-2">@localizedName</h3>
+                            <div class="small text-theme-primary fw-semibold mb-2">@localizedHighlight</div>
+                            <p class="text-secondary small mb-4">@localizedSummary</p>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="button"
+                                    class="btn btn-light border rounded-pill fw-semibold btn-sm px-3 btn-product-detail"
+                                    data-code="@item.Code"
+                                    data-name="@localizedName"
+                                    data-category="@localizedCat"
+                                    data-badge="@localizedBadge"
+                                    data-highlight="@localizedHighlight"
+                                    data-summary="@localizedSummary">
+                                <i class="bi bi-eye me-1"></i>@T["Products.BtnDetail"]
+                            </button>
+                            <button type="button"
+                                    class="btn btn-theme-primary rounded-pill fw-semibold btn-sm flex-grow-1 btn-product-quote"
+                                    data-code="@item.Code"
+                                    data-name="@localizedName">
+                                @T["Products.BtnQuote"] <i class="bi bi-arrow-up-right ms-1"></i>
+                            </button>
                         </div>
                     </div>
-                }
-            </div>
-            <div class="swiper-pagination"></div>
+                </div>
+            }
         </div>
     </div>
 </section>
@@ -192,38 +284,50 @@
 <!-- QUY TRÌNH HỢP TÁC -->
 <section id="process" class="py-5 bg-white">
     <div class="container py-4">
-        <div class="text-center mx-auto mb-5" style="max-width: 620px;" data-aos="fade-up">
-            <span class="section-eyebrow">QUY TRÌNH LÀM VIỆC</span>
-            <h2 class="fw-bold mt-2">4 bước hợp tác nhanh gọn, minh bạch</h2>
+        <div class="text-center mx-auto mb-5" style="max-width: 620px;">
+            <span class="section-eyebrow">@T["Process.Eyebrow"]</span>
+            <h2 class="fw-bold mt-2">@T["Process.Title"]</h2>
         </div>
 
         <div class="row g-4">
-            <div class="col-md-6 col-lg-3" data-aos="zoom-in" data-aos-delay="50">
+            <div class="col-md-6 col-lg-3">
                 <div class="step-card p-4 h-100">
-                    <div class="step-num">01</div>
-                    <h4 class="h6 fw-bold mt-3">Tiếp nhận bản vẽ</h4>
-                    <p class="small text-secondary mb-0">Phân tích yêu cầu kỹ thuật, vật liệu và sản lượng dự kiến trong 24h.</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="step-num">01</div>
+                        <span class="cb-badge cb-badge-blue">@T["Process.S1.Tag"]</span>
+                    </div>
+                    <h4 class="h6 fw-bold mt-3">@T["Process.S1.Title"]</h4>
+                    <p class="small text-secondary mb-0">@T["Process.S1.Desc"]</p>
                 </div>
             </div>
-            <div class="col-md-6 col-lg-3" data-aos="zoom-in" data-aos-delay="120">
+            <div class="col-md-6 col-lg-3">
                 <div class="step-card p-4 h-100">
-                    <div class="step-num">02</div>
-                    <h4 class="h6 fw-bold mt-3">Báo giá & Làm mẫu</h4>
-                    <p class="small text-secondary mb-0">Báo giá chi tiết minh bạch và gia công mẫu thử để khách hàng duyệt.</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="step-num">02</div>
+                        <span class="cb-badge cb-badge-amber">@T["Process.S2.Tag"]</span>
+                    </div>
+                    <h4 class="h6 fw-bold mt-3">@T["Process.S2.Title"]</h4>
+                    <p class="small text-secondary mb-0">@T["Process.S2.Desc"]</p>
                 </div>
             </div>
-            <div class="col-md-6 col-lg-3" data-aos="zoom-in" data-aos-delay="190">
+            <div class="col-md-6 col-lg-3">
                 <div class="step-card p-4 h-100">
-                    <div class="step-num">03</div>
-                    <h4 class="h6 fw-bold mt-3">Sản xuất & Kiểm định</h4>
-                    <p class="small text-secondary mb-0">Vận hành sản xuất hàng loạt kết hợp QC nghiêm ngặt từng lô hàng.</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="step-num">03</div>
+                        <span class="cb-badge cb-badge-emerald">@T["Process.S3.Tag"]</span>
+                    </div>
+                    <h4 class="h6 fw-bold mt-3">@T["Process.S3.Title"]</h4>
+                    <p class="small text-secondary mb-0">@T["Process.S3.Desc"]</p>
                 </div>
             </div>
-            <div class="col-md-6 col-lg-3" data-aos="zoom-in" data-aos-delay="260">
+            <div class="col-md-6 col-lg-3">
                 <div class="step-card p-4 h-100">
-                    <div class="step-num">04</div>
-                    <h4 class="h6 fw-bold mt-3">Giao hàng & Hậu mãi</h4>
-                    <p class="small text-secondary mb-0">Bàn giao đúng tiến độ kèm chứng từ CO/CQ và bảo hành dài hạn.</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="step-num">04</div>
+                        <span class="cb-badge cb-badge-indigo">@T["Process.S4.Tag"]</span>
+                    </div>
+                    <h4 class="h6 fw-bold mt-3">@T["Process.S4.Title"]</h4>
+                    <p class="small text-secondary mb-0">@T["Process.S4.Desc"]</p>
                 </div>
             </div>
         </div>
@@ -233,23 +337,38 @@
 <!-- TIN TỨC DOANH NGHIỆP -->
 <section id="news" class="py-5">
     <div class="container py-4">
-        <div class="mb-4" data-aos="fade-up">
-            <span class="section-eyebrow">TIN TỨC & SỰ KIỆN</span>
-            <h2 class="fw-bold mt-2">Cập nhật hoạt động mới nhất</h2>
+        <div class="mb-4">
+            <span class="section-eyebrow">@T["News.Eyebrow"]</span>
+            <h2 class="fw-bold mt-2">@T["News.Title"]</h2>
         </div>
 
         <div class="row g-4">
             @foreach (var post in Model.News)
             {
-                <div class="col-md-4" data-aos="fade-up">
+                var localizedPostCat = T.Map(post.Category);
+                var localizedTitle = T.Map(post.Title);
+                var localizedExcerpt = T.Map(post.Excerpt);
+                var dateLabel = FormatHelper.FormatDate(post.PublishedDate, T.CurrentCulture);
+
+                <div class="col-md-4">
                     <article class="news-card h-100 p-4 d-flex flex-column justify-content-between">
                         <div>
-                            <div class="d-flex justify-content-between small text-secondary mb-2">
-                                <span class="text-primary fw-semibold">@post.Category</span>
-                                <span>@post.PublishedDate.ToString("dd/MM/yyyy")</span>
+                            <div class="d-flex justify-content-between align-items-center small text-secondary mb-3">
+                                <span class="cb-badge cb-badge-blue">@localizedPostCat</span>
+                                <span><i class="bi bi-calendar3 me-1"></i>@dateLabel</span>
                             </div>
-                            <h3 class="h6 fw-bold mb-2">@post.Title</h3>
-                            <p class="small text-secondary mb-0">@post.Excerpt</p>
+                            <h3 class="h6 fw-bold mb-2">@localizedTitle</h3>
+                            <p class="small text-secondary mb-3">@localizedExcerpt</p>
+                        </div>
+                        <div>
+                            <button type="button"
+                                    class="btn btn-link p-0 text-decoration-none fw-semibold small text-theme-primary btn-news-detail"
+                                    data-title="@localizedTitle"
+                                    data-category="@localizedPostCat"
+                                    data-date="@dateLabel"
+                                    data-excerpt="@localizedExcerpt">
+                                @T["News.ReadMore"] <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
                         </div>
                     </article>
                 </div>
@@ -261,23 +380,39 @@
 <!-- LIÊN HỆ TƯ VẤN -->
 <section id="contact" class="py-5">
     <div class="container">
-        <div class="contact-banner p-4 p-lg-5" data-aos="fade-up">
+        <div class="contact-banner p-4 p-lg-5">
             <div class="row gy-4 align-items-center">
                 <div class="col-lg-5 text-white">
-                    <span class="badge bg-white bg-opacity-25 rounded-pill px-3 py-2 mb-3">Tư vấn miễn phí 1-1</span>
-                    <h2 class="fw-bold mb-3">Sẵn sàng đồng hành cùng dự án của bạn</h2>
+                    <span class="badge bg-white bg-opacity-25 rounded-pill px-3 py-2 mb-3">@T["Contact.Badge"]</span>
+                    <h2 class="fw-bold mb-3">@T["Contact.Title"]</h2>
                     <p class="text-white-50 mb-4">
-                        Để lại thông tin, đội ngũ kỹ sư & kinh doanh của @Model.Profile.CompanyName sẽ liên hệ tư vấn giải pháp và báo giá tối ưu nhất.
+                        @T["Contact.DescPrefix"] <strong>@Model.Profile.CompanyName</strong> @T["Contact.DescSuffix"]
                     </p>
                     <div class="d-flex flex-column gap-2 small">
-                        <div><i class="bi bi-telephone-fill me-2"></i> Hotline: <strong>@Model.Profile.Hotline</strong></div>
-                        <div><i class="bi bi-envelope-fill me-2"></i> Email: <strong>@Model.Profile.Email</strong></div>
-                        <div><i class="bi bi-geo-alt-fill me-2"></i> @Model.Profile.Address</div>
+                        <div>
+                            <i class="bi bi-telephone-fill me-2"></i> @T["Contact.HotlineLabel"]:
+                            <a href="@FormatHelper.CleanTel(Model.Profile.Hotline)" class="text-white fw-bold text-decoration-none">
+                                @Model.Profile.Hotline
+                            </a>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span>
+                                <i class="bi bi-envelope-fill me-2"></i> @T["Contact.EmailLabel"]:
+                                <strong>@Model.Profile.Email</strong>
+                            </span>
+                            <button id="btnCopyEmail" type="button" class="btn btn-sm btn-outline-light py-0 px-2 rounded-pill" data-email="@Model.Profile.Email">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                        <div>
+                            <i class="bi bi-geo-alt-fill me-2"></i> @T["Contact.AddressLabel"]:
+                            <strong>@T.Map(Model.Profile.Address)</strong>
+                        </div>
                     </div>
                 </div>
 
                 <div class="col-lg-7">
-                    <div class="bg-white rounded-4 p-4 p-lg-4 shadow">
+                    <div class="bg-white rounded-4 p-4 shadow">
                         @if (!string.IsNullOrEmpty(Model.ContactFeedback))
                         {
                             <div class="alert @(Model.ContactSubmitted ? "alert-success" : "alert-warning") mb-3">
@@ -285,35 +420,39 @@
                             </div>
                         }
 
-                        <form method="post" asp-page-handler="Contact">
+                        <form id="publicContactForm" method="post" asp-page-handler="Contact">
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-semibold">Họ và tên *</label>
-                                    <input asp-for="Inquiry.FullName" class="form-control" placeholder="Nguyễn Văn A" required />
+                                    <label class="form-label small fw-semibold">@T["Contact.FullName"]</label>
+                                    <input asp-for="Inquiry.FullName" class="form-control" placeholder="@T["Contact.FullNamePh"]" required />
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-semibold">Số điện thoại *</label>
-                                    <input asp-for="Inquiry.Phone" class="form-control" placeholder="090..." required />
+                                    <label class="form-label small fw-semibold">@T["Contact.Phone"]</label>
+                                    <input asp-for="Inquiry.Phone" class="form-control" placeholder="@T["Contact.PhonePh"]" required />
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-semibold">Doanh nghiệp</label>
-                                    <input asp-for="Inquiry.Company" class="form-control" placeholder="Tên công ty" />
+                                    <label class="form-label small fw-semibold">@T["Contact.Company"]</label>
+                                    <input asp-for="Inquiry.Company" class="form-control" placeholder="@T["Contact.CompanyPh"]" />
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-semibold">Dịch vụ quan tâm</label>
+                                    <label class="form-label small fw-semibold">@T["Contact.EmailField"]</label>
+                                    <input asp-for="Inquiry.Email" type="email" class="form-control" placeholder="@T["Contact.EmailPh"]" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small fw-semibold">@T["Contact.Service"]</label>
                                     <select asp-for="Inquiry.ServiceInterest" class="form-select">
-                                        <option value="Gia công cơ khí chính xác">Gia công cơ khí chính xác</option>
-                                        <option value="Sản xuất tủ điện & vỏ máy">Sản xuất tủ điện & vỏ máy</option>
-                                        <option value="Hợp tác gia công OEM">Hợp tác gia công OEM</option>
+                                        <option value="Gia công cơ khí chính xác">@T["Contact.Svc1"]</option>
+                                        <option value="Sản xuất tủ điện & vỏ máy">@T["Contact.Svc2"]</option>
+                                        <option value="Hợp tác gia công OEM">@T["Contact.Svc3"]</option>
                                     </select>
                                 </div>
                                 <div class="col-12">
-                                    <label class="form-label small fw-semibold">Nội dung yêu cầu</label>
-                                    <textarea asp-for="Inquiry.Message" rows="3" class="form-control" placeholder="Mô tả sơ bộ sản phẩm hoặc số lượng cần báo giá..."></textarea>
+                                    <label class="form-label small fw-semibold">@T["Contact.Message"]</label>
+                                    <textarea asp-for="Inquiry.Message" rows="3" class="form-control" placeholder="@T["Contact.MessagePh"]"></textarea>
                                 </div>
                                 <div class="col-12">
-                                    <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill fw-semibold">
-                                        Gửi yêu cầu báo giá <i class="bi bi-send ms-1"></i>
+                                    <button id="btnSubmitContact" type="submit" class="btn btn-theme-primary btn-lg w-100 rounded-pill fw-semibold">
+                                        @T["Contact.Submit"] <i class="bi bi-send ms-1"></i>
                                     </button>
                                 </div>
                             </div>

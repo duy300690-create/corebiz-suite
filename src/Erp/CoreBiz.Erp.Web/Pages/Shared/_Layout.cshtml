@@ -1,0 +1,234 @@
+@{
+    var currentPath = Context.Request.Path.Value ?? "/";
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var currentLang = T.CurrentCulture;
+    var langLabel = currentLang switch
+    {
+        "en" => "English",
+        "zh" => "中文",
+        _ => "Tiếng Việt"
+    };
+
+    string ActiveClass(string path)
+        => path == "/"
+            ? (currentPath == "/" || currentPath.Equals("/Index", StringComparison.OrdinalIgnoreCase) ? "active" : "")
+            : (currentPath.StartsWith(path, StringComparison.OrdinalIgnoreCase) ? "active" : "");
+
+    var jsDict = new
+    {
+        confirmDeleteTitle = T["Js.ConfirmDeleteTitle"],
+        confirmDeleteText = T["Js.ConfirmDeleteText"],
+        confirmDeleteNote = T["Js.ConfirmDeleteNote"],
+        deleteNow = T["Js.DeleteNow"],
+        cancel = T["Common.Cancel"],
+        deletedSuccess = T["Js.DeletedSuccess"],
+        savedSuccess = T["Js.SavedSuccess"],
+        errorTitle = T["Js.ErrorTitle"],
+        search = T["Js.Search"],
+        lengthMenu = T["Js.LengthMenu"],
+        info = T["Js.Info"],
+        infoEmpty = T["Js.InfoEmpty"],
+        zeroRecords = T["Js.ZeroRecords"],
+        emptyTable = T["Js.EmptyTable"],
+        first = T["Js.First"],
+        previous = T["Js.Previous"],
+        next = T["Js.Next"],
+        last = T["Js.Last"],
+        quickSearchHint = T["App.QuickSearchHint"]
+    };
+}
+<!DOCTYPE html>
+<html lang="@currentLang">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @T["App.Name"]</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@3.1.6/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+    <link href="~/css/erp.css" rel="stylesheet" />
+</head>
+<body class="theme-default">
+    <form id="antiForgeryForm" class="d-none">@Html.AntiForgeryToken()</form>
+
+    <div class="erp-wrapper">
+        <!-- SIDEBAR ĐIỀU HƯỚNG -->
+        <aside id="erpSidebar" class="erp-sidebar no-print">
+            <div class="erp-brand">
+                <span class="erp-brand-logo">CB</span>
+                <div>
+                    <div class="fw-bold text-white">COREBIZ SUITE</div>
+                    <div class="small text-white-50" style="font-size: 11px;">@T["App.Subtitle"]</div>
+                </div>
+            </div>
+
+            <nav class="erp-nav-scroll">
+                <a class="erp-nav-link @ActiveClass("/")" href="/">
+                    <i class="bi bi-speedometer2"></i> @T["Menu.Dashboard"]
+                </a>
+
+                <div class="erp-nav-group">@T["Menu.Group.SalesInventory"]</div>
+                <a class="erp-nav-link @ActiveClass("/Products")" href="/Products">
+                    <i class="bi bi-box-seam"></i> @T["Menu.Products"]
+                </a>
+                <a class="erp-nav-link @ActiveClass("/Inventory")" href="/Inventory">
+                    <i class="bi bi-boxes"></i> @T["Menu.Inventory"]
+                </a>
+                <a class="erp-nav-link @ActiveClass("/SalesOrders")" href="/SalesOrders">
+                    <i class="bi bi-cart-check"></i> @T["Menu.SalesOrders"]
+                </a>
+                <a class="erp-nav-link @ActiveClass("/TradeDossiers")" href="/TradeDossiers">
+                    <i class="bi bi-folder2-open"></i> @T["Menu.TradeDossiers"]
+                </a>
+                <a class="erp-nav-link @ActiveClass("/Customers")" href="/Customers">
+                    <i class="bi bi-people"></i> @T["Menu.Customers"]
+                </a>
+
+                <div class="erp-nav-group">@T["Menu.Group.ProductionPurchasing"]</div>
+                <a class="erp-nav-link @ActiveClass("/Production")" href="/Production">
+                    <i class="bi bi-gear-wide-connected"></i> @T["Menu.Production"]
+                </a>
+                <a class="erp-nav-link @ActiveClass("/Purchasing")" href="/Purchasing">
+                    <i class="bi bi-truck"></i> @T["Menu.Purchasing"]
+                </a>
+
+                <div class="erp-nav-group">@T["Menu.Group.FinanceHr"]</div>
+                <a class="erp-nav-link @ActiveClass("/Accounting")" href="/Accounting">
+                    <i class="bi bi-journal-text"></i> @T["Menu.Accounting"]
+                </a>
+                <a class="erp-nav-link @ActiveClass("/Invoices")" href="/Invoices">
+                    <i class="bi bi-receipt"></i> @T["Menu.Invoices"]
+                </a>
+                <a class="erp-nav-link @ActiveClass("/Hr")" href="/Hr">
+                    <i class="bi bi-person-badge"></i> @T["Menu.Hr"]
+                </a>
+                <a class="erp-nav-link @ActiveClass("/Payroll")" href="/Payroll">
+                    <i class="bi bi-cash-stack"></i> @T["Menu.Payroll"]
+                </a>
+
+                <div class="erp-nav-group">@T["Menu.Group.System"]</div>
+                <a class="erp-nav-link @ActiveClass("/AccessControl")" href="/AccessControl">
+                    <i class="bi bi-shield-lock"></i> @T["Menu.AccessControl"]
+                </a>
+                <a class="erp-nav-link @ActiveClass("/AuditLogs")" href="/AuditLogs">
+                    <i class="bi bi-clock-history"></i> @T["Menu.AuditLogs"]
+                </a>
+            </nav>
+        </aside>
+
+        <!-- NỘI DUNG CHÍNH -->
+        <div class="erp-main">
+            <header class="erp-topbar no-print">
+                <div class="d-flex align-items-center gap-3">
+                    <button id="btnToggleSidebar" type="button" class="btn btn-light border btn-sm">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <span class="fw-bold d-none d-sm-inline">@T["App.Name"]</span>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <!-- Nút Tra cứu mã nhanh -->
+                    <button id="btnOpenGlobalSearch" type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                        <i class="bi bi-search me-1"></i>
+                        <span class="d-none d-md-inline">@T["App.QuickSearch"]</span>
+                        <kbd class="ms-1 bg-light text-dark border d-none d-lg-inline">Ctrl+K</kbd>
+                    </button>
+
+                    <!-- Chọn Ngôn ngữ (Việt / Anh / Trung) -->
+                    <div class="dropdown">
+                        <button class="btn btn-light border btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" title="@T["App.Language"]">
+                            <i class="bi bi-translate me-1"></i> @langLabel
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item @(currentLang == "vi" ? "active" : "")"
+                                   href="/?handler=SetLanguage&culture=vi&returnUrl=@Uri.EscapeDataString(returnUrl)">
+                                    🇻🇳 Tiếng Việt
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item @(currentLang == "en" ? "active" : "")"
+                                   href="/?handler=SetLanguage&culture=en&returnUrl=@Uri.EscapeDataString(returnUrl)">
+                                    🇺🇸 English
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item @(currentLang == "zh" ? "active" : "")"
+                                   href="/?handler=SetLanguage&culture=zh&returnUrl=@Uri.EscapeDataString(returnUrl)">
+                                    🇨🇳 中文 (简体)
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Chọn Theme màu -->
+                    <div class="dropdown">
+                        <button class="btn btn-light border btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" title="@T["App.Theme"]">
+                            <i class="bi bi-palette me-1"></i>
+                            <span class="d-none d-md-inline">@T["App.Theme"]</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-default"><span class="theme-dot border" style="background:#f8fafc"></span>@T["App.Theme.Default"]</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-ocean"><span class="theme-dot" style="background:#2563eb"></span>@T["App.Theme.Ocean"]</a></li>
+                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-emerald"><span class="theme-dot" style="background:#059669"></span>@T["App.Theme.Emerald"]</a></li>
+                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-indigo"><span class="theme-dot" style="background:#4f46e5"></span>@T["App.Theme.Indigo"]</a></li>
+                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-crimson"><span class="theme-dot" style="background:#dc2626"></span>@T["App.Theme.Crimson"]</a></li>
+                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-slate"><span class="theme-dot" style="background:#334155"></span>@T["App.Theme.Slate"]</a></li>
+                        </ul>
+                    </div>
+
+                    <span class="badge bg-dark-subtle text-dark px-3 py-2 rounded-pill d-none d-sm-inline-block">
+                        <i class="bi bi-person-check-fill me-1"></i> Admin
+                    </span>
+                </div>
+            </header>
+
+            <main class="erp-content">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal Tra cứu mã nhanh toàn hệ thống -->
+    <div class="modal fade no-print" id="globalSearchModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-search text-primary me-2"></i>@T["App.QuickSearch"]
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text"
+                           id="globalSearchInput"
+                           class="form-control form-control-lg mb-3"
+                           placeholder="@T["App.QuickSearchPlaceholder"]" />
+                    <div id="globalSearchResults"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Truyền từ điển ngôn ngữ từ Server sang JS -->
+    <script>
+        window.NgonNgu = @Html.Raw(JsonSerializer.Serialize(jsDict));
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@4.1.0/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net@3.1.6/js/dataTables.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@3.1.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
+    <script src="~/js/erp.js"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

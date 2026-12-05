@@ -1,0 +1,255 @@
+﻿@page
+@model CoreBiz.Erp.Web.Pages.ProductionModel
+@{
+    ViewData["Title"] = T["Menu.Production"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@T["Production.Title"]</h3>
+        <div class="text-muted small">@T["Production.Subtitle"]</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="?handler=ExportCsv" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> @T["Common.ExportCsv"]</a>
+        <button type="button" id="btnAddProd" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> @T["Production.Add"]</button>
+    </div>
+</div>
+
+<div class="erp-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="text" id="txtSearchProd" class="form-control" value="@Model.QueryCode"
+                       placeholder="@T["Common.SearchPlaceholder"]" />
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <select id="ddlFilterWorkshop" class="form-select">
+                <option value="">@T["Common.All"] — @T["Production.Workshop"]</option>
+                <option value="Xưởng Cơ khí 1">Xưởng Cơ khí 1</option>
+                <option value="Xưởng Lắp ráp">Xưởng Lắp ráp</option>
+                <option value="Xưởng Hàn & Hoàn thiện">Xưởng Hàn &amp; Hoàn thiện</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <select id="ddlFilterPriority" class="form-select">
+                <option value="">@T["Common.All"] — @T["Production.Priority"]</option>
+                <option value="@T["Priority.Normal"]">@T["Priority.Normal"]</option>
+                <option value="@T["Priority.High"]">@T["Priority.High"]</option>
+                <option value="@T["Priority.Urgent"]">@T["Priority.Urgent"]</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="button" id="btnResetFilter" class="btn btn-light border w-100">@T["Common.ClearFilter"]</button>
+        </div>
+    </div>
+</div>
+
+<div class="erp-card p-4">
+    <div class="table-responsive">
+        <table id="productionTable" class="table table-hover align-middle w-100">
+            <thead>
+                <tr>
+                    <th>@T["Production.Code"]</th>
+                    <th>@T["Products.Name"]</th>
+                    <th>@T["Production.Workshop"]</th>
+                    <th>@T["Production.Progress"]</th>
+                    <th>@T["Production.Priority"]</th>
+                    <th>@T["Production.DueDate"]</th>
+                    <th>@T["Common.Status"]</th>
+                    <th style="width: 110px;">@T["Common.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    var pct = item.PlannedQuantity > 0 ? Math.Min(100, item.CompletedQuantity * 100 / item.PlannedQuantity) : 0;
+                    var badgeClass = item.Priority == "Khẩn cấp" ? "bg-danger-subtle text-danger"
+                        : item.Priority == "Cao" ? "bg-warning-subtle text-warning"
+                        : "bg-secondary-subtle text-secondary";
+                    <tr data-item='@Html.Raw(JsonSerializer.Serialize(item))'>
+                        <td><strong>@item.OrderCode</strong></td>
+                        <td>@item.ProductName</td>
+                        <td>@item.Workshop</td>
+                        <td style="min-width: 160px;">
+                            <div class="small fw-semibold">@item.CompletedQuantity / @item.PlannedQuantity (@pct%)</div>
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar bg-primary" style="width: @pct%"></div>
+                            </div>
+                        </td>
+                        <td><span class="badge @badgeClass">@T.Status(item.Priority)</span></td>
+                        <td>@item.StartDate?.ToString("dd/MM") — @item.DueDate?.ToString("dd/MM/yyyy")</td>
+                        <td>@T.Status(item.Status)</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-edit" title="@T["Common.Edit"]"><i class="bi bi-pencil-square"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger btn-delete" data-code="@item.OrderCode" data-name="@item.ProductName" title="@T["Common.Delete"]"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Lệnh sản xuất -->
+<div class="modal fade" id="prodModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="prodModalTitle">@T["Production.Add"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="hfIsEdit" value="false" />
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Production.Code"]</label>
+                        <input type="text" id="txtOrderCode" class="form-control" />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">@T["Products.Name"] *</label>
+                        <input type="text" id="txtProductName" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Production.Workshop"]</label>
+                        <select id="ddlWorkshop" class="form-select">
+                            <option value="Xưởng Cơ khí 1">Xưởng Cơ khí 1</option>
+                            <option value="Xưởng Lắp ráp">Xưởng Lắp ráp</option>
+                            <option value="Xưởng Hàn & Hoàn thiện">Xưởng Hàn &amp; Hoàn thiện</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@T["Production.Priority"]</label>
+                        <select id="ddlPriority" class="form-select">
+                            <option value="Bình thường">@T["Priority.Normal"]</option>
+                            <option value="Cao">@T["Priority.High"]</option>
+                            <option value="Khẩn cấp">@T["Priority.Urgent"]</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@T["Common.Status"]</label>
+                        <select id="ddlStatus" class="form-select">
+                            <option value="Đang lập kế hoạch">@T["Status.Planning"]</option>
+                            <option value="Đang sản xuất">@T["Status.InProduction"]</option>
+                            <option value="Hoàn thành">@T["Status.Completed"]</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@T["Inventory.Quantity"]</label>
+                        <input type="number" id="txtPlannedQty" class="form-control" min="1" value="100" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@T["Production.Progress"]</label>
+                        <input type="number" id="txtCompletedQty" class="form-control" min="0" value="0" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@T["Common.FromDate"]</label>
+                        <input type="date" id="txtStartDate" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@T["Common.ToDate"]</label>
+                        <input type="date" id="txtDueDate" class="form-control" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">@T["Common.Cancel"]</button>
+                <button type="button" id="btnSaveProd" class="btn btn-primary px-4">@T["Common.Save"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const table = khoiTaoBangDuLieu('#productionTable');
+            const modal = bootstrap.Modal.getOrCreateInstance('#prodModal');
+
+            function applyFilters() {
+                table.search($('#txtSearchProd').val());
+                table.column(2).search($('#ddlFilterWorkshop').val());
+                table.column(4).search($('#ddlFilterPriority').val());
+                table.draw();
+            }
+
+            $('#txtSearchProd').on('input', applyFilters);
+            $('#ddlFilterWorkshop, #ddlFilterPriority').on('change', applyFilters);
+            if ($('#txtSearchProd').val()) applyFilters();
+
+            $('#btnResetFilter').on('click', function () {
+                $('#txtSearchProd').val('');
+                $('#ddlFilterWorkshop').val('');
+                $('#ddlFilterPriority').val('');
+                applyFilters();
+            });
+
+            $('#btnAddProd').on('click', function () {
+                const today = new Date().toISOString().split('T')[0];
+                $('#hfIsEdit').val('false');
+                $('#prodModalTitle').text('@Html.Raw(T["Production.Add"])');
+                $('#txtOrderCode').val('').prop('disabled', false);
+                $('#txtProductName').val('');
+                $('#ddlWorkshop').val('Xưởng Cơ khí 1');
+                $('#ddlPriority').val('Bình thường');
+                $('#ddlStatus').val('Đang lập kế hoạch');
+                $('#txtPlannedQty').val(100);
+                $('#txtCompletedQty').val(0);
+                $('#txtStartDate').val(today);
+                $('#txtDueDate').val(today);
+                modal.show();
+            });
+
+            $('#productionTable').on('click', '.btn-edit', function () {
+                const item = $(this).closest('tr').data('item');
+                $('#hfIsEdit').val('true');
+                $('#prodModalTitle').text('@Html.Raw(T["Common.Edit"]) (' + item.OrderCode + ')');
+                $('#txtOrderCode').val(item.OrderCode).prop('disabled', true);
+                $('#txtProductName').val(item.ProductName);
+                $('#ddlWorkshop').val(item.Workshop);
+                $('#ddlPriority').val(item.Priority);
+                $('#ddlStatus').val(item.Status);
+                $('#txtPlannedQty').val(item.PlannedQuantity);
+                $('#txtCompletedQty').val(item.CompletedQuantity);
+                $('#txtStartDate').val(item.StartDate ? item.StartDate.substring(0, 10) : '');
+                $('#txtDueDate').val(item.DueDate ? item.DueDate.substring(0, 10) : '');
+                modal.show();
+            });
+
+            $('#btnSaveProd').on('click', function () {
+                const name = $('#txtProductName').val().trim();
+                if (!name) {
+                    Swal.fire({ icon: 'warning', title: '@Html.Raw(T["Msg.RequiredProductName"])' });
+                    return;
+                }
+
+                const payload = {
+                    isEdit: $('#hfIsEdit').val() === 'true',
+                    data: {
+                        orderCode: $('#txtOrderCode').val().trim(),
+                        productName: name,
+                        workshop: $('#ddlWorkshop').val(),
+                        priority: $('#ddlPriority').val(),
+                        status: $('#ddlStatus').val(),
+                        plannedQuantity: parseInt($('#txtPlannedQty').val(), 10) || 1,
+                        completedQuantity: parseInt($('#txtCompletedQty').val(), 10) || 0,
+                        startDate: $('#txtStartDate').val() || null,
+                        dueDate: $('#txtDueDate').val() || null
+                    }
+                };
+
+                guiDuLieuJson('?handler=Save', payload, function () {
+                    modal.hide();
+                    baoThanhCongVaTaiLai('@Html.Raw(T["Js.SavedSuccess"])');
+                });
+            });
+
+            $('#productionTable').on('click', '.btn-delete', function () {
+                const code = $(this).data('code');
+                const name = $(this).data('name');
+                xacNhanXoa(code + ' - ' + name, '?handler=Delete&orderCode=' + encodeURIComponent(code));
+            });
+        });
+    </script>
+}

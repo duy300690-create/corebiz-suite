@@ -1,0 +1,520 @@
+﻿@page
+@model CoreBiz.Erp.Web.Pages.InvoicesModel
+@{
+    ViewData["Title"] = T["Menu.Invoices"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@T["Invoices.Title"]</h3>
+        <div class="text-muted small">@T["Invoices.Subtitle"]</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="?handler=ExportDailyCsv&fromDate=@Model.FromDate?.ToString("yyyy-MM-dd")&toDate=@Model.ToDate?.ToString("yyyy-MM-dd")" class="btn btn-outline-success">
+            <i class="bi bi-file-earmark-excel me-1"></i> @T["Common.ExportCsv"]
+        </a>
+        <button type="button" id="btnPrintDailySummary" class="btn btn-outline-info">
+            <i class="bi bi-printer me-1"></i> @T["Invoices.PrintDaily"]
+        </button>
+        <button type="button" id="btnAddInvoice" class="btn btn-primary">
+            <i class="bi bi-receipt me-1"></i> @T["Invoices.Add"]
+        </button>
+    </div>
+</div>
+
+<!-- Thống kê theo ngày -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="erp-card p-4">
+            <div class="small text-muted fw-semibold">@T["Invoices.CountLabel"]</div>
+            <div class="fs-4 fw-bold text-primary mt-1">@Model.Items.Count</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="erp-card p-4">
+            <div class="small text-muted fw-semibold">@T["Invoices.SubAndVat"]</div>
+            <div class="fs-5 fw-bold text-info mt-1">@Model.TotalSub.ToString("N0") đ (+@Model.TotalVat.ToString("N0") đ VAT)</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="erp-card p-4">
+            <div class="small text-muted fw-semibold">@T["Invoices.GrandLabel"]</div>
+            <div class="fs-4 fw-bold text-success mt-1">@Model.TotalGrand.ToString("N0") đ</div>
+        </div>
+    </div>
+</div>
+
+<!-- Lọc theo ngày & Tìm nhanh -->
+<div class="erp-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">@T["Common.SearchPlaceholder"]</label>
+            <input type="text" id="txtSearchInvoice" name="code" value="@Model.QueryCode" class="form-control" placeholder="@T["Common.SearchPlaceholder"]" />
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <label class="form-label small fw-semibold mb-1">@T["Common.FromDate"]</label>
+            <input type="date" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <label class="form-label small fw-semibold mb-1">@T["Common.ToDate"]</label>
+            <input type="date" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <label class="form-label small fw-semibold mb-1">@T["Common.Status"]</label>
+            <select id="ddlFilterStatus" class="form-select">
+                <option value="">@T["Common.All"]</option>
+                <option value="@T["Status.NotIssued"]">@T["Status.NotIssued"]</option>
+                <option value="@T["Status.Issued"]">@T["Status.Issued"]</option>
+                <option value="@T["Status.Paid"]">@T["Status.Paid"]</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-3 d-flex gap-1">
+            <button type="submit" class="btn btn-primary">@T["Common.Filter"]</button>
+            <a href="/Invoices?fromDate=@DateTime.Today.ToString("yyyy-MM-dd")&toDate=@DateTime.Today.ToString("yyyy-MM-dd")" class="btn btn-outline-primary">@T["Common.Today"]</a>
+            <a href="/Invoices" class="btn btn-light border" title="@T["Common.ClearFilter"]"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </form>
+</div>
+
+<div class="erp-card p-4">
+    <div class="table-responsive">
+        <table id="invoicesTable" class="table table-hover align-middle w-100">
+            <thead>
+                <tr>
+                    <th>@T["Invoices.Code"]</th>
+                    <th>@T["Invoices.Date"]</th>
+                    <th>@T["Sales.OrderCode"]</th>
+                    <th>@T["Sales.Customer"]</th>
+                    <th>@T["Invoices.SubTotal"]</th>
+                    <th>VAT</th>
+                    <th>@T["Common.Total"]</th>
+                    <th>@T["Common.Status"]</th>
+                    <th style="width: 145px;">@T["Common.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr data-item='@Html.Raw(JsonSerializer.Serialize(item))'>
+                        <td><strong>@item.InvoiceCode</strong></td>
+                        <td>@item.InvoiceDate?.ToString("dd/MM/yyyy")</td>
+                        <td>@item.OrderCode</td>
+                        <td>
+                            <div class="fw-semibold">@item.CustomerName</div>
+                            <div class="small text-muted">MST: @item.CustomerTaxCode</div>
+                        </td>
+                        <td>@item.SubTotal.ToString("N0") đ</td>
+                        <td>@item.VatAmount.ToString("N0") đ (@item.VatPercent%)</td>
+                        <td><strong>@item.TotalAmount.ToString("N0") đ</strong></td>
+                        <td>
+                            <span class="badge @(item.Status == "Đã thanh toán" ? "bg-success-subtle text-success" : "bg-info-subtle text-info")">
+                                @T.Status(item.Status)
+                            </span>
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-info btn-print-inv" title="@T["Common.Print"]"><i class="bi bi-printer"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-edit" title="@T["Common.Edit"]"><i class="bi bi-pencil-square"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger btn-delete" data-code="@item.InvoiceCode" data-name="@item.CustomerName" title="@T["Common.Delete"]"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Lập / Sửa Hóa đơn -->
+<div class="modal fade" id="invoiceModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="invoiceModalTitle">@T["Invoices.Add"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="hfIsEdit" value="false" />
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Invoices.Code"]</label>
+                        <input type="text" id="txtInvoiceCode" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Invoices.Date"]</label>
+                        <input type="date" id="txtInvoiceDate" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Sales.OrderCode"]</label>
+                        <select id="ddlFromOrder" class="form-select">
+                            <option value="">-- @T["Sales.OrderCode"] --</option>
+                            @foreach (var o in Model.SalesOrders)
+                            {
+                                <option value="@o.OrderCode">@o.OrderCode — @o.CustomerName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Sales.Customer"] *</label>
+                        <input type="text" id="txtCustomerName" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@T["Dossiers.TaxCode"]</label>
+                        <input type="text" id="txtTaxCode" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">VAT (%)</label>
+                        <input type="number" id="txtVatPercent" class="form-control" min="0" max="100" value="10" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Common.Note"]</label>
+                        <input type="text" id="txtCustomerAddress" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@T["Sales.PaymentStatus"]</label>
+                        <select id="ddlPaymentMethod" class="form-select">
+                            <option value="Chuyển khoản">@T["Pay.BankTransfer"]</option>
+                            <option value="Tiền mặt">@T["Pay.Cash"]</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@T["Common.Status"]</label>
+                        <select id="ddlInvStatus" class="form-select">
+                            <option value="Chưa xuất">@T["Status.NotIssued"]</option>
+                            <option value="Đã xuất hóa đơn">@T["Status.Issued"]</option>
+                            <option value="Đã thanh toán">@T["Status.Paid"]</option>
+                        </select>
+                    </div>
+                </div>
+
+                <hr />
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">@T["Sales.Items"]</h6>
+                    <button type="button" id="btnAddInvLine" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg me-1"></i> @T["Dossiers.AddLine"]</button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width: 170px;">@T["Products.Sku"]</th>
+                                <th>@T["Products.Name"]</th>
+                                <th style="width: 85px;">@T["Products.Unit"]</th>
+                                <th style="width: 95px;">@T["Inventory.Quantity"]</th>
+                                <th style="width: 145px;">@T["Products.SalePrice"]</th>
+                                <th style="width: 140px;" class="text-end">@T["Common.Total"]</th>
+                                <th style="width: 45px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="invItemsBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-end gap-4 mt-2">
+                    <div>@T["Invoices.SubTotal"]: <strong id="lblSubTotal">0 đ</strong></div>
+                    <div>VAT: <strong id="lblVatAmount">0 đ</strong></div>
+                    <div class="text-primary fs-5">@T["Common.Total"]: <strong id="lblTotalAmount">0 đ</strong></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">@T["Common.Cancel"]</button>
+                <button type="button" id="btnSaveInvoice" class="btn btn-primary px-4">@T["Common.Save"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal In Hóa đơn / Bảng kê -->
+<div class="modal fade" id="printInvoiceModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header no-print">
+                <h5 class="modal-title fw-bold" id="printInvModalTitle">@T["Common.Print"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="invoicePrintArea" class="print-area print-document"></div>
+            </div>
+            <div class="modal-footer no-print">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">@T["Common.Close"]</button>
+                <button type="button" onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer me-1"></i> @T["Common.Print"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const table = khoiTaoBangDuLieu('#invoicesTable');
+            const modal = bootstrap.Modal.getOrCreateInstance('#invoiceModal');
+            const printModal = bootstrap.Modal.getOrCreateInstance('#printInvoiceModal');
+
+            const productsData = @Html.Raw(JsonSerializer.Serialize(Model.Products));
+            const ordersData = @Html.Raw(JsonSerializer.Serialize(Model.SalesOrders));
+            const allInvoices = @Html.Raw(JsonSerializer.Serialize(Model.Items));
+            const fromOrderParam = '@(Model.FromOrderCode ?? "")';
+
+            function applyFilters() {
+                table.search($('#txtSearchInvoice').val());
+                table.column(7).search($('#ddlFilterStatus').val());
+                table.draw();
+            }
+
+            $('#txtSearchInvoice').on('input', applyFilters);
+            $('#ddlFilterStatus').on('change', applyFilters);
+            if ($('#txtSearchInvoice').val()) applyFilters();
+
+            function buildSkuSelectHtml(selectedSku) {
+                let html = '<select class="form-select form-select-sm line-sku"><option value="">-- SKU --</option>';
+                productsData.forEach(p => {
+                    const sel = p.Sku === selectedSku ? 'selected' : '';
+                    html += `<option value="${p.Sku}" ${sel}>${p.Sku}</option>`;
+                });
+                html += '</select>';
+                return html;
+            }
+
+            function addInvoiceRow(line) {
+                const item = line || { Sku: '', ItemName: '', Unit: 'Cái', Quantity: 1, UnitPrice: 0 };
+                const rowHtml = `
+                    <tr>
+                        <td>${buildSkuSelectHtml(item.Sku)}</td>
+                        <td><input type="text" class="form-control form-control-sm line-name" value="${item.ItemName || ''}" /></td>
+                        <td><input type="text" class="form-control form-control-sm line-unit" value="${item.Unit || 'Cái'}" /></td>
+                        <td><input type="number" class="form-control form-control-sm line-qty" min="1" value="${item.Quantity || 1}" /></td>
+                        <td><input type="number" class="form-control form-control-sm line-price" min="0" value="${item.UnitPrice || 0}" /></td>
+                        <td class="text-end fw-bold line-amount">0 đ</td>
+                        <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove-line"><i class="bi bi-x"></i></button></td>
+                    </tr>`;
+                $('#invItemsBody').append(rowHtml);
+                recalcTotals();
+            }
+
+            function recalcTotals() {
+                let sub = 0;
+                $('#invItemsBody tr').each(function () {
+                    const qty = Number($(this).find('.line-qty').val()) || 0;
+                    const price = Number($(this).find('.line-price').val()) || 0;
+                    const amount = qty * price;
+                    sub += amount;
+                    $(this).find('.line-amount').text(amount.toLocaleString('vi-VN') + ' đ');
+                });
+
+                const vatPct = Number($('#txtVatPercent').val()) || 0;
+                const vat = Math.round(sub * vatPct / 100);
+                const grand = sub + vat;
+
+                $('#lblSubTotal').text(sub.toLocaleString('vi-VN') + ' đ');
+                $('#lblVatAmount').text(vat.toLocaleString('vi-VN') + ' đ');
+                $('#lblTotalAmount').text(grand.toLocaleString('vi-VN') + ' đ');
+            }
+
+            $('#btnAddInvLine').on('click', function () { addInvoiceRow(); });
+
+            $('#invItemsBody').on('click', '.btn-remove-line', function () {
+                if ($('#invItemsBody tr').length > 1) {
+                    $(this).closest('tr').remove();
+                    recalcTotals();
+                }
+            });
+
+            $('#invItemsBody').on('change', '.line-sku', function () {
+                const prod = productsData.find(p => p.Sku === $(this).val());
+                if (!prod) return;
+                const tr = $(this).closest('tr');
+                tr.find('.line-name').val(prod.Name);
+                tr.find('.line-unit').val(prod.Unit);
+                tr.find('.line-price').val(prod.SalePrice);
+                recalcTotals();
+            });
+
+            $('#invItemsBody').on('input', '.line-qty, .line-price', recalcTotals);
+            $('#txtVatPercent').on('input', recalcTotals);
+
+            $('#ddlFromOrder').on('change', function () {
+                const order = ordersData.find(o => o.OrderCode === $(this).val());
+                if (!order) return;
+                $('#txtCustomerName').val(order.CustomerName);
+                $('#invItemsBody').empty();
+                addInvoiceRow({
+                    Sku: order.OrderCode,
+                    ItemName: order.ProductSummary || ('Thanh toán đơn ' + order.OrderCode),
+                    Unit: 'Gói',
+                    Quantity: 1,
+                    UnitPrice: order.TotalAmount
+                });
+            });
+
+            function openCreateInvoice(preOrderCode) {
+                $('#hfIsEdit').val('false');
+                $('#invoiceModalTitle').text('@Html.Raw(T["Invoices.Add"])');
+                $('#txtInvoiceCode').val('').prop('disabled', false);
+                $('#txtInvoiceDate').val(new Date().toISOString().split('T')[0]);
+                $('#ddlFromOrder').val(preOrderCode || '');
+                $('#txtCustomerName').val('');
+                $('#txtTaxCode').val('');
+                $('#txtVatPercent').val(10);
+                $('#txtCustomerAddress').val('');
+                $('#ddlPaymentMethod').val('Chuyển khoản');
+                $('#ddlInvStatus').val('Đã xuất hóa đơn');
+                $('#invItemsBody').empty();
+                addInvoiceRow();
+                if (preOrderCode) $('#ddlFromOrder').trigger('change');
+                modal.show();
+            }
+
+            $('#btnAddInvoice').on('click', function () { openCreateInvoice(''); });
+            if (fromOrderParam) openCreateInvoice(fromOrderParam);
+
+            $('#invoicesTable').on('click', '.btn-edit', function () {
+                const item = $(this).closest('tr').data('item');
+                $('#hfIsEdit').val('true');
+                $('#invoiceModalTitle').text('@Html.Raw(T["Common.Edit"]) (' + item.InvoiceCode + ')');
+                $('#txtInvoiceCode').val(item.InvoiceCode).prop('disabled', true);
+                $('#txtInvoiceDate').val(item.InvoiceDate ? item.InvoiceDate.substring(0, 10) : '');
+                $('#ddlFromOrder').val(item.OrderCode);
+                $('#txtCustomerName').val(item.CustomerName);
+                $('#txtTaxCode').val(item.CustomerTaxCode);
+                $('#txtVatPercent').val(item.VatPercent);
+                $('#txtCustomerAddress').val(item.CustomerAddress);
+                $('#ddlPaymentMethod').val(item.PaymentMethod);
+                $('#ddlInvStatus').val(item.Status);
+                $('#invItemsBody').empty();
+                (item.Items || []).forEach(addInvoiceRow);
+                if (!item.Items || item.Items.length === 0) addInvoiceRow();
+                modal.show();
+            });
+
+            $('#btnSaveInvoice').on('click', function () {
+                const customerName = $('#txtCustomerName').val().trim();
+                if (!customerName) {
+                    Swal.fire({ icon: 'warning', title: '@Html.Raw(T["Msg.RequiredCustomerName"])' });
+                    return;
+                }
+
+                const items = [];
+                $('#invItemsBody tr').each(function () {
+                    items.push({
+                        sku: $(this).find('.line-sku').val() || '',
+                        itemName: $(this).find('.line-name').val().trim(),
+                        unit: $(this).find('.line-unit').val().trim(),
+                        quantity: parseInt($(this).find('.line-qty').val(), 10) || 1,
+                        unitPrice: Number($(this).find('.line-price').val()) || 0
+                    });
+                });
+
+                const payload = {
+                    isEdit: $('#hfIsEdit').val() === 'true',
+                    data: {
+                        invoiceCode: $('#txtInvoiceCode').val().trim(),
+                        invoiceDate: $('#txtInvoiceDate').val() || null,
+                        orderCode: $('#ddlFromOrder').val() || '',
+                        customerName: customerName,
+                        customerTaxCode: $('#txtTaxCode').val().trim(),
+                        customerAddress: $('#txtCustomerAddress').val().trim(),
+                        paymentMethod: $('#ddlPaymentMethod').val(),
+                        vatPercent: Number($('#txtVatPercent').val()) || 0,
+                        status: $('#ddlInvStatus').val(),
+                        items: items
+                    }
+                };
+
+                guiDuLieuJson('?handler=Save', payload, function () {
+                    modal.hide();
+                    baoThanhCongVaTaiLai('@Html.Raw(T["Js.SavedSuccess"])');
+                });
+            });
+
+            $('#invoicesTable').on('click', '.btn-delete', function () {
+                const code = $(this).data('code');
+                const name = $(this).data('name');
+                xacNhanXoa(code + ' - ' + name, '?handler=Delete&invoiceCode=' + encodeURIComponent(code));
+            });
+
+            $('#invoicesTable').on('click', '.btn-print-inv', function () {
+                const inv = $(this).closest('tr').data('item');
+                const fmt = n => Number(n || 0).toLocaleString('vi-VN');
+                const invDate = inv.InvoiceDate ? inv.InvoiceDate.substring(0, 10) : '';
+                let rowsHtml = '';
+                (inv.Items || []).forEach((line, i) => {
+                    rowsHtml += `
+                        <tr>
+                            <td>${i + 1}</td>
+                            <td>${line.ItemName} (${line.Sku})</td>
+                            <td>${line.Unit}</td>
+                            <td class="text-end">${line.Quantity}</td>
+                            <td class="text-end">${fmt(line.UnitPrice)}</td>
+                            <td class="text-end"><strong>${fmt(line.Quantity * line.UnitPrice)}</strong></td>
+                        </tr>`;
+                });
+
+                const html = `
+                    <div class="d-flex justify-content-between border-bottom border-2 border-dark pb-2 mb-3">
+                        <div>
+                            <div class="fw-bold fs-5">CÔNG TY COREBIZ INDUSTRIAL &amp; TECH</div>
+                            <div class="small text-muted">MST: 3700123456 • KCN VSIP II, Bình Dương</div>
+                        </div>
+                        <div class="text-end small">
+                            <div>Số HĐ: <strong>${inv.InvoiceCode}</strong></div>
+                            <div>Ngày: ${invDate}</div>
+                        </div>
+                    </div>
+                    <h4 class="text-center fw-bold mb-3">HÓA ĐƠN BÁN HÀNG (GTGT)</h4>
+                    <p class="mb-1"><strong>Đơn vị mua hàng:</strong> ${inv.CustomerName}</p>
+                    <p class="mb-1"><strong>Mã số thuế:</strong> ${inv.CustomerTaxCode} • <strong>Hình thức TT:</strong> ${inv.PaymentMethod}</p>
+                    <p class="mb-3"><strong>Địa chỉ:</strong> ${inv.CustomerAddress}</p>
+                    <table class="print-table">
+                        <thead><tr><th>STT</th><th>Tên hàng hóa, dịch vụ</th><th>ĐVT</th><th class="text-end">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr></thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div class="text-end mt-2">
+                        <div>Cộng tiền hàng: <strong>${fmt(inv.SubTotal)} đ</strong></div>
+                        <div>Thuế GTGT (${inv.VatPercent}%): <strong>${fmt(inv.VatAmount)} đ</strong></div>
+                        <div class="fs-5 text-primary mt-1">TỔNG TIỀN THANH TOÁN: <strong>${fmt(inv.TotalAmount)} đ</strong></div>
+                    </div>
+                    <div class="d-flex justify-content-between text-center mt-4 pt-3 small">
+                        <div style="width:45%"><strong>Người mua hàng</strong><br><br><br><em>(Ký, ghi rõ họ tên)</em></div>
+                        <div style="width:45%"><strong>Người bán hàng</strong><br><br><br><em>(Ký, đóng dấu)</em></div>
+                    </div>`;
+
+                $('#printInvModalTitle').text(inv.InvoiceCode);
+                $('#invoicePrintArea').html(html);
+                printModal.show();
+            });
+
+            $('#btnPrintDailySummary').on('click', function () {
+                const fmt = n => Number(n || 0).toLocaleString('vi-VN');
+                let rowsHtml = '';
+                let grand = 0;
+                allInvoices.forEach(inv => {
+                    grand += Number(inv.TotalAmount || 0);
+                    const d = inv.InvoiceDate ? inv.InvoiceDate.substring(0, 10) : '';
+                    rowsHtml += `
+                        <tr>
+                            <td><strong>${inv.InvoiceCode}</strong></td>
+                            <td>${d}</td>
+                            <td>${inv.CustomerName}</td>
+                            <td>${inv.CustomerTaxCode}</td>
+                            <td class="text-end">${fmt(inv.SubTotal)}</td>
+                            <td class="text-end">${fmt(inv.VatAmount)}</td>
+                            <td class="text-end"><strong>${fmt(inv.TotalAmount)}</strong></td>
+                        </tr>`;
+                });
+
+                const html = `
+                    <h4 class="text-center fw-bold mb-1">BẢNG KÊ HÓA ĐƠN BÁN HÀNG THEO NGÀY</h4>
+                    <div class="text-center small text-muted mb-3">
+                        Từ ngày: @(Model.FromDate?.ToString("dd/MM/yyyy") ?? "Đầu kỳ") — Đến ngày: @(Model.ToDate?.ToString("dd/MM/yyyy") ?? "Hiện tại")
+                    </div>
+                    <table class="print-table">
+                        <thead><tr><th>Số HĐ</th><th>Ngày</th><th>Khách hàng</th><th>MST</th><th class="text-end">Trước thuế</th><th class="text-end">VAT</th><th class="text-end">Tổng cộng</th></tr></thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div class="text-end fs-5 fw-bold mt-2">Tổng cộng (${allInvoices.length}): ${fmt(grand)} đ</div>`;
+
+                $('#printInvModalTitle').text('@Html.Raw(T["Invoices.PrintDaily"])');
+                $('#invoicePrintArea').html(html);
+                printModal.show();
+            });
+        });
+    </script>
+}

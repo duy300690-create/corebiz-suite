@@ -42,6 +42,8 @@ public class HrService(IAuditLogService auditLog) : IHrService
         }
     ];
 
+    private int _nextEmployeeNumber = 4;
+
     public Task<IReadOnlyList<EmployeeDto>> GetAllAsync()
         => Task.FromResult<IReadOnlyList<EmployeeDto>>(_employees.ToList());
 
@@ -49,11 +51,76 @@ public class HrService(IAuditLogService auditLog) : IHrService
     {
         if (string.IsNullOrWhiteSpace(dto.EmployeeCode))
         {
-            dto.EmployeeCode = $"NV{_employees.Count + 1:D3}";
+            dto.EmployeeCode = $"NV{_nextEmployeeNumber++:D3}";
         }
 
         _employees.Insert(0, dto);
         auditLog.Record("Nhân sự", "Nhân sự", "Thêm nhân viên", $"{dto.EmployeeCode} - {dto.FullName} ({dto.Department})");
         return Task.FromResult(dto);
+    }
+
+    public Task<EmployeeDto?> UpdateAsync(string employeeCode, EmployeeDto dto)
+    {
+        var existing = _employees.FirstOrDefault(e => e.EmployeeCode.Equals(employeeCode, StringComparison.OrdinalIgnoreCase));
+        if (existing is null) return Task.FromResult<EmployeeDto?>(null);
+
+        existing.FullName = dto.FullName;
+        existing.Department = dto.Department;
+        existing.Position = dto.Position;
+        existing.Email = dto.Email;
+        existing.Phone = dto.Phone;
+        existing.JoinDate = dto.JoinDate;
+        existing.Status = dto.Status;
+
+        auditLog.Record("Nhân sự", "Nhân sự", "Cập nhật nhân viên", $"{existing.EmployeeCode} - {existing.FullName}");
+        return Task.FromResult<EmployeeDto?>(existing);
+    }
+
+    public Task<bool> DeleteAsync(string employeeCode)
+    {
+        var existing = _employees.FirstOrDefault(e => e.EmployeeCode.Equals(employeeCode, StringComparison.OrdinalIgnoreCase));
+        if (existing is null) return Task.FromResult(false);
+
+        _employees.Remove(existing);
+        auditLog.Record("Nhân sự", "Nhân sự", "Xóa nhân viên", $"{existing.EmployeeCode} - {existing.FullName}");
+        return Task.FromResult(true);
+    }
+
+    public Task<int> ImportAsync(IReadOnlyList<EmployeeDto> items)
+    {
+        var importedCount = 0;
+        foreach (var item in items)
+        {
+            if (string.IsNullOrWhiteSpace(item.FullName)) continue;
+            if (string.IsNullOrWhiteSpace(item.EmployeeCode))
+            {
+                item.EmployeeCode = $"NV{_nextEmployeeNumber++:D3}";
+            }
+
+            var existing = _employees.FirstOrDefault(e => e.EmployeeCode.Equals(item.EmployeeCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                existing.FullName = item.FullName;
+                existing.Department = item.Department;
+                existing.Position = item.Position;
+                existing.Email = item.Email;
+                existing.Phone = item.Phone;
+                existing.JoinDate = item.JoinDate;
+                existing.Status = item.Status;
+            }
+            else
+            {
+                _employees.Insert(0, item);
+            }
+
+            importedCount++;
+        }
+
+        if (importedCount > 0)
+        {
+            auditLog.Record("Nhân sự", "Nhân sự", "Import CSV", $"Đã nhập/cập nhật {importedCount} hồ sơ nhân viên.");
+        }
+
+        return Task.FromResult(importedCount);
     }
 }

@@ -1,0 +1,485 @@
+﻿@page
+@model CoreBiz.Erp.Web.Pages.TradeDossiersModel
+@{
+    ViewData["Title"] = T["Menu.TradeDossiers"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@T["Dossiers.Title"]</h3>
+        <div class="text-muted small">@T["Dossiers.Subtitle"]</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="?handler=ExportCsv" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> @T["Common.ExportCsv"]</a>
+        <button type="button" id="btnAddDossier" class="btn btn-primary"><i class="bi bi-folder-plus me-1"></i> @T["Dossiers.Add"]</button>
+    </div>
+</div>
+
+<div class="erp-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="text" id="txtSearchDossier" class="form-control" value="@Model.QueryCode"
+                       placeholder="@T["Common.SearchPlaceholder"]" />
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <select id="ddlFilterType" class="form-select">
+                <option value="">@T["Common.All"] — @T["Dossiers.Type"]</option>
+                <option value="@T["Type.SalesDossier"]">@T["Type.SalesDossier"]</option>
+                <option value="@T["Type.PurchaseDossier"]">@T["Type.PurchaseDossier"]</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <select id="ddlFilterStatus" class="form-select">
+                <option value="">@T["Common.All"] — @T["Common.Status"]</option>
+                <option value="@T["Status.Draft"]">@T["Status.Draft"]</option>
+                <option value="@T["Status.Pending"]">@T["Status.Pending"]</option>
+                <option value="@T["Status.Approved"]">@T["Status.Approved"]</option>
+                <option value="@T["Status.Completed"]">@T["Status.Completed"]</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="button" id="btnResetFilter" class="btn btn-light border w-100">@T["Common.ClearFilter"]</button>
+        </div>
+    </div>
+</div>
+
+<div class="erp-card p-4">
+    <div class="table-responsive">
+        <table id="dossiersTable" class="table table-hover align-middle w-100">
+            <thead>
+                <tr>
+                    <th>@T["Dossiers.Code"]</th>
+                    <th>@T["Dossiers.Type"]</th>
+                    <th>@T["Dossiers.Name"]</th>
+                    <th>@T["Dossiers.Partner"]</th>
+                    <th>@T["Dossiers.CreatedDate"]</th>
+                    <th>@T["Dossiers.GrandTotal"]</th>
+                    <th>@T["Common.Status"]</th>
+                    <th style="width: 145px;">@T["Common.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr data-item='@Html.Raw(JsonSerializer.Serialize(item))'>
+                        <td><strong>@item.DossierCode</strong></td>
+                        <td>
+                            <span class="badge @(item.DossierType == "Hồ sơ Bán hàng" ? "bg-primary-subtle text-primary" : "bg-secondary-subtle text-secondary")">
+                                @T.Status(item.DossierType)
+                            </span>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">@item.Title</div>
+                            <div class="small text-muted">@item.Items.Count • VAT @item.VatPercent%</div>
+                        </td>
+                        <td>@item.PartnerName</td>
+                        <td>@item.CreatedDate?.ToString("dd/MM/yyyy")</td>
+                        <td><strong>@item.GrandTotal.ToString("N0") đ</strong></td>
+                        <td><span class="badge bg-info-subtle text-info">@T.Status(item.Status)</span></td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-info btn-print" title="@T["Common.Print"]"><i class="bi bi-printer"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-edit" title="@T["Common.Edit"]"><i class="bi bi-pencil-square"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger btn-delete" data-code="@item.DossierCode" data-name="@item.Title" title="@T["Common.Delete"]"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Lập / Sửa Hồ sơ mua bán -->
+<div class="modal fade" id="dossierModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="dossierModalTitle">@T["Dossiers.Add"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="hfIsEdit" value="false" />
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Dossiers.Code"]</label>
+                        <input type="text" id="txtDossierCode" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Dossiers.Type"]</label>
+                        <select id="ddlDossierType" class="form-select">
+                            <option value="Hồ sơ Bán hàng">@T["Type.SalesDossier"]</option>
+                            <option value="Hồ sơ Mua hàng">@T["Type.PurchaseDossier"]</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Common.Status"]</label>
+                        <select id="ddlDossierStatus" class="form-select">
+                            <option value="Nháp">@T["Status.Draft"]</option>
+                            <option value="Chờ duyệt">@T["Status.Pending"]</option>
+                            <option value="Đã duyệt">@T["Status.Approved"]</option>
+                            <option value="Hoàn tất">@T["Status.Completed"]</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">@T["Dossiers.Name"] *</label>
+                        <input type="text" id="txtDossierTitle" class="form-control" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Dossiers.Partner"]</label>
+                        <select id="ddlQuickPartner" class="form-select">
+                            <option value="">-- @T["Dossiers.Partner"] --</option>
+                            @foreach (var c in Model.Customers)
+                            {
+                                <option value="@c.CompanyName" data-code="@c.CustomerCode">@c.CustomerCode — @c.CompanyName</option>
+                            }
+                            @foreach (var s in Model.Suppliers)
+                            {
+                                <option value="@s.Name" data-code="@s.SupplierCode">@s.SupplierCode — @s.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">@T["Dossiers.Partner"] *</label>
+                        <input type="text" id="txtPartnerName" class="form-control" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">@T["Common.CodeAuto"]</label>
+                        <input type="text" id="txtPartnerCode" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@T["Dossiers.TaxCode"]</label>
+                        <input type="text" id="txtTaxCode" class="form-control" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">VAT (%)</label>
+                        <input type="number" id="txtVatPercent" class="form-control" min="0" max="100" value="10" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@T["Dossiers.CreatedDate"]</label>
+                        <input type="date" id="txtCreatedDate" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@T["Sales.DeliveryDate"]</label>
+                        <input type="date" id="txtDeliveryDate" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Dossiers.PaymentTerm"]</label>
+                        <input type="text" id="txtPaymentTerm" class="form-control" value="Thanh toán 50% khi ký, 50% khi giao hàng" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">@T["Common.Note"]</label>
+                        <input type="text" id="txtDossierNote" class="form-control" />
+                    </div>
+                </div>
+
+                <hr />
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">@T["Sales.Items"]</h6>
+                    <button type="button" id="btnAddDossierLine" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-plus-lg me-1"></i> @T["Dossiers.AddLine"]
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width: 170px;">@T["Products.Sku"]</th>
+                                <th>@T["Products.Name"]</th>
+                                <th style="width: 85px;">@T["Products.Unit"]</th>
+                                <th style="width: 95px;">@T["Inventory.Quantity"]</th>
+                                <th style="width: 145px;">@T["Products.SalePrice"]</th>
+                                <th style="width: 140px;" class="text-end">@T["Common.Total"]</th>
+                                <th style="width: 45px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="dossierItemsBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-end gap-4 mt-2">
+                    <div>@T["Invoices.SubTotal"]: <strong id="lblSubTotal">0 đ</strong></div>
+                    <div>VAT: <strong id="lblVatAmount">0 đ</strong></div>
+                    <div class="text-primary fs-5">@T["Common.Total"]: <strong id="lblGrandTotal">0 đ</strong></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">@T["Common.Cancel"]</button>
+                <button type="button" id="btnSaveDossier" class="btn btn-primary px-4">@T["Common.Save"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal In Hồ sơ -->
+<div class="modal fade" id="printDossierModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header no-print">
+                <h5 class="modal-title fw-bold">@T["Dossiers.Title"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="dossierPrintArea" class="print-area print-document"></div>
+            </div>
+            <div class="modal-footer no-print">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">@T["Common.Close"]</button>
+                <button type="button" onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer me-1"></i> @T["Common.Print"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const table = khoiTaoBangDuLieu('#dossiersTable');
+            const modal = bootstrap.Modal.getOrCreateInstance('#dossierModal');
+            const printModal = bootstrap.Modal.getOrCreateInstance('#printDossierModal');
+            const productsData = @Html.Raw(JsonSerializer.Serialize(Model.Products));
+
+            function applyFilters() {
+                table.search($('#txtSearchDossier').val());
+                table.column(1).search($('#ddlFilterType').val());
+                table.column(6).search($('#ddlFilterStatus').val());
+                table.draw();
+            }
+
+            $('#txtSearchDossier').on('input', applyFilters);
+            $('#ddlFilterType, #ddlFilterStatus').on('change', applyFilters);
+            if ($('#txtSearchDossier').val()) applyFilters();
+
+            $('#btnResetFilter').on('click', function () {
+                $('#txtSearchDossier').val('');
+                $('#ddlFilterType').val('');
+                $('#ddlFilterStatus').val('');
+                applyFilters();
+            });
+
+            function buildSkuSelectHtml(selectedSku) {
+                let html = '<select class="form-select form-select-sm line-sku"><option value="">-- SKU --</option>';
+                productsData.forEach(p => {
+                    const sel = p.Sku === selectedSku ? 'selected' : '';
+                    html += `<option value="${p.Sku}" ${sel}>${p.Sku}</option>`;
+                });
+                html += '</select>';
+                return html;
+            }
+
+            function addDossierRow(line) {
+                const item = line || { Sku: '', ProductName: '', Unit: 'Cái', Quantity: 1, UnitPrice: 0 };
+                const rowHtml = `
+                    <tr>
+                        <td>${buildSkuSelectHtml(item.Sku)}</td>
+                        <td><input type="text" class="form-control form-control-sm line-name" value="${item.ProductName || ''}" /></td>
+                        <td><input type="text" class="form-control form-control-sm line-unit" value="${item.Unit || 'Cái'}" /></td>
+                        <td><input type="number" class="form-control form-control-sm line-qty" min="1" value="${item.Quantity || 1}" /></td>
+                        <td><input type="number" class="form-control form-control-sm line-price" min="0" value="${item.UnitPrice || 0}" /></td>
+                        <td class="text-end fw-bold line-total">0 đ</td>
+                        <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove-line"><i class="bi bi-x"></i></button></td>
+                    </tr>`;
+                $('#dossierItemsBody').append(rowHtml);
+                recalcTotals();
+            }
+
+            function recalcTotals() {
+                let sub = 0;
+                $('#dossierItemsBody tr').each(function () {
+                    const qty = Number($(this).find('.line-qty').val()) || 0;
+                    const price = Number($(this).find('.line-price').val()) || 0;
+                    const lineTotal = qty * price;
+                    sub += lineTotal;
+                    $(this).find('.line-total').text(lineTotal.toLocaleString('vi-VN') + ' đ');
+                });
+
+                const vatPct = Number($('#txtVatPercent').val()) || 0;
+                const vat = Math.round(sub * vatPct / 100);
+                const grand = sub + vat;
+
+                $('#lblSubTotal').text(sub.toLocaleString('vi-VN') + ' đ');
+                $('#lblVatAmount').text(vat.toLocaleString('vi-VN') + ' đ');
+                $('#lblGrandTotal').text(grand.toLocaleString('vi-VN') + ' đ');
+            }
+
+            $('#btnAddDossierLine').on('click', function () { addDossierRow(); });
+
+            $('#dossierItemsBody').on('click', '.btn-remove-line', function () {
+                if ($('#dossierItemsBody tr').length > 1) {
+                    $(this).closest('tr').remove();
+                    recalcTotals();
+                }
+            });
+
+            $('#dossierItemsBody').on('change', '.line-sku', function () {
+                const prod = productsData.find(p => p.Sku === $(this).val());
+                if (!prod) return;
+                const tr = $(this).closest('tr');
+                tr.find('.line-name').val(prod.Name);
+                tr.find('.line-unit').val(prod.Unit);
+                const isSale = $('#ddlDossierType').val() === 'Hồ sơ Bán hàng';
+                tr.find('.line-price').val(isSale ? prod.SalePrice : prod.CostPrice);
+                recalcTotals();
+            });
+
+            $('#dossierItemsBody').on('input', '.line-qty, .line-price', recalcTotals);
+            $('#txtVatPercent').on('input', recalcTotals);
+
+            $('#ddlQuickPartner').on('change', function () {
+                const name = $(this).val();
+                const code = $(this).find('option:selected').data('code') || '';
+                if (name) {
+                    $('#txtPartnerName').val(name);
+                    $('#txtPartnerCode').val(code);
+                }
+            });
+
+            $('#btnAddDossier').on('click', function () {
+                const today = new Date().toISOString().split('T')[0];
+                $('#hfIsEdit').val('false');
+                $('#dossierModalTitle').text('@Html.Raw(T["Dossiers.Add"])');
+                $('#txtDossierCode').val('').prop('disabled', false);
+                $('#ddlDossierType').val('Hồ sơ Bán hàng');
+                $('#ddlDossierStatus').val('Nháp');
+                $('#txtDossierTitle').val('');
+                $('#ddlQuickPartner').val('');
+                $('#txtPartnerName').val('');
+                $('#txtPartnerCode').val('');
+                $('#txtTaxCode').val('');
+                $('#txtVatPercent').val(10);
+                $('#txtCreatedDate').val(today);
+                $('#txtDeliveryDate').val(today);
+                $('#txtPaymentTerm').val('Thanh toán 50% khi ký, 50% khi giao hàng');
+                $('#txtDossierNote').val('');
+                $('#dossierItemsBody').empty();
+                addDossierRow();
+                modal.show();
+            });
+
+            $('#dossiersTable').on('click', '.btn-edit', function () {
+                const item = $(this).closest('tr').data('item');
+                $('#hfIsEdit').val('true');
+                $('#dossierModalTitle').text('@Html.Raw(T["Common.Edit"]) (' + item.DossierCode + ')');
+                $('#txtDossierCode').val(item.DossierCode).prop('disabled', true);
+                $('#ddlDossierType').val(item.DossierType);
+                $('#ddlDossierStatus').val(item.Status);
+                $('#txtDossierTitle').val(item.Title);
+                $('#txtPartnerName').val(item.PartnerName);
+                $('#txtPartnerCode').val(item.PartnerCode);
+                $('#txtTaxCode').val(item.TaxCode);
+                $('#txtVatPercent').val(item.VatPercent);
+                $('#txtCreatedDate').val(item.CreatedDate ? item.CreatedDate.substring(0, 10) : '');
+                $('#txtDeliveryDate').val(item.DeliveryDate ? item.DeliveryDate.substring(0, 10) : '');
+                $('#txtPaymentTerm').val(item.PaymentTerm);
+                $('#txtDossierNote').val(item.Note);
+                $('#dossierItemsBody').empty();
+                (item.Items || []).forEach(addDossierRow);
+                if (!item.Items || item.Items.length === 0) addDossierRow();
+                modal.show();
+            });
+
+            $('#btnSaveDossier').on('click', function () {
+                const title = $('#txtDossierTitle').val().trim();
+                const partnerName = $('#txtPartnerName').val().trim();
+                if (!title || !partnerName) {
+                    Swal.fire({ icon: 'warning', title: '@Html.Raw(T["Msg.RequiredDossier"])' });
+                    return;
+                }
+
+                const items = [];
+                $('#dossierItemsBody tr').each(function () {
+                    items.push({
+                        sku: $(this).find('.line-sku').val() || '',
+                        productName: $(this).find('.line-name').val().trim(),
+                        unit: $(this).find('.line-unit').val().trim(),
+                        quantity: parseInt($(this).find('.line-qty').val(), 10) || 1,
+                        unitPrice: Number($(this).find('.line-price').val()) || 0
+                    });
+                });
+
+                const payload = {
+                    isEdit: $('#hfIsEdit').val() === 'true',
+                    data: {
+                        dossierCode: $('#txtDossierCode').val().trim(),
+                        dossierType: $('#ddlDossierType').val(),
+                        status: $('#ddlDossierStatus').val(),
+                        title: title,
+                        partnerCode: $('#txtPartnerCode').val().trim(),
+                        partnerName: partnerName,
+                        taxCode: $('#txtTaxCode').val().trim(),
+                        vatPercent: Number($('#txtVatPercent').val()) || 0,
+                        createdDate: $('#txtCreatedDate').val() || null,
+                        deliveryDate: $('#txtDeliveryDate').val() || null,
+                        paymentTerm: $('#txtPaymentTerm').val().trim(),
+                        note: $('#txtDossierNote').val().trim(),
+                        items: items
+                    }
+                };
+
+                guiDuLieuJson('?handler=Save', payload, function () {
+                    modal.hide();
+                    baoThanhCongVaTaiLai('@Html.Raw(T["Js.SavedSuccess"])');
+                });
+            });
+
+            $('#dossiersTable').on('click', '.btn-delete', function () {
+                const code = $(this).data('code');
+                const name = $(this).data('name');
+                xacNhanXoa(code + ' - ' + name, '?handler=Delete&dossierCode=' + encodeURIComponent(code));
+            });
+
+            $('#dossiersTable').on('click', '.btn-print', function () {
+                const item = $(this).closest('tr').data('item');
+                const fmt = n => Number(n || 0).toLocaleString('vi-VN');
+                const created = item.CreatedDate ? item.CreatedDate.substring(0, 10) : '';
+                let rowsHtml = '';
+                (item.Items || []).forEach((line, i) => {
+                    rowsHtml += `
+                        <tr>
+                            <td>${i + 1}</td>
+                            <td>${line.Sku}</td>
+                            <td>${line.ProductName}</td>
+                            <td>${line.Unit}</td>
+                            <td class="text-end">${line.Quantity}</td>
+                            <td class="text-end">${fmt(line.UnitPrice)}</td>
+                            <td class="text-end"><strong>${fmt(line.Quantity * line.UnitPrice)}</strong></td>
+                        </tr>`;
+                });
+
+                const html = `
+                    <div class="d-flex justify-content-between border-bottom border-2 border-dark pb-2 mb-3">
+                        <div>
+                            <div class="fw-bold fs-5">COREBIZ INDUSTRIAL &amp; TECH</div>
+                            <div class="small text-muted">KCN VSIP II, TP. Thủ Dầu Một, Bình Dương</div>
+                        </div>
+                        <div class="text-end small">
+                            <div>Mã hồ sơ: <strong>${item.DossierCode}</strong></div>
+                            <div>Ngày lập: ${created}</div>
+                        </div>
+                    </div>
+                    <h4 class="text-center fw-bold mb-1">${(item.DossierType || '').toUpperCase()}</h4>
+                    <div class="text-center mb-3">${item.Title}</div>
+                    <p class="mb-1"><strong>Đối tác:</strong> ${item.PartnerName} (${item.PartnerCode}) • <strong>MST:</strong> ${item.TaxCode}</p>
+                    <p class="mb-1"><strong>Điều khoản thanh toán:</strong> ${item.PaymentTerm}</p>
+                    <p class="mb-3"><strong>Ghi chú:</strong> ${item.Note}</p>
+                    <table class="print-table">
+                        <thead><tr><th>STT</th><th>SKU</th><th>Tên hàng hóa</th><th>ĐVT</th><th class="text-end">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr></thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div class="text-end mt-2">
+                        <div>Tạm tính: <strong>${fmt(item.SubTotal)} đ</strong></div>
+                        <div>Thuế VAT (${item.VatPercent}%): <strong>${fmt(item.VatAmount)} đ</strong></div>
+                        <div class="fs-5 text-primary mt-1">TỔNG GIÁ TRỊ: <strong>${fmt(item.GrandTotal)} đ</strong></div>
+                    </div>
+                    <div class="d-flex justify-content-between text-center mt-4 pt-3 small">
+                        <div style="width:45%"><strong>Đại diện Đối tác</strong><br><br><br><em>(Ký, ghi rõ họ tên)</em></div>
+                        <div style="width:45%"><strong>Đại diện CoreBiz</strong><br><br><br><em>(Ký, đóng dấu)</em></div>
+                    </div>`;
+
+                $('#dossierPrintArea').html(html);
+                printModal.show();
+            });
+        });
+    </script>
+}

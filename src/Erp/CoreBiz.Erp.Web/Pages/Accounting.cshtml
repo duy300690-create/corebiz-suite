@@ -1,0 +1,373 @@
+﻿@page
+@model CoreBiz.Erp.Web.Pages.AccountingModel
+@{
+    ViewData["Title"] = T["Menu.Accounting"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@T["Accounting.Title"]</h3>
+        <div class="text-muted small">@T["Accounting.Subtitle"]</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="?handler=TemplateCsv" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i> @T["Common.TemplateCsv"]</a>
+        <label class="btn btn-outline-primary mb-0">
+            <i class="bi bi-upload me-1"></i> @T["Common.ImportCsv"]
+            <input type="file" id="fileImportCsv" accept=".csv" class="d-none" />
+        </label>
+        <a href="?handler=ExportCsv&fromDate=@Model.FromDate?.ToString("yyyy-MM-dd")&toDate=@Model.ToDate?.ToString("yyyy-MM-dd")" class="btn btn-outline-success">
+            <i class="bi bi-file-earmark-excel me-1"></i> @T["Common.ExportCsv"]
+        </a>
+        <button type="button" id="btnPrintCashflow" class="btn btn-outline-info">
+            <i class="bi bi-printer me-1"></i> @T["Accounting.PrintReport"]
+        </button>
+        <button type="button" id="btnAddVoucher" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> @T["Accounting.Add"]
+        </button>
+    </div>
+</div>
+
+<!-- 3 Thẻ tổng hợp Thu / Chi / Quỹ ròng -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="erp-card p-4">
+            <div class="small text-muted fw-semibold">@T["Accounting.TotalIncome"]</div>
+            <div class="fs-4 fw-bold text-success mt-1">@Model.TotalIncome.ToString("N0") đ</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="erp-card p-4">
+            <div class="small text-muted fw-semibold">@T["Accounting.TotalExpense"]</div>
+            <div class="fs-4 fw-bold text-danger mt-1">@Model.TotalExpense.ToString("N0") đ</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="erp-card p-4">
+            <div class="small text-muted fw-semibold">@T["Accounting.NetCash"]</div>
+            <div class="fs-4 fw-bold text-primary mt-1">@((Model.TotalIncome - Model.TotalExpense).ToString("N0")) đ</div>
+        </div>
+    </div>
+</div>
+
+<!-- Tìm kiếm & Lọc ngày -->
+<div class="erp-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">@T["Common.SearchPlaceholder"]</label>
+            <input type="text" id="txtSearchVoucher" name="code" value="@Model.QueryCode" class="form-control" placeholder="@T["Common.SearchPlaceholder"]" />
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <label class="form-label small fw-semibold mb-1">@T["Accounting.Type"]</label>
+            <select id="ddlFilterType" class="form-select">
+                <option value="">@T["Common.All"]</option>
+                <option value="@T["Type.Receipt"]">@T["Type.Receipt"]</option>
+                <option value="@T["Type.Payment"]">@T["Type.Payment"]</option>
+                <option value="@T["Type.Journal"]">@T["Type.Journal"]</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <label class="form-label small fw-semibold mb-1">@T["Common.FromDate"]</label>
+            <input type="date" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <label class="form-label small fw-semibold mb-1">@T["Common.ToDate"]</label>
+            <input type="date" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-sm-6 col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-primary w-100">@T["Common.Filter"]</button>
+            <a href="/Accounting" class="btn btn-light border" title="@T["Common.ClearFilter"]"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </form>
+</div>
+
+<div class="erp-card p-4">
+    <div class="table-responsive">
+        <table id="accountingTable" class="table table-hover align-middle w-100">
+            <thead>
+                <tr>
+                    <th>@T["Accounting.VoucherCode"]</th>
+                    <th>@T["Common.Date"]</th>
+                    <th>@T["Accounting.Type"]</th>
+                    <th>@T["Accounting.Category"]</th>
+                    <th>@T["Accounting.Description"]</th>
+                    <th>@T["Common.Amount"]</th>
+                    <th>@T["Common.Status"]</th>
+                    <th style="width: 110px;">@T["Common.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    var typeBadge = item.Type == "Phiếu thu" ? "bg-success-subtle text-success"
+                        : item.Type == "Phiếu chi" ? "bg-danger-subtle text-danger"
+                        : "bg-info-subtle text-info";
+                    <tr data-item='@Html.Raw(JsonSerializer.Serialize(item))'>
+                        <td><strong>@item.VoucherCode</strong></td>
+                        <td>@item.VoucherDate?.ToString("dd/MM/yyyy")</td>
+                        <td><span class="badge @typeBadge">@T.Status(item.Type)</span></td>
+                        <td>@item.Category</td>
+                        <td>@item.Description</td>
+                        <td><strong>@item.Amount.ToString("N0") đ</strong></td>
+                        <td>@T.Status(item.Status)</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-edit" title="@T["Common.Edit"]"><i class="bi bi-pencil-square"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger btn-delete" data-code="@item.VoucherCode" data-name="@item.Description" title="@T["Common.Delete"]"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Lập / Sửa chứng từ -->
+<div class="modal fade" id="voucherModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="voucherModalTitle">@T["Accounting.Add"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="hfIsEdit" value="false" />
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Accounting.VoucherCode"]</label>
+                        <input type="text" id="txtVoucherCode" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Common.Date"]</label>
+                        <input type="date" id="txtVoucherDate" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Accounting.Type"]</label>
+                        <select id="ddlVoucherType" class="form-select">
+                            <option value="Phiếu thu">@T["Type.Receipt"]</option>
+                            <option value="Phiếu chi">@T["Type.Payment"]</option>
+                            <option value="Bút toán tổng hợp">@T["Type.Journal"]</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Accounting.Category"]</label>
+                        <input type="text" id="txtCategory" class="form-control" value="Bán hàng" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Common.Amount"] *</label>
+                        <input type="number" id="txtAmount" class="form-control" min="0" value="0" />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">@T["Accounting.Description"]</label>
+                        <input type="text" id="txtDescription" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Common.Status"]</label>
+                        <select id="ddlStatus" class="form-select">
+                            <option value="Nháp">@T["Status.Draft"]</option>
+                            <option value="Chờ duyệt">@T["Status.Pending"]</option>
+                            <option value="Đã duyệt">@T["Status.Approved"]</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">@T["Common.Cancel"]</button>
+                <button type="button" id="btnSaveVoucher" class="btn btn-primary px-4">@T["Common.Save"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal In Báo cáo Thu Chi -->
+<div class="modal fade" id="printCashflowModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header no-print">
+                <h5 class="modal-title fw-bold">@T["Accounting.PrintReport"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="print-area print-document">
+                    <div class="d-flex justify-content-between border-bottom border-2 border-dark pb-3 mb-3">
+                        <div>
+                            <div class="fs-5 fw-bold">CÔNG TY COREBIZ INDUSTRIAL &amp; TECH</div>
+                            <div class="small text-muted">KCN VSIP II, TP. Thủ Dầu Một, Bình Dương • MST: 3700123456</div>
+                        </div>
+                        <div class="text-end small">
+                            <div><strong>Ngày in:</strong> @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</div>
+                            <div><strong>Kỳ lọc:</strong> @(Model.FromDate?.ToString("dd/MM/yyyy") ?? "Đầu kỳ") — @(Model.ToDate?.ToString("dd/MM/yyyy") ?? "Hiện tại")</div>
+                        </div>
+                    </div>
+
+                    <div class="text-center my-3">
+                        <h4 class="fw-bold mb-1">BÁO CÁO SỐ LIỆU THU CHI &amp; SỔ QUỸ</h4>
+                        <div class="small text-muted">Tổng số chứng từ: @Model.Items.Count</div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <div class="small text-muted">@T["Accounting.TotalIncome"]</div>
+                                <div class="fs-5 fw-bold text-success">@Model.TotalIncome.ToString("N0") đ</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <div class="small text-muted">@T["Accounting.TotalExpense"]</div>
+                                <div class="fs-5 fw-bold text-danger">@Model.TotalExpense.ToString("N0") đ</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="border rounded p-2">
+                                <div class="small text-muted">@T["Accounting.NetCash"]</div>
+                                <div class="fs-5 fw-bold text-primary">@((Model.TotalIncome - Model.TotalExpense).ToString("N0")) đ</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <table class="print-table">
+                        <thead>
+                            <tr>
+                                <th>@T["Accounting.VoucherCode"]</th>
+                                <th>@T["Common.Date"]</th>
+                                <th>@T["Accounting.Type"]</th>
+                                <th>@T["Accounting.Category"]</th>
+                                <th>@T["Accounting.Description"]</th>
+                                <th class="text-end">@T["Common.Amount"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td><strong>@item.VoucherCode</strong></td>
+                                    <td>@item.VoucherDate?.ToString("dd/MM/yyyy")</td>
+                                    <td>@item.Type</td>
+                                    <td>@item.Category</td>
+                                    <td>@item.Description</td>
+                                    <td class="text-end">@item.Amount.ToString("N0")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+
+                    <div class="d-flex justify-content-between text-center mt-4 pt-3 small">
+                        <div style="width:30%"><strong>Người lập biểu</strong><br><br><br><em>(Ký, họ tên)</em></div>
+                        <div style="width:30%"><strong>Kế toán trưởng</strong><br><br><br><em>(Ký, họ tên)</em></div>
+                        <div style="width:30%"><strong>Giám đốc</strong><br><br><br><em>(Ký, đóng dấu)</em></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer no-print">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">@T["Common.Close"]</button>
+                <button type="button" onclick="window.print()" class="btn btn-primary">
+                    <i class="bi bi-printer me-1"></i> @T["Common.Print"]
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const table = khoiTaoBangDuLieu('#accountingTable');
+            const modal = bootstrap.Modal.getOrCreateInstance('#voucherModal');
+            const printModal = bootstrap.Modal.getOrCreateInstance('#printCashflowModal');
+
+            function applyFilters() {
+                table.search($('#txtSearchVoucher').val());
+                table.column(2).search($('#ddlFilterType').val());
+                table.draw();
+            }
+
+            $('#txtSearchVoucher').on('input', applyFilters);
+            $('#ddlFilterType').on('change', applyFilters);
+            if ($('#txtSearchVoucher').val()) applyFilters();
+
+            $('#btnPrintCashflow').on('click', function () {
+                printModal.show();
+            });
+
+            $('#btnAddVoucher').on('click', function () {
+                $('#hfIsEdit').val('false');
+                $('#voucherModalTitle').text('@Html.Raw(T["Accounting.Add"])');
+                $('#txtVoucherCode').val('').prop('disabled', false);
+                $('#txtVoucherDate').val(new Date().toISOString().split('T')[0]);
+                $('#ddlVoucherType').val('Phiếu thu');
+                $('#txtCategory').val('Bán hàng');
+                $('#txtAmount').val(0);
+                $('#txtDescription').val('');
+                $('#ddlStatus').val('Nháp');
+                modal.show();
+            });
+
+            $('#accountingTable').on('click', '.btn-edit', function () {
+                const item = $(this).closest('tr').data('item');
+                $('#hfIsEdit').val('true');
+                $('#voucherModalTitle').text('@Html.Raw(T["Common.Edit"]) (' + item.VoucherCode + ')');
+                $('#txtVoucherCode').val(item.VoucherCode).prop('disabled', true);
+                $('#txtVoucherDate').val(item.VoucherDate ? item.VoucherDate.substring(0, 10) : '');
+                $('#ddlVoucherType').val(item.Type);
+                $('#txtCategory').val(item.Category);
+                $('#txtAmount').val(item.Amount);
+                $('#txtDescription').val(item.Description);
+                $('#ddlStatus').val(item.Status);
+                modal.show();
+            });
+
+            $('#btnSaveVoucher').on('click', function () {
+                const amount = Number($('#txtAmount').val()) || 0;
+                if (amount <= 0) {
+                    Swal.fire({ icon: 'warning', title: '@Html.Raw(T["Msg.RequiredAmount"])' });
+                    return;
+                }
+
+                const payload = {
+                    isEdit: $('#hfIsEdit').val() === 'true',
+                    data: {
+                        voucherCode: $('#txtVoucherCode').val().trim(),
+                        voucherDate: $('#txtVoucherDate').val() || null,
+                        type: $('#ddlVoucherType').val(),
+                        category: $('#txtCategory').val().trim(),
+                        amount: amount,
+                        description: $('#txtDescription').val().trim(),
+                        status: $('#ddlStatus').val()
+                    }
+                };
+
+                guiDuLieuJson('?handler=Save', payload, function () {
+                    modal.hide();
+                    baoThanhCongVaTaiLai('@Html.Raw(T["Js.SavedSuccess"])');
+                });
+            });
+
+            $('#accountingTable').on('click', '.btn-delete', function () {
+                const code = $(this).data('code');
+                const name = $(this).data('name');
+                xacNhanXoa(code + ' - ' + name, '?handler=Delete&voucherCode=' + encodeURIComponent(code));
+            });
+
+            $('#fileImportCsv').on('change', function () {
+                const file = this.files[0];
+                if (!file) return;
+                const formData = new FormData();
+                formData.append('file', file);
+
+                $.ajax({
+                    url: '?handler=ImportCsv',
+                    type: 'POST',
+                    headers: { 'RequestVerificationToken': layTokenBaoMat() },
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        baoThanhCongVaTaiLai('@Html.Raw(T["Js.SavedSuccess"]) (' + res.count + ')');
+                    },
+                    error: function (xhr) {
+                        Swal.fire({ icon: 'error', title: '@Html.Raw(T["Js.ErrorTitle"])', text: xhr.responseText });
+                    }
+                });
+            });
+        });
+    </script>
+}

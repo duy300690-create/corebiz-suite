@@ -1,0 +1,368 @@
+﻿@page
+@model CoreBiz.Erp.Web.Pages.PurchasingModel
+@{
+    ViewData["Title"] = T["Menu.Purchasing"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@T["Purchasing.Title"]</h3>
+        <div class="text-muted small">@T["Purchasing.Subtitle"]</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="?handler=ExportOrdersCsv" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> @T["Common.ExportCsv"]</a>
+        <button type="button" id="btnAddSupplier" class="btn btn-outline-primary"><i class="bi bi-building-add me-1"></i> @T["Purchasing.AddSupplier"]</button>
+        <button type="button" id="btnAddPo" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> @T["Purchasing.AddPo"]</button>
+    </div>
+</div>
+
+<div class="erp-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="text" id="txtSearchPurchasing" class="form-control" value="@Model.QueryCode"
+                       placeholder="@T["Common.SearchPlaceholder"]" />
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-4">
+            <select id="ddlFilterPoStatus" class="form-select">
+                <option value="">@T["Common.All"] — @T["Common.Status"]</option>
+                <option value="@T["Status.Pending"]">@T["Status.Pending"]</option>
+                <option value="@T["Status.Approved"]">@T["Status.Approved"]</option>
+                <option value="@T["Status.StockedIn"]">@T["Status.StockedIn"]</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <button type="button" id="btnResetFilter" class="btn btn-light border w-100">@T["Common.ClearFilter"]</button>
+        </div>
+    </div>
+</div>
+
+<div class="erp-card p-4">
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item">
+            <button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#tabOrders" type="button">
+                <i class="bi bi-file-earmark-text me-1"></i> @T["Purchasing.TabPo"]
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tabSuppliers" type="button">
+                <i class="bi bi-building me-1"></i> @T["Purchasing.TabSuppliers"]
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="tabOrders">
+            <div class="table-responsive">
+                <table id="poTable" class="table table-hover align-middle w-100">
+                    <thead>
+                        <tr>
+                            <th>@T["Purchasing.PoCode"]</th>
+                            <th>@T["Purchasing.Supplier"]</th>
+                            <th>@T["Purchasing.Materials"]</th>
+                            <th>@T["Purchasing.ExpectedDate"]</th>
+                            <th>@T["Sales.TotalAmount"]</th>
+                            <th>@T["Common.Status"]</th>
+                            <th style="width: 110px;">@T["Common.Actions"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var po in Model.Orders)
+                        {
+                            <tr data-item='@Html.Raw(JsonSerializer.Serialize(po))'>
+                                <td><strong>@po.PoCode</strong></td>
+                                <td>@po.SupplierName</td>
+                                <td>@po.MaterialSummary</td>
+                                <td>@po.ExpectedDate?.ToString("dd/MM/yyyy")</td>
+                                <td><strong>@po.TotalAmount.ToString("N0") đ</strong></td>
+                                <td><span class="badge bg-warning-subtle text-warning">@T.Status(po.Status)</span></td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-primary btn-edit-po" title="@T["Common.Edit"]"><i class="bi bi-pencil-square"></i></button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger btn-delete-po" data-code="@po.PoCode" data-name="@po.SupplierName" title="@T["Common.Delete"]"><i class="bi bi-trash"></i></button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tabSuppliers">
+            <div class="table-responsive">
+                <table id="suppliersTable" class="table table-hover align-middle w-100">
+                    <thead>
+                        <tr>
+                            <th>@T["Common.CodeAuto"]</th>
+                            <th>@T["Purchasing.Supplier"]</th>
+                            <th>@T["Products.Category"]</th>
+                            <th>@T["Customers.Phone"]</th>
+                            <th>Email</th>
+                            <th>@T["Purchasing.Rating"]</th>
+                            <th style="width: 110px;">@T["Common.Actions"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var sup in Model.Suppliers)
+                        {
+                            <tr data-item='@Html.Raw(JsonSerializer.Serialize(sup))'>
+                                <td><strong>@sup.SupplierCode</strong></td>
+                                <td>@sup.Name</td>
+                                <td>@sup.Category</td>
+                                <td>@sup.Phone</td>
+                                <td>@sup.Email</td>
+                                <td><span class="badge bg-success-subtle text-success">@sup.Rating</span></td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-primary btn-edit-sup" title="@T["Common.Edit"]"><i class="bi bi-pencil-square"></i></button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger btn-delete-sup" data-code="@sup.SupplierCode" data-name="@sup.Name" title="@T["Common.Delete"]"><i class="bi bi-trash"></i></button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal PO -->
+<div class="modal fade" id="poModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="poModalTitle">@T["Purchasing.AddPo"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="hfPoIsEdit" value="false" />
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Purchasing.PoCode"]</label>
+                        <input type="text" id="txtPoCode" class="form-control" />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">@T["Purchasing.Supplier"]</label>
+                        <select id="ddlPoSupplier" class="form-select">
+                            @foreach (var s in Model.Suppliers)
+                            {
+                                <option value="@s.Name">@s.Name (@s.Rating)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">@T["Purchasing.Materials"] *</label>
+                        <input type="text" id="txtPoMaterial" class="form-control" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Purchasing.ExpectedDate"]</label>
+                        <input type="date" id="txtPoExpectedDate" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Sales.TotalAmount"]</label>
+                        <input type="number" id="txtPoTotal" class="form-control" min="0" value="0" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Common.Status"]</label>
+                        <select id="ddlPoStatus" class="form-select">
+                            <option value="Chờ duyệt">@T["Status.Pending"]</option>
+                            <option value="Đã duyệt">@T["Status.Approved"]</option>
+                            <option value="Đã nhập kho">@T["Status.StockedIn"]</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">@T["Common.Cancel"]</button>
+                <button type="button" id="btnSavePo" class="btn btn-primary px-4">@T["Common.Save"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nhà cung cấp -->
+<div class="modal fade" id="supplierModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="supModalTitle">@T["Purchasing.AddSupplier"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="hfSupIsEdit" value="false" />
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Common.CodeAuto"]</label>
+                        <input type="text" id="txtSupCode" class="form-control" />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">@T["Purchasing.Supplier"] *</label>
+                        <input type="text" id="txtSupName" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Products.Category"]</label>
+                        <input type="text" id="txtSupCategory" class="form-control" value="Nguyên vật liệu" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Purchasing.Rating"]</label>
+                        <select id="ddlSupRating" class="form-select">
+                            <option value="A+">A+</option>
+                            <option value="A" selected>A</option>
+                            <option value="B">B</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Customers.Phone"]</label>
+                        <input type="text" id="txtSupPhone" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input type="email" id="txtSupEmail" class="form-control" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">@T["Common.Cancel"]</button>
+                <button type="button" id="btnSaveSupplier" class="btn btn-primary px-4">@T["Common.Save"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const poTable = khoiTaoBangDuLieu('#poTable');
+            const supTable = khoiTaoBangDuLieu('#suppliersTable');
+            const poModal = bootstrap.Modal.getOrCreateInstance('#poModal');
+            const supModal = bootstrap.Modal.getOrCreateInstance('#supplierModal');
+
+            function applyFilters() {
+                const q = $('#txtSearchPurchasing').val();
+                poTable.search(q).column(5).search($('#ddlFilterPoStatus').val()).draw();
+                supTable.search(q).draw();
+            }
+
+            $('#txtSearchPurchasing').on('input', applyFilters);
+            $('#ddlFilterPoStatus').on('change', applyFilters);
+            if ($('#txtSearchPurchasing').val()) applyFilters();
+
+            $('#btnResetFilter').on('click', function () {
+                $('#txtSearchPurchasing').val('');
+                $('#ddlFilterPoStatus').val('');
+                applyFilters();
+            });
+
+            $('#btnAddPo').on('click', function () {
+                $('#hfPoIsEdit').val('false');
+                $('#poModalTitle').text('@Html.Raw(T["Purchasing.AddPo"])');
+                $('#txtPoCode').val('').prop('disabled', false);
+                $('#txtPoMaterial').val('');
+                $('#txtPoExpectedDate').val(new Date().toISOString().split('T')[0]);
+                $('#txtPoTotal').val(0);
+                $('#ddlPoStatus').val('Chờ duyệt');
+                poModal.show();
+            });
+
+            $('#poTable').on('click', '.btn-edit-po', function () {
+                const item = $(this).closest('tr').data('item');
+                $('#hfPoIsEdit').val('true');
+                $('#poModalTitle').text('@Html.Raw(T["Common.Edit"]) (' + item.PoCode + ')');
+                $('#txtPoCode').val(item.PoCode).prop('disabled', true);
+                $('#ddlPoSupplier').val(item.SupplierName);
+                $('#txtPoMaterial').val(item.MaterialSummary);
+                $('#txtPoExpectedDate').val(item.ExpectedDate ? item.ExpectedDate.substring(0, 10) : '');
+                $('#txtPoTotal').val(item.TotalAmount);
+                $('#ddlPoStatus').val(item.Status);
+                poModal.show();
+            });
+
+            $('#btnSavePo').on('click', function () {
+                const material = $('#txtPoMaterial').val().trim();
+                if (!material) {
+                    Swal.fire({ icon: 'warning', title: '@Html.Raw(T["Msg.RequiredMaterial"])' });
+                    return;
+                }
+
+                const payload = {
+                    isEdit: $('#hfPoIsEdit').val() === 'true',
+                    data: {
+                        poCode: $('#txtPoCode').val().trim(),
+                        supplierName: $('#ddlPoSupplier').val(),
+                        materialSummary: material,
+                        expectedDate: $('#txtPoExpectedDate').val() || null,
+                        totalAmount: Number($('#txtPoTotal').val()) || 0,
+                        status: $('#ddlPoStatus').val()
+                    }
+                };
+
+                guiDuLieuJson('?handler=SavePo', payload, function () {
+                    poModal.hide();
+                    baoThanhCongVaTaiLai('@Html.Raw(T["Js.SavedSuccess"])');
+                });
+            });
+
+            $('#poTable').on('click', '.btn-delete-po', function () {
+                const code = $(this).data('code');
+                const name = $(this).data('name');
+                xacNhanXoa(code + ' - ' + name, '?handler=DeletePo&poCode=' + encodeURIComponent(code));
+            });
+
+            $('#btnAddSupplier').on('click', function () {
+                $('#hfSupIsEdit').val('false');
+                $('#supModalTitle').text('@Html.Raw(T["Purchasing.AddSupplier"])');
+                $('#txtSupCode').val('').prop('disabled', false);
+                $('#txtSupName').val('');
+                $('#txtSupCategory').val('Nguyên vật liệu');
+                $('#ddlSupRating').val('A');
+                $('#txtSupPhone').val('');
+                $('#txtSupEmail').val('');
+                supModal.show();
+            });
+
+            $('#suppliersTable').on('click', '.btn-edit-sup', function () {
+                const item = $(this).closest('tr').data('item');
+                $('#hfSupIsEdit').val('true');
+                $('#supModalTitle').text('@Html.Raw(T["Common.Edit"]) (' + item.SupplierCode + ')');
+                $('#txtSupCode').val(item.SupplierCode).prop('disabled', true);
+                $('#txtSupName').val(item.Name);
+                $('#txtSupCategory').val(item.Category);
+                $('#ddlSupRating').val(item.Rating);
+                $('#txtSupPhone').val(item.Phone);
+                $('#txtSupEmail').val(item.Email);
+                supModal.show();
+            });
+
+            $('#btnSaveSupplier').on('click', function () {
+                const name = $('#txtSupName').val().trim();
+                if (!name) {
+                    Swal.fire({ icon: 'warning', title: '@Html.Raw(T["Msg.RequiredSupplierName"])' });
+                    return;
+                }
+
+                const payload = {
+                    isEdit: $('#hfSupIsEdit').val() === 'true',
+                    data: {
+                        supplierCode: $('#txtSupCode').val().trim(),
+                        name: name,
+                        category: $('#txtSupCategory').val().trim(),
+                        rating: $('#ddlSupRating').val(),
+                        phone: $('#txtSupPhone').val().trim(),
+                        email: $('#txtSupEmail').val().trim()
+                    }
+                };
+
+                guiDuLieuJson('?handler=SaveSupplier', payload, function () {
+                    supModal.hide();
+                    baoThanhCongVaTaiLai('@Html.Raw(T["Js.SavedSuccess"])');
+                });
+            });
+
+            $('#suppliersTable').on('click', '.btn-delete-sup', function () {
+                const code = $(this).data('code');
+                const name = $(this).data('name');
+                xacNhanXoa(code + ' - ' + name, '?handler=DeleteSupplier&supplierCode=' + encodeURIComponent(code));
+            });
+        });
+    </script>
+}

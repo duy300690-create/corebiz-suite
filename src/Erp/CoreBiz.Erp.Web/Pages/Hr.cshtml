@@ -1,0 +1,272 @@
+﻿@page
+@model CoreBiz.Erp.Web.Pages.HrModel
+@{
+    ViewData["Title"] = T["Menu.Hr"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@T["Hr.Title"]</h3>
+        <div class="text-muted small">@T["Hr.Subtitle"]</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="?handler=TemplateCsv" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i> @T["Common.TemplateCsv"]</a>
+        <label class="btn btn-outline-primary mb-0">
+            <i class="bi bi-upload me-1"></i> @T["Common.ImportCsv"]
+            <input type="file" id="fileImportCsv" accept=".csv" class="d-none" />
+        </label>
+        <a href="?handler=ExportCsv" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> @T["Common.ExportCsv"]</a>
+        <button type="button" id="btnAddHr" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i> @T["Hr.Add"]</button>
+    </div>
+</div>
+
+<div class="erp-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="text" id="txtSearchHr" class="form-control" value="@Model.QueryCode"
+                       placeholder="@T["Common.SearchPlaceholder"]" />
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <select id="ddlFilterDepartment" class="form-select">
+                <option value="">@T["Common.All"] — @T["Hr.Department"]</option>
+                <option value="Phòng Kế toán">Phòng Kế toán</option>
+                <option value="Xưởng Sản xuất">Xưởng Sản xuất</option>
+                <option value="Kho vận">Kho vận</option>
+                <option value="Phòng Nhân sự">Phòng Nhân sự</option>
+                <option value="Phòng Kỹ thuật">Phòng Kỹ thuật</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <select id="ddlFilterStatus" class="form-select">
+                <option value="">@T["Common.All"] — @T["Common.Status"]</option>
+                <option value="@T["Status.Working"]">@T["Status.Working"]</option>
+                <option value="@T["Status.OnLeave"]">@T["Status.OnLeave"]</option>
+                <option value="@T["Status.Resigned"]">@T["Status.Resigned"]</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="button" id="btnResetFilter" class="btn btn-light border w-100">@T["Common.ClearFilter"]</button>
+        </div>
+    </div>
+</div>
+
+<div class="erp-card p-4">
+    <div class="table-responsive">
+        <table id="hrTable" class="table table-hover align-middle w-100">
+            <thead>
+                <tr>
+                    <th>@T["Hr.Code"]</th>
+                    <th>@T["Hr.FullName"]</th>
+                    <th>@T["Hr.Department"]</th>
+                    <th>@T["Hr.Position"]</th>
+                    <th>@T["Hr.Contact"]</th>
+                    <th>@T["Hr.JoinDate"]</th>
+                    <th>@T["Common.Status"]</th>
+                    <th style="width: 110px;">@T["Common.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr data-item='@Html.Raw(JsonSerializer.Serialize(item))'>
+                        <td><strong>@item.EmployeeCode</strong></td>
+                        <td><strong>@item.FullName</strong></td>
+                        <td>@item.Department</td>
+                        <td>@item.Position</td>
+                        <td>
+                            <div>@item.Phone</div>
+                            <div class="small text-muted">@item.Email</div>
+                        </td>
+                        <td>@item.JoinDate?.ToString("dd/MM/yyyy")</td>
+                        <td>
+                            <span class="badge @(item.Status == "Đang làm việc" ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                                @T.Status(item.Status)
+                            </span>
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-edit" title="@T["Common.Edit"]"><i class="bi bi-pencil-square"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger btn-delete" data-code="@item.EmployeeCode" data-name="@item.FullName" title="@T["Common.Delete"]"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Nhân viên -->
+<div class="modal fade" id="hrModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="hrModalTitle">@T["Hr.Add"]</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="hfIsEdit" value="false" />
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@T["Hr.Code"]</label>
+                        <input type="text" id="txtEmpCode" class="form-control" />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">@T["Hr.FullName"] *</label>
+                        <input type="text" id="txtFullName" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Hr.Department"]</label>
+                        <select id="ddlDepartment" class="form-select">
+                            <option value="Phòng Kế toán">Phòng Kế toán</option>
+                            <option value="Xưởng Sản xuất">Xưởng Sản xuất</option>
+                            <option value="Kho vận">Kho vận</option>
+                            <option value="Phòng Nhân sự">Phòng Nhân sự</option>
+                            <option value="Phòng Kỹ thuật">Phòng Kỹ thuật</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Hr.Position"]</label>
+                        <input type="text" id="txtPosition" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input type="email" id="txtEmail" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Customers.Phone"]</label>
+                        <input type="text" id="txtPhone" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Hr.JoinDate"]</label>
+                        <input type="date" id="txtJoinDate" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@T["Common.Status"]</label>
+                        <select id="ddlStatus" class="form-select">
+                            <option value="Đang làm việc">@T["Status.Working"]</option>
+                            <option value="Tạm nghỉ">@T["Status.OnLeave"]</option>
+                            <option value="Đã nghỉ việc">@T["Status.Resigned"]</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">@T["Common.Cancel"]</button>
+                <button type="button" id="btnSaveHr" class="btn btn-primary px-4">@T["Common.Save"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const table = khoiTaoBangDuLieu('#hrTable');
+            const modal = bootstrap.Modal.getOrCreateInstance('#hrModal');
+
+            function applyFilters() {
+                table.search($('#txtSearchHr').val());
+                table.column(2).search($('#ddlFilterDepartment').val());
+                table.column(6).search($('#ddlFilterStatus').val());
+                table.draw();
+            }
+
+            $('#txtSearchHr').on('input', applyFilters);
+            $('#ddlFilterDepartment, #ddlFilterStatus').on('change', applyFilters);
+            if ($('#txtSearchHr').val()) applyFilters();
+
+            $('#btnResetFilter').on('click', function () {
+                $('#txtSearchHr').val('');
+                $('#ddlFilterDepartment').val('');
+                $('#ddlFilterStatus').val('');
+                applyFilters();
+            });
+
+            $('#btnAddHr').on('click', function () {
+                $('#hfIsEdit').val('false');
+                $('#hrModalTitle').text('@Html.Raw(T["Hr.Add"])');
+                $('#txtEmpCode').val('').prop('disabled', false);
+                $('#txtFullName').val('');
+                $('#ddlDepartment').val('Phòng Kỹ thuật');
+                $('#txtPosition').val('');
+                $('#txtEmail').val('');
+                $('#txtPhone').val('');
+                $('#txtJoinDate').val(new Date().toISOString().split('T')[0]);
+                $('#ddlStatus').val('Đang làm việc');
+                modal.show();
+            });
+
+            $('#hrTable').on('click', '.btn-edit', function () {
+                const item = $(this).closest('tr').data('item');
+                $('#hfIsEdit').val('true');
+                $('#hrModalTitle').text('@Html.Raw(T["Common.Edit"]) (' + item.EmployeeCode + ')');
+                $('#txtEmpCode').val(item.EmployeeCode).prop('disabled', true);
+                $('#txtFullName').val(item.FullName);
+                $('#ddlDepartment').val(item.Department);
+                $('#txtPosition').val(item.Position);
+                $('#txtEmail').val(item.Email);
+                $('#txtPhone').val(item.Phone);
+                $('#txtJoinDate').val(item.JoinDate ? item.JoinDate.substring(0, 10) : '');
+                $('#ddlStatus').val(item.Status);
+                modal.show();
+            });
+
+            $('#btnSaveHr').on('click', function () {
+                const fullName = $('#txtFullName').val().trim();
+                if (!fullName) {
+                    Swal.fire({ icon: 'warning', title: '@Html.Raw(T["Msg.RequiredEmployeeName"])' });
+                    return;
+                }
+
+                const payload = {
+                    isEdit: $('#hfIsEdit').val() === 'true',
+                    data: {
+                        employeeCode: $('#txtEmpCode').val().trim(),
+                        fullName: fullName,
+                        department: $('#ddlDepartment').val(),
+                        position: $('#txtPosition').val().trim(),
+                        email: $('#txtEmail').val().trim(),
+                        phone: $('#txtPhone').val().trim(),
+                        joinDate: $('#txtJoinDate').val() || null,
+                        status: $('#ddlStatus').val()
+                    }
+                };
+
+                guiDuLieuJson('?handler=Save', payload, function () {
+                    modal.hide();
+                    baoThanhCongVaTaiLai('@Html.Raw(T["Js.SavedSuccess"])');
+                });
+            });
+
+            $('#hrTable').on('click', '.btn-delete', function () {
+                const code = $(this).data('code');
+                const name = $(this).data('name');
+                xacNhanXoa(code + ' - ' + name, '?handler=Delete&employeeCode=' + encodeURIComponent(code));
+            });
+
+            $('#fileImportCsv').on('change', function () {
+                const file = this.files[0];
+                if (!file) return;
+                const formData = new FormData();
+                formData.append('file', file);
+
+                $.ajax({
+                    url: '?handler=ImportCsv',
+                    type: 'POST',
+                    headers: { 'RequestVerificationToken': layTokenBaoMat() },
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        baoThanhCongVaTaiLai('@Html.Raw(T["Js.SavedSuccess"]) (' + res.count + ')');
+                    },
+                    error: function (xhr) {
+                        Swal.fire({ icon: 'error', title: '@Html.Raw(T["Js.ErrorTitle"])', text: xhr.responseText });
+                    }
+                });
+            });
+        });
+    </script>
+}

@@ -7,10 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MudBlazor" Version="8.0.0" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\..\Shared\CoreBiz.Shared.Contracts\CoreBiz.Shared.Contracts.csproj" />
   </ItemGroup>
 

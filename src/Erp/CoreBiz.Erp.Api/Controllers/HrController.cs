@@ -15,4 +15,19 @@ public class HrController(IHrService hrService) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<EmployeeDto>> Create([FromBody] EmployeeDto dto)
         => Ok(await hrService.CreateAsync(dto));
+
+    [HttpPut("{employeeCode}")]
+    public async Task<ActionResult<EmployeeDto>> Update(string employeeCode, [FromBody] EmployeeDto dto)
+    {
+        var updated = await hrService.UpdateAsync(employeeCode, dto);
+        return updated is null ? NotFound() : Ok(updated);
+    }
+
+    [HttpDelete("{employeeCode}")]
+    public async Task<IActionResult> Delete(string employeeCode)
+        => await hrService.DeleteAsync(employeeCode) ? NoContent() : NotFound();
+
+    [HttpPost("import")]
+    public async Task<ActionResult<int>> Import([FromBody] List<EmployeeDto> items)
+        => Ok(await hrService.ImportAsync(items));
 }

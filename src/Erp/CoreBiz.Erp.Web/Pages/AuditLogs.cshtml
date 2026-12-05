@@ -1,0 +1,90 @@
+﻿@page
+@model CoreBiz.Erp.Web.Pages.AuditLogsModel
+@{
+    ViewData["Title"] = T["Menu.AuditLogs"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">@T["Audit.Title"]</h3>
+        <div class="text-muted small">@T["Audit.Subtitle"]</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="?handler=ExportCsv" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i> @T["Common.ExportCsv"]</a>
+        <a href="/AuditLogs" class="btn btn-outline-primary"><i class="bi bi-arrow-clockwise me-1"></i> @T["Common.Refresh"]</a>
+    </div>
+</div>
+
+<div class="erp-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="text" id="txtSearchAudit" class="form-control" placeholder="@T["Common.SearchPlaceholder"]" />
+            </div>
+        </div>
+        <div class="col-sm-6 col-md-4">
+            <select id="ddlFilterModule" class="form-select">
+                <option value="">@T["Common.All"] — @T["Audit.Module"]</option>
+                @foreach (var mod in Model.Modules)
+                {
+                    <option value="@mod">@mod</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <button type="button" id="btnResetFilter" class="btn btn-light border w-100">@T["Common.ClearFilter"]</button>
+        </div>
+    </div>
+</div>
+
+<div class="erp-card p-4">
+    <div class="table-responsive">
+        <table id="auditTable" class="table table-hover align-middle w-100">
+            <thead>
+                <tr>
+                    <th>@T["Audit.Time"]</th>
+                    <th>@T["Audit.Actor"]</th>
+                    <th>@T["Audit.Module"]</th>
+                    <th>@T["Audit.Action"]</th>
+                    <th>@T["Audit.Detail"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in Model.Logs)
+                {
+                    <tr>
+                        <td class="text-nowrap">@log.Timestamp.ToString("HH:mm:ss dd/MM/yyyy")</td>
+                        <td><strong>@log.Actor</strong></td>
+                        <td><span class="badge bg-info-subtle text-info">@log.Module</span></td>
+                        <td>@log.Action</td>
+                        <td>@log.Detail</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const table = khoiTaoBangDuLieu('#auditTable');
+
+            function applyFilters() {
+                table.search($('#txtSearchAudit').val());
+                table.column(2).search($('#ddlFilterModule').val());
+                table.draw();
+            }
+
+            $('#txtSearchAudit').on('input', applyFilters);
+            $('#ddlFilterModule').on('change', applyFilters);
+
+            $('#btnResetFilter').on('click', function () {
+                $('#txtSearchAudit').val('');
+                $('#ddlFilterModule').val('');
+                applyFilters();
+            });
+        });
+    </script>
+}
