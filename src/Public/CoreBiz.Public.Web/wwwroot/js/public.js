@@ -1,10 +1,16 @@
 // =========================================================================
-// CÁC HÀM JQUERY DÙNG CHUNG CHO CỔNG PUBLIC (ĐƠN GIẢN, DỄ CAN THIỆP)
+// CÁC HÀM JQUERY & HIỆU ỨNG TƯƠNG TÁC CHO CỔNG PUBLIC COREBIZ
 // =========================================================================
 
 // 1. Lấy mã token bảo mật chống CSRF của Razor Pages
 function layTokenBaoMat() {
     return $('input[name="__RequestVerificationToken"]').first().val() || '';
+}
+
+// Lấy màu chủ đạo từ CSS Theme hiện hành để đồng bộ nút SweetAlert2
+function layMauThemeHienTai() {
+    const mau = getComputedStyle(document.body).getPropertyValue('--cb-primary').trim();
+    return mau || '#2563eb';
 }
 
 // 2. Hiện thông báo dạng Toast nhỏ ở góc phải màn hình
@@ -28,7 +34,7 @@ function hienPopupThongBao(icon, tieuDe, noiDung) {
         title: tieuDe || '',
         text: noiDung || '',
         confirmButtonText: lang.close || 'Đóng',
-        confirmButtonColor: '#2563eb'
+        confirmButtonColor: layMauThemeHienTai()
     });
 }
 
@@ -70,13 +76,21 @@ function apDungTheme(tenTheme) {
     $('.btn-pick-theme[data-theme="' + tenTheme + '"]').addClass('active');
 }
 
-// 6. Chọn nhanh một sản phẩm để điền vào form Yêu cầu báo giá
+// 6. Chọn nhanh một sản phẩm để điền vào form Yêu cầu báo giá (hỗ trợ cả Trang chủ & trang Danh mục)
 function chonSanPhamBaoGia(maSku, tenSanPham) {
     const lang = window.NgonNgu || {};
-    const prefix = lang.quotePromptPrefix || 'Tôi cần báo giá sản phẩm';
-    $('#Inquiry_Message').val(prefix + ': [' + maSku + '] ' + tenSanPham + ' — ');
+    const $inputMsg = $('#Inquiry_Message');
 
-    // Cuộn mượt xuống khu vực liên hệ và nhấn nhẹ viền form
+    // Nếu đang ở trang khác (như /Products) không có form #Inquiry_Message -> điều hướng sang /Contact kèm tham số
+    if ($inputMsg.length === 0) {
+        const targetUrl = '/Contact?quoteSku=' + encodeURIComponent(maSku || '') + '&quoteName=' + encodeURIComponent(tenSanPham || '');
+        window.location.href = targetUrl;
+        return;
+    }
+
+    const prefix = lang.quotePromptPrefix || 'Tôi cần báo giá sản phẩm';
+    $inputMsg.val(prefix + ': [' + maSku + '] ' + tenSanPham + ' — ');
+
     const elLienHe = document.getElementById('contact');
     if (elLienHe) {
         elLienHe.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -84,13 +98,13 @@ function chonSanPhamBaoGia(maSku, tenSanPham) {
     $('.contact-banner').addClass('highlight-pulse');
     setTimeout(function () {
         $('.contact-banner').removeClass('highlight-pulse');
-        $('#Inquiry_Message').trigger('focus');
+        $inputMsg.trigger('focus');
     }, 800);
 
     hienThongBaoToast('success', lang.quoteSelectedToast || 'OK');
 }
 
-// 7. Mở modal xem nhanh thông số kỹ thuật sản phẩm
+// 7. Mở modal xem nhanh thông số kỹ thuật sản phẩm (kèm ảnh sản phẩm)
 function xemChiTietSanPham(btn) {
     const $btn = $(btn);
     const lang = window.NgonNgu || {};
@@ -100,9 +114,17 @@ function xemChiTietSanPham(btn) {
     const badge = $btn.data('badge') || '';
     const highlight = $btn.data('highlight') || '';
     const summary = $btn.data('summary') || '';
+    const image = $btn.data('image') || '';
+
+    const imgBlock = image
+        ? '<div class="mb-3 rounded-3 overflow-hidden border" style="aspect-ratio: 16/9; background:#f8fafc;">' +
+              '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(name) + '" style="width:100%;height:100%;object-fit:cover;" />' +
+          '</div>'
+        : '';
 
     const htmlNoiDung =
         '<div class="text-start small">' +
+            imgBlock +
             '<div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">' +
                 '<span class="sku-chip">' + (lang.codeLabel || 'SKU') + ': ' + escapeHtml(code) + '</span>' +
                 '<span class="cb-badge cb-badge-blue">' + escapeHtml(badge) + '</span>' +
@@ -118,11 +140,10 @@ function xemChiTietSanPham(btn) {
     Swal.fire({
         title: name,
         html: htmlNoiDung,
-        icon: 'info',
         showCancelButton: true,
         confirmButtonText: '<i class="bi bi-send me-1"></i> ' + (lang.requestQuoteThis || 'Báo giá sản phẩm này'),
         cancelButtonText: lang.close || 'Đóng',
-        confirmButtonColor: '#2563eb'
+        confirmButtonColor: layMauThemeHienTai()
     }).then(function (result) {
         if (result.isConfirmed) {
             chonSanPhamBaoGia(code, name);
@@ -130,7 +151,7 @@ function xemChiTietSanPham(btn) {
     });
 }
 
-// 8. Mở modal đọc tin tức doanh nghiệp
+// 8. Mở modal đọc tin tức doanh nghiệp (kèm ảnh bìa)
 function xemChiTietTinTuc(btn) {
     const $btn = $(btn);
     const lang = window.NgonNgu || {};
@@ -138,21 +159,30 @@ function xemChiTietTinTuc(btn) {
     const category = $btn.data('category') || '';
     const date = $btn.data('date') || '';
     const excerpt = $btn.data('excerpt') || '';
+    const image = $btn.data('image') || '';
+
+    const imgBlock = image
+        ? '<div class="mb-3 rounded-3 overflow-hidden border" style="aspect-ratio: 16/9;">' +
+              '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(title) + '" style="width:100%;height:100%;object-fit:cover;" />' +
+          '</div>'
+        : '';
 
     const htmlTin =
         '<div class="text-start">' +
+            imgBlock +
             '<div class="d-flex justify-content-between align-items-center small text-secondary mb-3 pb-2 border-bottom">' +
                 '<span class="cb-badge cb-badge-blue">' + escapeHtml(category) + '</span>' +
                 '<span>' + (lang.publishedOn || 'Ngày đăng') + ': <strong>' + escapeHtml(date) + '</strong></span>' +
             '</div>' +
-            '<p class="text-dark mb-0" style="line-height:1.7;">' + escapeHtml(excerpt) + '</p>' +
+            '<p class="text-dark mb-0" style="line-height:1.75;">' + escapeHtml(excerpt) + '</p>' +
         '</div>';
 
     Swal.fire({
         title: title,
         html: htmlTin,
+        width: 640,
         confirmButtonText: lang.close || 'Đóng',
-        confirmButtonColor: '#2563eb'
+        confirmButtonColor: layMauThemeHienTai()
     });
 }
 
@@ -171,12 +201,16 @@ function locSanPhamTucThi() {
         const khopDanhMuc = !danhMuc || danhMuc === 'Tất cả' || catGoc === danhMuc;
 
         if (khopTuKhoa && khopDanhMuc) {
-            $item.removeClass('d-none');
+            $item.removeClass('d-none').addClass('is-visible');
             soLuongHienThi++;
         } else {
             $item.addClass('d-none');
         }
     });
+
+    if ($('#visibleProductCount').length) {
+        $('#visibleProductCount').text(soLuongHienThi);
+    }
 
     if (soLuongHienThi === 0) {
         $('#publicEmptyProducts').removeClass('d-none');
@@ -203,6 +237,96 @@ function escapeHtml(str) {
         .replace(/"/g, '&quot;');
 }
 
+// 11. Hiệu ứng cuộn trang: thanh tiến trình, Scroll Reveal & đếm số KPI động
+function khoiTaoHieuUngCuon() {
+    // Thanh tiến trình cuộn & trạng thái navbar (tối ưu bằng requestAnimationFrame)
+    let ticking = false;
+    function capNhatKhiCuon() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+        const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        const percent = docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0;
+
+        const bar = document.getElementById('scrollProgressBar');
+        if (bar) {
+            bar.style.width = percent.toFixed(1) + '%';
+        }
+
+        const nav = document.getElementById('mainNavbar');
+        if (nav) {
+            nav.classList.toggle('scrolled', scrollTop > 20);
+        }
+
+        if (scrollTop > 360) {
+            $('#btnBackToTop').css('display', 'inline-flex');
+        } else {
+            $('#btnBackToTop').hide();
+        }
+        ticking = false;
+    }
+
+    window.addEventListener('scroll', function () {
+        if (!ticking) {
+            window.requestAnimationFrame(capNhatKhiCuon);
+            ticking = true;
+        }
+    }, { passive: true });
+    capNhatKhiCuon();
+
+    // IntersectionObserver cho hiệu ứng Reveal & đếm số KPI
+    const revealEls = document.querySelectorAll('.reveal-up');
+    const counterEls = document.querySelectorAll('.kpi-counter');
+
+    if ('IntersectionObserver' in window) {
+        const revealObserver = new IntersectionObserver(function (entries, obs) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    obs.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+
+        revealEls.forEach(function (el) { revealObserver.observe(el); });
+
+        const counterObserver = new IntersectionObserver(function (entries, obs) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                chayDemSo(entry.target);
+                obs.unobserve(entry.target);
+            });
+        }, { threshold: 0.25 });
+
+        counterEls.forEach(function (el) { counterObserver.observe(el); });
+    } else {
+        revealEls.forEach(function (el) { el.classList.add('is-visible'); });
+        counterEls.forEach(function (el) { el.textContent = el.getAttribute('data-target') || '0'; });
+    }
+}
+
+function chayDemSo(el) {
+    const rawTarget = (el.getAttribute('data-target') || '0').replace(',', '.');
+    const target = parseFloat(rawTarget);
+    const decimals = parseInt(el.getAttribute('data-decimals') || '0', 10);
+    if (isNaN(target)) return;
+
+    const duration = 900;
+    const startTime = performance.now();
+
+    function frame(now) {
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = target * eased;
+        el.textContent = decimals > 0 ? current.toFixed(decimals) : Math.round(current).toString();
+        if (progress < 1) {
+            requestAnimationFrame(frame);
+        } else {
+            el.textContent = decimals > 0 ? target.toFixed(decimals) : Math.round(target).toString();
+        }
+    }
+
+    requestAnimationFrame(frame);
+}
+
 // =========================================================================
 // KHỞI CHẠY KHI TRANG WEB TẢI XONG
 // =========================================================================
@@ -216,8 +340,12 @@ $(document).ready(function () {
         apDungTheme($(this).data('theme'));
     });
 
+    // Khởi tạo hiệu ứng cuộn & đếm KPI
+    khoiTaoHieuUngCuon();
+
     // Bấm chọn pill danh mục sản phẩm
     $('.category-pill-btn').on('click', function () {
+        if ($(this).is('a')) return;
         $('.category-pill-btn').removeClass('active');
         $(this).addClass('active');
         $('#publicCategorySelect').val($(this).data('category'));
@@ -294,23 +422,13 @@ $(document).ready(function () {
             }
         });
 
-        // Khôi phục nút nếu Ajax lỗi network (hàm guiDuLieuJson đã hiện Swal error)
         $(document).one('ajaxError', function () {
             $btn.prop('disabled', false).html(btnHtmlCu);
         });
     });
 
-    // Hiện nút quay về đầu trang khi cuộn xuống
-    $(window).on('scroll', function () {
-        if ($(this).scrollTop() > 360) {
-            $('#btnBackToTop').css('display', 'inline-flex');
-        } else {
-            $('#btnBackToTop').hide();
-        }
-    });
-
+    // Cuộn lên đầu trang
     $('#btnBackToTop').on('click', function () {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 });
-

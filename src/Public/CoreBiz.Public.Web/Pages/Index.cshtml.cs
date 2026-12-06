@@ -1,4 +1,5 @@
 using CoreBiz.Public.Web.Helpers;
+using CoreBiz.Public.Web.Models;
 using CoreBiz.Public.Web.Services;
 using CoreBiz.Shared.Contracts.Public;
 using Microsoft.AspNetCore.Localization;
@@ -12,7 +13,7 @@ public class IndexModel(PublicApiService publicApi, AppLocalizer localizer) : Pa
     public CompanyProfileDto Profile { get; set; } = new();
     public List<FeaturedProductDto> Products { get; set; } = [];
     public List<string> Categories { get; set; } = [];
-    public IReadOnlyList<NewsPostDto> News { get; set; } = [];
+    public IReadOnlyList<NewsArticleViewModel> News { get; set; } = [];
 
     [BindProperty(SupportsGet = true)]
     public string? Search { get; set; }
@@ -80,13 +81,14 @@ public class IndexModel(PublicApiService publicApi, AppLocalizer localizer) : Pa
             CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(validCulture)),
             new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true });
 
-        return LocalRedirect(string.IsNullOrWhiteSpace(returnUrl) ? "/" : returnUrl);
+        var safeReturn = string.IsNullOrWhiteSpace(returnUrl) || !Url.IsLocalUrl(returnUrl) ? "/" : returnUrl;
+        return LocalRedirect(safeReturn);
     }
 
     private async Task LoadContentAsync()
     {
         Profile = await publicApi.GetProfileAsync();
-        News = await publicApi.GetNewsAsync();
+        News = await publicApi.GetNewsArticlesAsync();
 
         var allProducts = await publicApi.GetProductsAsync();
         Categories = allProducts

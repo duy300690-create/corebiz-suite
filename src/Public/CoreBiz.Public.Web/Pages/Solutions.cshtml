@@ -1,0 +1,143 @@
+@page
+@model CoreBiz.Public.Web.Pages.SolutionsModel
+@{
+    ViewData["Title"] = T["Solutions.PageTitle"];
+}
+
+<!-- HERO CÔNG NGHỆ & QUY TRÌNH -->
+<section class="page-hero py-5">
+    <div class="container py-2 py-lg-3">
+        <div class="row align-items-center gy-4">
+            <div class="col-lg-7 reveal-up">
+                <span class="section-eyebrow">@T["Solutions.HeroEyebrow"]</span>
+                <h1 class="hero-display fw-bold mt-2 mb-3 text-slate-900">@T["Solutions.HeroTitle"]</h1>
+                <p class="lead text-secondary mb-4">@T["Solutions.HeroDesc"]</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-page="/Products/Index" class="btn btn-theme-primary btn-shine rounded-pill px-4 fw-semibold">
+                        @T["Products.ViewAll"] <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                    <a asp-page="/Contact" class="btn btn-outline-theme rounded-pill px-4 fw-semibold">
+                        @T["Nav.GetQuote"]
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-5 reveal-up stagger-2">
+                <div class="hero-showcase-card p-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="icon-circle"><i class="bi bi-diagram-3-fill"></i></div>
+                        <div>
+                            <h2 class="h6 fw-bold mb-1">@T["Solutions.ErpTitle"]</h2>
+                            <span class="cb-badge cb-badge-emerald">99.4% On-Time SLA</span>
+                        </div>
+                    </div>
+                    <p class="small text-secondary mb-3">@T["Solutions.ErpDesc"]</p>
+                    <div class="bg-white border rounded-3 p-3 small">
+                        <div class="d-flex justify-content-between mb-1 fw-semibold">
+                            <span>@T["Hero.MetricUtilLabel"]</span>
+                            <span class="text-theme-primary">94%</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 6px;">
+                            <div class="progress-bar" style="width:94%; background: var(--cb-primary);"></div>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1 fw-semibold">
+                            <span>@T["Hero.MetricQcLabel"]</span>
+                            <span class="text-success">99.8%</span>
+                        </div>
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-success" style="width:99.8%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- QUY TRÌNH 4 BƯỚC CHI TIẾT -->
+<section class="py-5 bg-white">
+    <div class="container py-2 py-lg-3">
+        <div class="text-center mx-auto mb-5 reveal-up" style="max-width: 620px;">
+            <span class="section-eyebrow">@T["Process.Eyebrow"]</span>
+            <h2 class="section-title fw-bold mt-2">@T["Process.Title"]</h2>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-sm-6 col-lg-3 reveal-up stagger-1">
+                <div class="step-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="step-num">01</div>
+                        <span class="cb-badge cb-badge-blue">@T["Process.S1.Tag"]</span>
+                    </div>
+                    <h3 class="h6 fw-bold mt-3">@T["Process.S1.Title"]</h3>
+                    <p class="small text-secondary mb-0">@T["Process.S1.Desc"]</p>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3 reveal-up stagger-2">
+                <div class="step-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="step-num">02</div>
+                        <span class="cb-badge cb-badge-amber">@T["Process.S2.Tag"]</span>
+                    </div>
+                    <h3 class="h6 fw-bold mt-3">@T["Process.S2.Title"]</h3>
+                    <p class="small text-secondary mb-0">@T["Process.S2.Desc"]</p>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3 reveal-up stagger-3">
+                <div class="step-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="step-num">03</div>
+                        <span class="cb-badge cb-badge-emerald">@T["Process.S3.Tag"]</span>
+                    </div>
+                    <h3 class="h6 fw-bold mt-3">@T["Process.S3.Title"]</h3>
+                    <p class="small text-secondary mb-0">@T["Process.S3.Desc"]</p>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3 reveal-up stagger-4">
+                <div class="step-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="step-num">04</div>
+                        <span class="cb-badge cb-badge-indigo">@T["Process.S4.Tag"]</span>
+                    </div>
+                    <h3 class="h6 fw-bold mt-3">@T["Process.S4.Title"]</h3>
+                    <p class="small text-secondary mb-0">@T["Process.S4.Desc"]</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CÂU HỎI THƯỜNG GẶP (ACCORDION) -->
+<section class="py-5">
+    <div class="container py-2 py-lg-3" style="max-width: 860px;">
+        <div class="text-center mb-4 reveal-up">
+            <span class="section-eyebrow">@T["Solutions.FaqEyebrow"]</span>
+            <h2 class="section-title fw-bold mt-2">@T["Solutions.FaqTitle"]</h2>
+        </div>
+
+        <div class="accordion cb-accordion reveal-up" id="solutionsFaq">
+            @for (var i = 0; i < Model.Faqs.Count; i++)
+            {
+                var faq = Model.Faqs[i];
+                var collapseId = $"collapse_{faq.Id}";
+                var isFirst = i == 0;
+                <div class="accordion-item border rounded-4 mb-3 overflow-hidden shadow-xs">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button fw-bold @(isFirst ? "" : "collapsed")"
+                                type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#@collapseId"
+                                aria-expanded="@(isFirst ? "true" : "false")"
+                                aria-controls="@collapseId">
+                            @T[faq.QuestionKey]
+                        </button>
+                    </h2>
+                    <div id="@collapseId" class="accordion-collapse collapse @(isFirst ? "show" : "")" data-bs-parent="#solutionsFaq">
+                        <div class="accordion-body text-secondary small lh-lg">
+                            @T[faq.AnswerKey]
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>

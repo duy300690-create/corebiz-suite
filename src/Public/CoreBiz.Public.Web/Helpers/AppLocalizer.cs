@@ -49,6 +49,14 @@ public class AppLocalizer(IWebHostEnvironment env)
         ["Tư vấn tối ưu vật liệu, gia công thử nghiệm nhanh và kiểm soát chất lượng 100% trước xuất xưởng."] = "Product.OEMPRO.Summary",
         ["Tư vấn tối ưu vật liệu và kiểm soát chất lượng 100% trước xuất xưởng."] = "Product.OEMPRO.Summary",
 
+        ["Đồ Gá Kiểm Tra & Lắp Ráp Tự Động"] = "Product.JIGAUTO.Name",
+        ["Anodize cứng • Chống tĩnh điện ESD"] = "Product.JIGAUTO.Highlight",
+        ["Thiết kế chế tạo đồ gá (Jig/Fixture) độ lặp lại cao cho dây chuyền SMT và lắp ráp linh kiện điện tử."] = "Product.JIGAUTO.Summary",
+
+        ["Bệ Điều Khiển HMI & Tủ Rack Kín"] = "Product.PNLHMI.Name",
+        ["Thép mạ kẽm / Inox • Chuẩn công nghiệp"] = "Product.PNLHMI.Highlight",
+        ["Trạm điều khiển vận hành máy tích hợp màn hình HMI, nút dừng khẩn và quản lý cáp gọn gàng."] = "Product.PNLHMI.Summary",
+
         // Danh mục & Nội dung tin tức
         ["Tin doanh nghiệp"] = "NewsCategory.Corporate",
         ["Chất lượng"] = "NewsCategory.Quality",

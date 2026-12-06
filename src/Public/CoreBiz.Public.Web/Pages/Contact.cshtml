@@ -1,0 +1,98 @@
+@page
+@model CoreBiz.Public.Web.Pages.ContactModel
+@{
+    ViewData["Title"] = T["Contact.PageTitle"];
+}
+
+<section class="page-hero py-4 py-lg-5">
+    <div class="container">
+        <div class="reveal-up" style="max-width: 680px;">
+            <span class="hero-pill mb-3 d-inline-flex align-items-center gap-2">
+                <i class="bi bi-headset text-theme-primary"></i>
+                @T["Contact.Badge"]
+            </span>
+            <h1 class="hero-display fw-bold mb-2 text-slate-900">@T["Contact.PageTitle"]</h1>
+            <p class="lead text-secondary mb-0">@T["Contact.PageDesc"]</p>
+        </div>
+    </div>
+</section>
+
+<section class="py-4 py-lg-5">
+    <div class="container">
+        <div class="row gy-4 align-items-start">
+            <!-- Thông tin liên hệ + Thẻ vị trí nhà máy -->
+            <div class="col-lg-5 reveal-up">
+                <div class="d-grid gap-3 mb-4">
+                    <div class="value-card p-4">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="icon-circle"><i class="bi bi-telephone-fill"></i></div>
+                            <div>
+                                <div class="small text-secondary fw-semibold">@T["Contact.HotlineLabel"]</div>
+                                <a href="@FormatHelper.CleanTel(Model.Profile.Hotline)" class="h5 fw-bold text-slate-900 text-decoration-none">
+                                    @Model.Profile.Hotline
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="value-card p-4">
+                        <div class="d-flex align-items-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-3 min-w-0">
+                                <div class="icon-circle flex-shrink-0"><i class="bi bi-envelope-fill"></i></div>
+                                <div class="min-w-0">
+                                    <div class="small text-secondary fw-semibold">@T["Contact.EmailLabel"]</div>
+                                    <div class="h6 fw-bold text-slate-900 mb-0 text-truncate">@Model.Profile.Email</div>
+                                </div>
+                            </div>
+                            <button id="btnCopyEmail" type="button" class="btn btn-sm btn-outline-theme rounded-pill px-3 flex-shrink-0" data-email="@Model.Profile.Email">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="value-card p-4">
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="icon-circle flex-shrink-0"><i class="bi bi-geo-alt-fill"></i></div>
+                            <div>
+                                <div class="small text-secondary fw-semibold">@T["Contact.AddressLabel"]</div>
+                                <div class="fw-bold text-slate-900 mb-1">@T.Map(Model.Profile.Address)</div>
+                                <div class="small text-secondary"><i class="bi bi-clock me-1"></i>@T["Contact.HoursLabel"]: @T["Contact.HoursValue"]</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thẻ chỉ đường -->
+                <div class="contact-banner p-4 text-white">
+                    <h2 class="h5 fw-bold mb-2">@T["Contact.MapTitle"]</h2>
+                    <p class="small text-white-50 mb-3">@T["Contact.MapDesc"]</p>
+                    <a href="https://maps.google.com/?q=VSIP+II+Binh+Duong"
+                       target="_blank"
+                       rel="noopener"
+                       class="btn btn-light btn-sm rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-map me-1"></i> @T["Contact.OpenMaps"]
+                    </a>
+                </div>
+            </div>
+
+            <!-- Form gửi yêu cầu báo giá -->
+            <div class="col-lg-7 reveal-up stagger-1">
+                <div class="bg-white border rounded-4 p-4 p-lg-5 shadow-sm">
+                    <h2 class="h4 fw-bold text-slate-900 mb-1">@T["Contact.Title"]</h2>
+                    <p class="small text-secondary mb-4">
+                        @T["Contact.DescPrefix"] <strong>@Model.Profile.CompanyName</strong> @T["Contact.DescSuffix"]
+                    </p>
+
+                    @if (!string.IsNullOrEmpty(Model.ContactFeedback))
+                    {
+                        <div class="alert @(Model.ContactSubmitted ? "alert-success" : "alert-warning") mb-3">
+                            @Model.ContactFeedback
+                        </div>
+                    }
+
+                    <partial name="_ContactFormPartial" model="Model.Inquiry" />
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

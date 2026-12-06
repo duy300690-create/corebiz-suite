@@ -1,0 +1,67 @@
+@model CoreBiz.Shared.Contracts.Public.FeaturedProductDto
+@{
+    var localizedName = T.Map(Model.Name);
+    var localizedCat = T.Map(Model.Category);
+    var localizedBadge = T.Map(Model.Badge);
+    var localizedHighlight = T.Map(Model.Highlight);
+    var localizedSummary = T.Map(Model.Summary);
+    var imageUrl = FormatHelper.ProductImage(Model.Code);
+    var searchBlob = $"{Model.Code} {Model.Name} {Model.Summary} {localizedName} {localizedSummary} {localizedCat}";
+}
+<div class="col-12 col-sm-6 col-lg-4 product-item-col reveal-up"
+     data-category-raw="@Model.Category"
+     data-search="@searchBlob">
+    <article class="product-card card-glow h-100 d-flex flex-column overflow-hidden">
+        <a asp-page="/Products/Detail" asp-route-code="@Model.Code" class="media-frame position-relative d-block text-decoration-none">
+            <img src="@imageUrl"
+                 alt="@localizedName"
+                 loading="lazy"
+                 onerror="this.src='/images/prod-oem-turnkey.jpg'" />
+            <div class="media-overlay-top d-flex justify-content-between align-items-start gap-2">
+                <span class="cb-badge cb-badge-blue shadow-sm">@localizedCat</span>
+                <span class="@FormatHelper.BadgeCss(Model.Badge) shadow-sm">@localizedBadge</span>
+            </div>
+            <span class="media-sku-pill">@T["Products.CodeLabel"]: @Model.Code</span>
+        </a>
+
+        <div class="p-4 d-flex flex-column justify-content-between flex-grow-1">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="icon-circle icon-circle-sm"><i class="bi @FormatHelper.ProductIcon(Model.Code)"></i></span>
+                    <span class="small text-theme-primary fw-semibold">@localizedHighlight</span>
+                </div>
+                <h3 class="h5 fw-bold mb-2">
+                    <a asp-page="/Products/Detail" asp-route-code="@Model.Code" class="text-decoration-none text-slate-900 product-title-link">
+                        @localizedName
+                    </a>
+                </h3>
+                <p class="text-secondary small mb-4 line-clamp-3">@localizedSummary</p>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 pt-2 border-top border-light-subtle">
+                <button type="button"
+                        class="btn btn-light border rounded-pill fw-semibold btn-sm px-3 btn-product-detail"
+                        data-code="@Model.Code"
+                        data-name="@localizedName"
+                        data-category="@localizedCat"
+                        data-badge="@localizedBadge"
+                        data-highlight="@localizedHighlight"
+                        data-summary="@localizedSummary"
+                        data-image="@imageUrl"
+                        title="@T["Products.BtnQuickView"]">
+                    <i class="bi bi-eye me-1"></i>@T["Products.BtnQuickView"]
+                </button>
+                <a asp-page="/Products/Detail" asp-route-code="@Model.Code"
+                   class="btn btn-outline-theme rounded-pill fw-semibold btn-sm px-3">
+                    @T["Products.BtnDetail"]
+                </a>
+                <button type="button"
+                        class="btn btn-theme-primary btn-shine rounded-pill fw-semibold btn-sm flex-grow-1 btn-product-quote"
+                        data-code="@Model.Code"
+                        data-name="@localizedName">
+                    @T["Products.BtnQuote"] <i class="bi bi-arrow-up-right ms-1"></i>
+                </button>
+            </div>
+        </div>
+    </article>
+</div>

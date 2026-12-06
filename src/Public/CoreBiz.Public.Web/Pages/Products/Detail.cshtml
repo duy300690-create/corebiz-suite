@@ -1,0 +1,131 @@
+@page
+@model CoreBiz.Public.Web.Pages.Products.DetailModel
+@{
+    var title = Model.Item is null ? T["ProductDetail.NotFound"] : T.Map(Model.Item.Product.Name);
+    ViewData["Title"] = title;
+}
+
+<section class="py-4 py-lg-5">
+    <div class="container">
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a asp-page="/Index" class="text-decoration-none">@T["ProductDetail.BreadcrumbHome"]</a></li>
+                <li class="breadcrumb-item"><a asp-page="/Products/Index" class="text-decoration-none">@T["ProductDetail.BreadcrumbCatalog"]</a></li>
+                <li class="breadcrumb-item active" aria-current="page">@title</li>
+            </ol>
+        </nav>
+
+        @if (Model.Item is null)
+        {
+            <div class="alert alert-warning rounded-4 p-4">
+                <h2 class="h5 fw-bold mb-2">@T["ProductDetail.NotFound"]</h2>
+                <a asp-page="/Products/Index" class="btn btn-theme-primary rounded-pill px-4 mt-2">
+                    <i class="bi bi-arrow-left me-1"></i> @T["ProductDetail.BackToCatalog"]
+                </a>
+            </div>
+        }
+        else
+        {
+            var prod = Model.Item.Product;
+            var localizedName = T.Map(prod.Name);
+            var localizedCat = T.Map(prod.Category);
+            var localizedBadge = T.Map(prod.Badge);
+            var localizedHighlight = T.Map(prod.Highlight);
+            var localizedSummary = T.Map(prod.Summary);
+
+            <div class="row gy-4 gy-lg-5 align-items-start">
+                <!-- Khung ảnh sản phẩm -->
+                <div class="col-lg-6 reveal-up">
+                    <div class="product-detail-media bg-white border rounded-4 p-3 shadow-sm">
+                        <div class="media-frame rounded-3 overflow-hidden position-relative">
+                            <img src="@Model.Item.ImageUrl"
+                                 alt="@localizedName"
+                                 onerror="this.src='/images/prod-oem-turnkey.jpg'" />
+                            <span class="media-sku-pill">@T["Products.CodeLabel"]: @prod.Code</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thông tin tổng quan & thông số -->
+                <div class="col-lg-6 reveal-up stagger-1">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <span class="cb-badge cb-badge-blue">@localizedCat</span>
+                        <span class="@FormatHelper.BadgeCss(prod.Badge)">@localizedBadge</span>
+                        <span class="sku-chip">@T["Products.CodeLabel"]: @prod.Code</span>
+                    </div>
+
+                    <h1 class="h2 fw-bold text-slate-900 mb-2">@localizedName</h1>
+                    <div class="text-theme-primary fw-semibold mb-3">
+                        <i class="bi @FormatHelper.ProductIcon(prod.Code) me-1"></i> @localizedHighlight
+                    </div>
+                    <p class="text-secondary lh-lg mb-4">@localizedSummary</p>
+
+                    <!-- Bảng thông số kỹ thuật chuẩn Responsive -->
+                    <div class="bg-white border rounded-4 overflow-hidden shadow-xs mb-4">
+                        <div class="px-4 py-3 bg-light border-bottom fw-bold small text-uppercase text-slate-900">
+                            <i class="bi bi-sliders me-2 text-theme-primary"></i>@T["ProductDetail.SpecsTitle"]
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-borderless table-striped mb-0 small">
+                                <tbody>
+                                    @foreach (var spec in Model.Item.Specs)
+                                    {
+                                        <tr>
+                                            <th class="ps-4 py-2 text-secondary fw-semibold" style="width: 40%;">@T[spec.LabelKey]</th>
+                                            <td class="pe-4 py-2 fw-semibold text-slate-900">@T[spec.ValueKey]</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Ứng dụng thực tế -->
+                    <div class="mb-4">
+                        <div class="small fw-bold text-uppercase text-secondary mb-2">@T["ProductDetail.AppsTitle"]</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var appKey in Model.Item.ApplicationKeys)
+                            {
+                                <span class="trust-chip"><i class="bi bi-check2-circle text-success"></i> @T[appKey]</span>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Khối hành động báo giá -->
+                    <div class="p-4 rounded-4 border bg-white shadow-sm">
+                        <h3 class="h6 fw-bold mb-1">@T["ProductDetail.OrderNowTitle"]</h3>
+                        <p class="small text-secondary mb-3">@T["ProductDetail.OrderNowDesc"]</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a asp-page="/Contact"
+                               asp-route-quoteSku="@prod.Code"
+                               asp-route-quoteName="@localizedName"
+                               class="btn btn-theme-primary btn-shine rounded-pill px-4 fw-semibold">
+                                <i class="bi bi-send me-1"></i> @T["Js.RequestQuoteThis"]
+                            </a>
+                            <a asp-page="/Products/Index" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold">
+                                <i class="bi bi-arrow-left me-1"></i> @T["ProductDetail.BackToCatalog"]
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sản phẩm liên quan -->
+            @if (Model.RelatedProducts.Count > 0)
+            {
+                <div class="mt-5 pt-4 border-top">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2 class="h4 fw-bold mb-0">@T["ProductDetail.RelatedTitle"]</h2>
+                        <a asp-page="/Products/Index" class="btn btn-sm btn-outline-theme rounded-pill px-3">@T["Products.ViewAll"]</a>
+                    </div>
+                    <div class="row g-4">
+                        @foreach (var rel in Model.RelatedProducts)
+                        {
+                            <partial name="_ProductCardPartial" model="rel" />
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</section>

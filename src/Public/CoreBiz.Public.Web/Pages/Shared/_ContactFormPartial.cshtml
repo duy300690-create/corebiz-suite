@@ -1,0 +1,39 @@
+@model CoreBiz.Shared.Contracts.Public.ContactInquiryDto
+
+<form id="publicContactForm" method="post" asp-page="/Index" asp-page-handler="Contact">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">@T["Contact.FullName"]</label>
+            <input asp-for="FullName" id="Inquiry_FullName" class="form-control" placeholder="@T["Contact.FullNamePh"]" required />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">@T["Contact.Phone"]</label>
+            <input asp-for="Phone" id="Inquiry_Phone" class="form-control" placeholder="@T["Contact.PhonePh"]" required />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">@T["Contact.Company"]</label>
+            <input asp-for="Company" id="Inquiry_Company" class="form-control" placeholder="@T["Contact.CompanyPh"]" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">@T["Contact.EmailField"]</label>
+            <input asp-for="Email" id="Inquiry_Email" type="email" class="form-control" placeholder="@T["Contact.EmailPh"]" />
+        </div>
+        <div class="col-12">
+            <label class="form-label small fw-semibold">@T["Contact.Service"]</label>
+            <select asp-for="ServiceInterest" id="Inquiry_ServiceInterest" class="form-select">
+                <option value="Gia công cơ khí chính xác">@T["Contact.Svc1"]</option>
+                <option value="Sản xuất tủ điện & vỏ máy">@T["Contact.Svc2"]</option>
+                <option value="Hợp tác gia công OEM">@T["Contact.Svc3"]</option>
+            </select>
+        </div>
+        <div class="col-12">
+            <label class="form-label small fw-semibold">@T["Contact.Message"]</label>
+            <textarea asp-for="Message" id="Inquiry_Message" rows="3" class="form-control" placeholder="@T["Contact.MessagePh"]"></textarea>
+        </div>
+        <div class="col-12">
+            <button id="btnSubmitContact" type="submit" class="btn btn-theme-primary btn-shine btn-lg w-100 rounded-pill fw-semibold">
+                @T["Contact.Submit"] <i class="bi bi-send ms-1"></i>
+            </button>
+        </div>
+    </div>
+</form>
