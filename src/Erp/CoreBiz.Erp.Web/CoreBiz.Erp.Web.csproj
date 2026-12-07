@@ -10,4 +10,8 @@
     <ProjectReference Include="..\..\Shared\CoreBiz.Shared.Contracts\CoreBiz.Shared.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Update="Resources\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,34 @@
+# =========================================================================
+# CoreBiz ERP (Erp.Api + Erp.Web chạy chung 1 Container cho Render Free)
+# =========================================================================
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY CoreBiz.sln ./
+COPY src/Shared/CoreBiz.Shared.Contracts/CoreBiz.Shared.Contracts.csproj src/Shared/CoreBiz.Shared.Contracts/
+COPY src/Erp/CoreBiz.Erp.Api/CoreBiz.Erp.Api.csproj src/Erp/CoreBiz.Erp.Api/
+COPY src/Erp/CoreBiz.Erp.Web/CoreBiz.Erp.Web.csproj src/Erp/CoreBiz.Erp.Web/
+
+RUN dotnet restore src/Erp/CoreBiz.Erp.Api/CoreBiz.Erp.Api.csproj \
+    && dotnet restore src/Erp/CoreBiz.Erp.Web/CoreBiz.Erp.Web.csproj
+
+COPY src/Shared/CoreBiz.Shared.Contracts/ src/Shared/CoreBiz.Shared.Contracts/
+COPY src/Erp/CoreBiz.Erp.Api/ src/Erp/CoreBiz.Erp.Api/
+COPY src/Erp/CoreBiz.Erp.Web/ src/Erp/CoreBiz.Erp.Web/
+
+RUN dotnet publish src/Erp/CoreBiz.Erp.Api/CoreBiz.Erp.Api.csproj -c Release -o /app/api --no-restore \
+    && dotnet publish src/Erp/CoreBiz.Erp.Web/CoreBiz.Erp.Web.csproj -c Release -o /app/web --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+
+COPY --from=build /app/api ./api
+COPY --from=build /app/web ./web
+
+ENV ASPNETCORE_ENVIRONMENT=Production
+ENV ErpApi__BaseUrl=http://127.0.0.1:5101
+
+EXPOSE 10000
+
+ENTRYPOINT ["sh", "-c", "ASPNETCORE_URLS=http://127.0.0.1:5101 dotnet /app/api/CoreBiz.Erp.Api.dll & sleep 2 && cd /app/web && ASPNETCORE_URLS=http://0.0.0.0:${PORT:-10000} exec dotnet /app/web/CoreBiz.Erp.Web.dll"]
+

@@ -1,0 +1,24 @@
+# Render Blueprint — Tự động tạo 2 dịch vụ Free tại vùng Singapore
+services:
+  - type: web
+    name: corebiz-erp
+    runtime: docker
+    dockerfilePath: ./Dockerfile.erp
+    region: singapore
+    plan: free
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+
+  - type: web
+    name: corebiz-public
+    runtime: docker
+    dockerfilePath: ./Dockerfile.public
+    region: singapore
+    plan: free
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ExternalUrls__ErpPortal
+        value: https://corebiz-erp.onrender.com
+

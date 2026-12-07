@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/.vs/
+.git/
+.gitignore
+Documents/
+*.user
+*.suo
+run.command
+README.md
+
