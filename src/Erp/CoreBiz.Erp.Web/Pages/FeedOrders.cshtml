@@ -46,7 +46,10 @@
         </div>
         <div class="col-md-3">
             <label class="form-label fw-bold mb-1">@T["Feed.Orders.Freight"]</label>
-            <input id="ordFreight" type="number" class="form-control form-control-sm" value="0" step="100000" />
+            <div class="input-group input-group-sm">
+                <input id="ordFreight" type="text" inputmode="numeric" data-allow-negative="true" class="form-control text-end money-input" value="0" />
+                <span class="input-group-text">VND</span>
+            </div>
         </div>
         <div class="col-md-3 d-flex align-items-end">
             <div id="creditWarnBox" class="small fw-bold text-success"><i class="bi bi-check-circle me-1"></i> @T["Feed.Orders.SafeCredit"]</div>
@@ -80,8 +83,18 @@
                     </td>
                     <td><input type="number" class="form-control form-control-sm line-qty" value="40" min="1" /></td>
                     <td class="text-center fw-semibold text-primary line-tons">1.000</td>
-                    <td><input type="number" class="form-control form-control-sm line-price" value="@(Model.Skus.FirstOrDefault()?.SalePrice ?? 615000)" /></td>
-                    <td><input type="number" class="form-control form-control-sm line-disc" value="5000" /></td>
+                    <td>
+                        <div class="input-group input-group-sm">
+                            <input type="text" inputmode="numeric" class="form-control text-end money-input line-price" value="@MoneyHelper.VndPlain(Model.Skus.FirstOrDefault()?.SalePrice ?? 615000)" />
+                            <span class="input-group-text">VND</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="input-group input-group-sm">
+                            <input type="text" inputmode="numeric" class="form-control text-end money-input line-disc" value="5.000" />
+                            <span class="input-group-text">VND</span>
+                        </div>
+                    </td>
                     <td class="text-center"><input type="checkbox" class="form-check-input line-gift" /></td>
                     <td class="text-end text-nowrap fw-bold line-total">24.400.000 VND</td>
                 </tr>
@@ -158,7 +171,13 @@
                 <input type="hidden" id="eoCode" />
                 <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Orders.Plate"]</label><input id="eoPlate" class="form-control form-control-sm" /></div>
                 <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Orders.Pond"]</label><input id="eoPond" class="form-control form-control-sm" /></div>
-                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Orders.Freight"]</label><input id="eoFreight" type="number" class="form-control form-control-sm" /></div>
+                <div class="col-6">
+                    <label class="form-label fw-semibold">@T["Feed.Orders.Freight"]</label>
+                    <div class="input-group input-group-sm">
+                        <input id="eoFreight" type="text" inputmode="numeric" data-allow-negative="true" class="form-control text-end money-input" />
+                        <span class="input-group-text">VND</span>
+                    </div>
+                </div>
                 <div class="col-6">
                     <label class="form-label fw-semibold">@T["Feed.Common.Status"]</label>
                     <select id="eoStatus" class="form-select form-select-sm">
@@ -185,8 +204,8 @@
             const kg = parseFloat($opt.data('kg')) || 25;
             const nonFeed = $opt.data('nonfeed') === true || $opt.data('nonfeed') === 'true';
             const qty = parseInt($r.find('.line-qty').val()) || 0;
-            const price = parseFloat($r.find('.line-price').val()) || 0;
-            const disc = parseFloat($r.find('.line-disc').val()) || 0;
+            const price = docSoTien($r.find('.line-price').val());
+            const disc = docSoTien($r.find('.line-disc').val());
             const gift = $r.find('.line-gift').is(':checked');
             const tons = nonFeed ? 0 : (qty * kg) / 1000;
             const lineTotal = gift ? 0 : qty * Math.max(0, price - disc);
@@ -194,7 +213,7 @@
             $r.find('.line-total').text(dinhDangVnd(lineTotal));
             tongBao += qty; tongTan += tons; tongTien += lineTotal;
         });
-        const grand = tongTien + (parseFloat($('#ordFreight').val()) || 0);
+        const grand = tongTien + docSoTien($('#ordFreight').val());
         $('#sumBags').text(tongBao); $('#sumTons').text(tongTan.toFixed(2));
         $('#sumMoney').text(dinhDangVnd(grand));
 
@@ -209,7 +228,10 @@
         }
     }
     $('#ordType').on('change', function () { $('#dropShipRow').toggleClass('d-none', $(this).val() !== 'Giao thẳng 3 bên'); });
-    $(document).on('change', '.line-sku', function () { $(this).closest('tr').find('.line-price').val($(this).find('option:selected').data('price')); tinhLaiLuoiDon(); });
+    $(document).on('change', '.line-sku', function () {
+        datGiaTriTien($(this).closest('tr').find('.line-price'), $(this).find('option:selected').data('price'));
+        tinhLaiLuoiDon();
+    });
     $(document).on('input change', '.line-qty, .line-price, .line-disc, .line-gift, #ordFreight, #ordCustomer', tinhLaiLuoiDon);
     $('#btnAddLine').on('click', function () {
         const $clone = $('#orderLinesBody tr.order-line:first').clone();
@@ -223,26 +245,26 @@
             lines.push({
                 Sku: $opt.val(), ProductName: $opt.data('name'), QuantityBags: parseInt($r.find('.line-qty').val()) || 0,
                 WeightKgPerUnit: parseFloat($opt.data('kg')) || 25, IsNonFeed: $opt.data('nonfeed') === true || $opt.data('nonfeed') === 'true',
-                UnitPrice: parseFloat($r.find('.line-price').val()) || 0, DirectDiscountPerBag: parseFloat($r.find('.line-disc').val()) || 0,
+                UnitPrice: docSoTien($r.find('.line-price').val()), DirectDiscountPerBag: docSoTien($r.find('.line-disc').val()),
                 IsGift: $r.find('.line-gift').is(':checked')
             });
         });
         guiDuLieuJson('/FeedOrders?handler=CreateOrder', {
             OrderType: $('#ordType').val(), CustomerCode: $('#ordCustomer').val(), PondCode: $('#ordPond').val(),
             SupplierName: $('#ordSupplier').val(), VehiclePlate: $('#ordPlate').val(),
-            FreightFee: parseFloat($('#ordFreight').val()) || 0, Lines: lines
+            FreightFee: docSoTien($('#ordFreight').val()), Lines: lines
         }, function () { baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK'); });
     });
     $('.btn-edit-order').on('click', function () {
         const $b = $(this); $('#eoCode').val($b.data('code'));
         $('#eoPlate').val($b.data('plate')); $('#eoPond').val($b.data('pond'));
-        $('#eoFreight').val($b.data('freight')); $('#eoStatus').val($b.data('status')); $('#eoNote').val($b.data('note'));
+        datGiaTriTien('#eoFreight', $b.data('freight')); $('#eoStatus').val($b.data('status')); $('#eoNote').val($b.data('note'));
         editOrderModal.show();
     });
     $('#btnSaveEditOrder').on('click', function () {
         guiDuLieuJson('/FeedOrders?handler=UpdateOrder', {
             OrderCode: $('#eoCode').val(), VehiclePlate: $('#eoPlate').val(), PondCode: $('#eoPond').val(),
-            FreightFee: parseFloat($('#eoFreight').val()) || 0, Status: $('#eoStatus').val(), Note: $('#eoNote').val()
+            FreightFee: docSoTien($('#eoFreight').val()), Status: $('#eoStatus').val(), Note: $('#eoNote').val()
         }, function () { baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK'); });
     });
     $('.btn-del-order').on('click', function () {

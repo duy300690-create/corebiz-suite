@@ -121,7 +121,13 @@
                 </div>
                 <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Orders.ColOrder"]</label><input id="codOrder" class="form-control form-control-sm" value="DH-2026-102" /></div>
                 <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Debt.ColCollector"]</label><input id="codCollector" class="form-control form-control-sm" value="Phạm Văn Hùng" /></div>
-                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Debt.ColAmount"]</label><input id="codAmount" type="number" class="form-control form-control-sm" value="25000000" /></div>
+                <div class="col-6">
+                    <label class="form-label fw-semibold">@T["Feed.Debt.ColAmount"]</label>
+                    <div class="input-group input-group-sm">
+                        <input id="codAmount" type="text" inputmode="numeric" class="form-control text-end money-input" value="25.000.000" />
+                        <span class="input-group-text">VND</span>
+                    </div>
+                </div>
                 <div class="col-6">
                     <label class="form-label fw-semibold">@T["Feed.Common.Status"]</label>
                     <select id="codStatus" class="form-select form-select-sm">
@@ -150,18 +156,18 @@
         Swal.fire({ title: '@T["Feed.Debt.BtnZalo"]', html: html, confirmButtonText: 'PDF', showCancelButton: true })
             .then(function (r) { if (r.isConfirmed) window.print(); });
     });
-    $('#btnOpenAddCod').on('click', function () { $('#codIsEdit').val('false'); $('#codCode').val(''); $('#codAmount').val(25000000); codModal.show(); });
+    $('#btnOpenAddCod').on('click', function () { $('#codIsEdit').val('false'); $('#codCode').val(''); datGiaTriTien('#codAmount', 25000000); codModal.show(); });
     $('.btn-edit-cod').on('click', function () {
         const $b = $(this); $('#codIsEdit').val('true'); $('#codCode').val($b.data('code'));
         $('#codOrder').val($b.data('order')); $('#codCust').val($b.data('cust'));
-        $('#codCollector').val($b.data('collector')); $('#codAmount').val($b.data('amount')); $('#codStatus').val($b.data('status'));
+        $('#codCollector').val($b.data('collector')); datGiaTriTien('#codAmount', $b.data('amount')); $('#codStatus').val($b.data('status'));
         codModal.show();
     });
     $('#btnSaveCod').on('click', function () {
         guiDuLieuJson('/FeedDebtCod?handler=SaveCod', {
             IsEdit: $('#codIsEdit').val() === 'true',
             Data: { CodCode: $('#codCode').val(), CustomerName: $('#codCust').val(), OrderCode: $('#codOrder').val(),
-                    CollectorName: $('#codCollector').val(), Amount: parseFloat($('#codAmount').val()) || 0, Status: $('#codStatus').val() }
+                    CollectorName: $('#codCollector').val(), Amount: docSoTien($('#codAmount').val()), Status: $('#codStatus').val() }
         }, function () { baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK'); });
     });
     $('.btn-del-cod').on('click', function () {

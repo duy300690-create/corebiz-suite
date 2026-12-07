@@ -138,8 +138,20 @@
                 <div class="col-4"><label class="form-label fw-semibold">Kg</label><input id="skuWeight" type="number" class="form-control form-control-sm" value="25" /></div>
                 <div class="col-6"><label class="form-label fw-semibold">Protein (%)</label><input id="skuProtein" type="number" class="form-control form-control-sm" value="40" /></div>
                 <div class="col-6"><label class="form-label fw-semibold">Size</label><input id="skuPellet" class="form-control form-control-sm" value="1.8mm" /></div>
-                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Master.ColCost"]</label><input id="skuCost" type="number" class="form-control form-control-sm" value="500000" /></div>
-                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Master.ColSale"]</label><input id="skuSale" type="number" class="form-control form-control-sm" value="575000" /></div>
+                <div class="col-6">
+                    <label class="form-label fw-semibold">@T["Feed.Master.ColCost"]</label>
+                    <div class="input-group input-group-sm">
+                        <input id="skuCost" type="text" inputmode="numeric" class="form-control text-end money-input" value="500.000" />
+                        <span class="input-group-text">VND</span>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <label class="form-label fw-semibold">@T["Feed.Master.ColSale"]</label>
+                    <div class="input-group input-group-sm">
+                        <input id="skuSale" type="text" inputmode="numeric" class="form-control text-end money-input" value="575.000" />
+                        <span class="input-group-text">VND</span>
+                    </div>
+                </div>
                 <div class="col-12 form-check mt-2 ms-2"><input id="skuNonFeed" type="checkbox" class="form-check-input" /><label class="form-check-label" for="skuNonFeed">@T["Feed.Master.NoTon"]</label></div>
             </div>
             <div class="modal-footer"><button id="btnSaveSku" type="button" class="btn btn-primary btn-sm px-4">@T["Feed.Common.Save"]</button></div>
@@ -165,8 +177,20 @@
                 </div>
                 <div class="col-6"><label class="form-label fw-semibold">Zalo *</label><input id="cPhone" class="form-control form-control-sm" /></div>
                 <div class="col-12"><label class="form-label fw-semibold">@T["Feed.Master.ColZalo"]</label><input id="cRoute" class="form-control form-control-sm" value="Tuyến Ven Biển Đông" /></div>
-                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Master.ColLimit"]</label><input id="cLimit" type="number" class="form-control form-control-sm" value="0" /></div>
-                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Master.ColDebt"]</label><input id="cDebt" type="number" class="form-control form-control-sm" value="0" /></div>
+                <div class="col-6">
+                    <label class="form-label fw-semibold">@T["Feed.Master.ColLimit"]</label>
+                    <div class="input-group input-group-sm">
+                        <input id="cLimit" type="text" inputmode="numeric" class="form-control text-end money-input" value="0" />
+                        <span class="input-group-text">VND</span>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <label class="form-label fw-semibold">@T["Feed.Master.ColDebt"]</label>
+                    <div class="input-group input-group-sm">
+                        <input id="cDebt" type="text" inputmode="numeric" class="form-control text-end money-input" value="0" />
+                        <span class="input-group-text">VND</span>
+                    </div>
+                </div>
             </div>
             <div class="modal-footer"><button id="btnSaveCust" type="button" class="btn btn-success btn-sm px-4">@T["Feed.Common.Save"]</button></div>
         </div>
@@ -183,7 +207,8 @@
     });
 
     $('#btnOpenAddSku').on('click', function () {
-        $('#skuIsEdit').val('false'); $('#skuCode').prop('readonly', false).val(''); $('#skuName').val(''); skuModal.show();
+        $('#skuIsEdit').val('false'); $('#skuCode').prop('readonly', false).val(''); $('#skuName').val('');
+        datGiaTriTien('#skuCost', 500000); datGiaTriTien('#skuSale', 575000); skuModal.show();
     });
 
     $('.btn-edit-sku').on('click', function () {
@@ -191,7 +216,7 @@
         $('#skuIsEdit').val('true'); $('#skuCode').prop('readonly', true).val($b.data('sku'));
         $('#skuName').val($b.data('name')); $('#skuBrand').val($b.data('brand')); $('#skuSpecies').val($b.data('species'));
         $('#skuUnit').val($b.data('unit')); $('#skuWeight').val($b.data('weight')); $('#skuProtein').val($b.data('protein'));
-        $('#skuPellet').val($b.data('pellet')); $('#skuCost').val($b.data('cost')); $('#skuSale').val($b.data('sale'));
+        $('#skuPellet').val($b.data('pellet')); datGiaTriTien('#skuCost', $b.data('cost')); datGiaTriTien('#skuSale', $b.data('sale'));
         $('#skuNonFeed').prop('checked', $b.data('nonfeed') === true || $b.data('nonfeed') === 'true');
         skuModal.show();
     });
@@ -204,7 +229,7 @@
                 Species: $('#skuSpecies').val(), Unit: $('#skuUnit').val(),
                 WeightKgPerUnit: parseFloat($('#skuWeight').val()) || 25,
                 ProteinPercent: parseFloat($('#skuProtein').val()) || 0, PelletSize: $('#skuPellet').val(),
-                CostPrice: parseFloat($('#skuCost').val()) || 0, SalePrice: parseFloat($('#skuSale').val()) || 0,
+                CostPrice: docSoTien($('#skuCost').val()), SalePrice: docSoTien($('#skuSale').val()),
                 IsNonFeed: $('#skuNonFeed').is(':checked')
             }
         }, function () { baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK'); });
@@ -215,14 +240,15 @@
     });
 
     $('#btnOpenAddCust').on('click', function () {
-        $('#cIsEdit').val('false'); $('#cCode').val(''); $('#cName').val(''); $('#cPhone').val(''); $('#cLimit').val(0); $('#cDebt').val(0); custModal.show();
+        $('#cIsEdit').val('false'); $('#cCode').val(''); $('#cName').val(''); $('#cPhone').val('');
+        datGiaTriTien('#cLimit', 0); datGiaTriTien('#cDebt', 0); custModal.show();
     });
 
     $('.btn-edit-cust').on('click', function () {
         const $b = $(this);
         $('#cIsEdit').val('true'); $('#cCode').val($b.data('code')); $('#cName').val($b.data('name'));
         $('#cGroup').val($b.data('group')); $('#cPhone').val($b.data('phone'));
-        $('#cRoute').val($b.data('route')); $('#cLimit').val($b.data('limit')); $('#cDebt').val($b.data('debt'));
+        $('#cRoute').val($b.data('route')); datGiaTriTien('#cLimit', $b.data('limit')); datGiaTriTien('#cDebt', $b.data('debt'));
         custModal.show();
     });
 
@@ -232,7 +258,7 @@
             Data: {
                 CustomerCode: $('#cCode').val(), Name: $('#cName').val(), Group: $('#cGroup').val(),
                 ZaloPhone: $('#cPhone').val(), Route: $('#cRoute').val(),
-                CreditLimit: parseFloat($('#cLimit').val()) || 0, CurrentDebt: parseFloat($('#cDebt').val()) || 0
+                CreditLimit: docSoTien($('#cLimit').val()), CurrentDebt: docSoTien($('#cDebt').val())
             }
         }, function () { baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK'); });
     });

@@ -12,6 +12,35 @@ function dinhDangVnd(so) {
     return Math.round(Number(so) || 0).toLocaleString('vi-VN') + ' VND';
 }
 
+// 1c. Đọc giá trị số nguyên từ ô input tiền tệ có dấu chấm/phẩy (hỗ trợ số âm)
+function docSoTien(giaTri) {
+    if (giaTri === null || giaTri === undefined) return 0;
+    const raw = String(giaTri).trim();
+    const isNeg = raw.startsWith('-');
+    const digits = raw.replace(/[^\d]/g, '');
+    if (!digits) return 0;
+    const num = parseInt(digits, 10);
+    return isNeg ? -num : num;
+}
+
+// 1d. Định dạng chuỗi số cho ô input tiền tệ (VD: 615000 -> "615.000")
+function dinhDangChuoiTien(giaTri, choPhepAm) {
+    const raw = String(giaTri ?? '').trim();
+    if (raw === '' || (choPhepAm && raw === '-')) return raw;
+    const isNeg = choPhepAm && raw.startsWith('-');
+    const digits = raw.replace(/[^\d]/g, '');
+    if (!digits) return isNeg ? '-' : '';
+    const formatted = parseInt(digits, 10).toLocaleString('vi-VN');
+    return isNeg ? '-' + formatted : formatted;
+}
+
+// 1e. Gán số tiền đã định dạng vào ô input .money-input
+function datGiaTriTien(selector, so) {
+    const $el = $(selector);
+    const allowNeg = $el.data('allow-negative') === true || $el.data('allow-negative') === 'true';
+    $el.val(dinhDangChuoiTien(Math.round(Number(so) || 0), allowNeg));
+}
+
 // 2. Gửi dữ liệu dạng JSON lên Server (dùng cho nút Lưu Thêm/Sửa)
 function guiDuLieuJson(url, duLieu, khiThanhCong) {
     const lang = window.NgonNgu || {};
@@ -189,6 +218,18 @@ $(document).ready(function () {
     $('.btn-pick-theme').on('click', function (e) {
         e.preventDefault();
         apDungTheme($(this).data('theme'));
+    });
+
+    // Tự động định dạng các ô nhập tiền tệ (.money-input) khi tải trang & khi người dùng gõ
+    $('.money-input').each(function () {
+        const allowNeg = $(this).data('allow-negative') === true || $(this).data('allow-negative') === 'true';
+        $(this).val(dinhDangChuoiTien($(this).val(), allowNeg));
+    });
+
+    $(document).on('input', '.money-input', function () {
+        const allowNeg = $(this).data('allow-negative') === true || $(this).data('allow-negative') === 'true';
+        const formatted = dinhDangChuoiTien($(this).val(), allowNeg);
+        $(this).val(formatted);
     });
 
     // Bật / tắt thanh menu bên trái

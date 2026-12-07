@@ -91,7 +91,13 @@
                 <div class="col-6"><label class="form-label fw-semibold">Route</label><input id="trRoute" class="form-control form-control-sm" value="Tuyến Kênh Xáng" /></div>
                 <div class="col-4"><label class="form-label fw-semibold">Cap (@T["Feed.Common.Tons"])</label><input id="trCap" type="number" class="form-control form-control-sm" value="8" /></div>
                 <div class="col-4"><label class="form-label fw-semibold">Load (@T["Feed.Common.Tons"])</label><input id="trLoad" type="number" step="0.5" class="form-control form-control-sm" value="7.5" /></div>
-                <div class="col-4"><label class="form-label fw-semibold">@T["Feed.Log.ColCost"]</label><input id="trFreight" type="number" class="form-control form-control-sm" value="2600000" /></div>
+                <div class="col-4">
+                    <label class="form-label fw-semibold">@T["Feed.Log.ColCost"]</label>
+                    <div class="input-group input-group-sm">
+                        <input id="trFreight" type="text" inputmode="numeric" class="form-control text-end money-input" value="2.600.000" />
+                        <span class="input-group-text">VND</span>
+                    </div>
+                </div>
                 <div class="col-12"><label class="form-label fw-semibold">@T["Feed.Log.ColOrders"]</label><input id="trOrders" class="form-control form-control-sm" value="DH-2026-102, DH-2026-103" /></div>
             </div>
             <div class="modal-footer"><button id="btnSaveTrip" type="button" class="btn btn-primary btn-sm px-4">@T["Feed.Common.Save"]</button></div>
@@ -108,7 +114,7 @@
         const $b = $(this); $('#trIsEdit').val('true'); $('#trCode').val($b.data('code'));
         $('#trType').val($b.data('type')); $('#trPlate').val($b.data('plate')); $('#trDriver').val($b.data('driver'));
         $('#trRoute').val($b.data('route')); $('#trCap').val($b.data('cap')); $('#trLoad').val($b.data('load'));
-        $('#trFreight').val($b.data('freight')); $('#trOrders').val($b.data('orders'));
+        $('#trFreight').val(dinhDangChuoiTien($b.data('freight'), false)); $('#trOrders').val($b.data('orders'));
         tripModal.show();
     });
     $('#btnSaveTrip').on('click', function () {
@@ -117,7 +123,7 @@
             Data: { TripCode: $('#trCode').val(), VehicleType: $('#trType').val(), VehiclePlate: $('#trPlate').val(),
                     DriverName: $('#trDriver').val(), Route: $('#trRoute').val(),
                     CapacityTons: parseFloat($('#trCap').val()) || 8, LoadedTons: parseFloat($('#trLoad').val()) || 0,
-                    FreightCost: parseFloat($('#trFreight').val()) || 0, OrderCodes: $('#trOrders').val() }
+                    FreightCost: docSoTien($('#trFreight').val()), OrderCodes: $('#trOrders').val() }
         }, function () { baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK'); });
     });
     $('.btn-del-trip').on('click', function () {
