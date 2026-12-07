@@ -5,6 +5,7 @@ namespace CoreBiz.Erp.Api.Services;
 
 public class InvoiceService(IAuditLogService auditLog) : IInvoiceService
 {
+    private readonly object _sync = new();
     private readonly List<InvoiceDto> _invoices =
     [
         new()
@@ -65,50 +66,61 @@ public class InvoiceService(IAuditLogService auditLog) : IInvoiceService
 
     public Task<IReadOnlyList<InvoiceDto>> GetAllAsync(DateTime? fromDate = null, DateTime? toDate = null)
     {
-        IEnumerable<InvoiceDto> query = _invoices;
-
-        if (fromDate.HasValue)
+        lock (_sync)
         {
-            var start = fromDate.Value.Date;
-            query = query.Where(x => x.InvoiceDate.HasValue && x.InvoiceDate.Value.Date >= start);
-        }
+            IEnumerable<InvoiceDto> query = _invoices;
 
-        if (toDate.HasValue)
-        {
-            var end = toDate.Value.Date;
-            query = query.Where(x => x.InvoiceDate.HasValue && x.InvoiceDate.Value.Date <= end);
-        }
+            if (fromDate.HasValue)
+            {
+                var start = fromDate.Value.Date;
+                query = query.Where(x => x.InvoiceDate.HasValue && x.InvoiceDate.Value.Date >= start);
+            }
 
-        return Task.FromResult<IReadOnlyList<InvoiceDto>>(query.ToList());
+            if (toDate.HasValue)
+            {
+                var end = toDate.Value.Date;
+                query = query.Where(x => x.InvoiceDate.HasValue && x.InvoiceDate.Value.Date <= end);
+            }
+
+            return Task.FromResult<IReadOnlyList<InvoiceDto>>(query.ToList());
+        }
     }
 
     public Task<InvoiceDto> CreateAsync(InvoiceDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.InvoiceCode))
+        lock (_sync)
         {
-            dto.InvoiceCode = $"HD-2026-{_nextNumber++:D3}";
+            if (string.IsNullOrWhiteSpace(dto.InvoiceCode))
+            {
+                dto.InvoiceCode = $"HD-2026-{_nextNumber++:D3}";
+            }
+
+            _invoices.Insert(0, dto);
         }
 
-        _invoices.Insert(0, dto);
         auditLog.Record("Kế toán", "Hóa đơn", "Xuất hóa đơn", $"{dto.InvoiceCode}: {dto.CustomerName} - {dto.TotalAmount:N0} đ");
         return Task.FromResult(dto);
     }
 
     public Task<InvoiceDto?> UpdateAsync(string invoiceCode, InvoiceDto dto)
     {
-        var existing = _invoices.FirstOrDefault(x => x.InvoiceCode.Equals(invoiceCode, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult<InvoiceDto?>(null);
+        InvoiceDto? existing;
+        lock (_sync)
+        {
+            existing = _invoices.FirstOrDefault(x => x.InvoiceCode.Equals(invoiceCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult<InvoiceDto?>(null);
 
-        existing.InvoiceDate = dto.InvoiceDate;
-        existing.OrderCode = dto.OrderCode;
-        existing.CustomerName = dto.CustomerName;
-        existing.CustomerTaxCode = dto.CustomerTaxCode;
-        existing.CustomerAddress = dto.CustomerAddress;
-        existing.PaymentMethod = dto.PaymentMethod;
-        existing.VatPercent = dto.VatPercent;
-        existing.Status = dto.Status;
-        existing.Note = dto.Note;
-        existing.Items = dto.Items;
+            existing.InvoiceDate = dto.InvoiceDate;
+            existing.OrderCode = dto.OrderCode;
+            existing.CustomerName = dto.CustomerName;
+            existing.CustomerTaxCode = dto.CustomerTaxCode;
+            existing.CustomerAddress = dto.CustomerAddress;
+            existing.PaymentMethod = dto.PaymentMethod;
+            existing.VatPercent = dto.VatPercent;
+            existing.Status = dto.Status;
+            existing.Note = dto.Note;
+            existing.Items = dto.Items;
+        }
 
         auditLog.Record("Kế toán", "Hóa đơn", "Cập nhật hóa đơn", $"{existing.InvoiceCode} - {existing.Status}");
         return Task.FromResult<InvoiceDto?>(existing);
@@ -116,10 +128,15 @@ public class InvoiceService(IAuditLogService auditLog) : IInvoiceService
 
     public Task<bool> DeleteAsync(string invoiceCode)
     {
-        var existing = _invoices.FirstOrDefault(x => x.InvoiceCode.Equals(invoiceCode, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult(false);
+        InvoiceDto? existing;
+        lock (_sync)
+        {
+            existing = _invoices.FirstOrDefault(x => x.InvoiceCode.Equals(invoiceCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult(false);
 
-        _invoices.Remove(existing);
+            _invoices.Remove(existing);
+        }
+
         auditLog.Record("Kế toán", "Hóa đơn", "Xóa hóa đơn", $"{existing.InvoiceCode} - {existing.CustomerName}");
         return Task.FromResult(true);
     }

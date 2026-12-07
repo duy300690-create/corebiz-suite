@@ -34,7 +34,15 @@
         previous = T["Js.Previous"],
         next = T["Js.Next"],
         last = T["Js.Last"],
-        quickSearchHint = T["App.QuickSearchHint"]
+        quickSearchHint = T["App.QuickSearchHint"],
+        roleDirector = T["Feed.Role.Director"],
+        roleChief = T["Feed.Role.Chief"],
+        roleSalesAcc = T["Feed.Role.SalesAcc"],
+        roleWarehouse = T["Feed.Role.Warehouse"],
+        roleSales = T["Feed.Role.Sales"],
+        roleSwitched = T["Feed.Role.Switched"],
+        safeCredit = T["Feed.Orders.SafeCredit"],
+        overCredit = T["Feed.Orders.OverCredit"]
     };
 }
 <!DOCTYPE html>
@@ -69,54 +77,34 @@
 
             <nav class="erp-nav-scroll">
                 <a class="erp-nav-link @ActiveClass("/")" href="/">
-                    <i class="bi bi-speedometer2"></i> @T["Menu.Dashboard"]
+                    <i class="bi bi-speedometer2"></i> @T["Feed.Menu.Home"]
                 </a>
 
-                <div class="erp-nav-group">@T["Menu.Group.SalesInventory"]</div>
-                <a class="erp-nav-link @ActiveClass("/Products")" href="/Products">
-                    <i class="bi bi-box-seam"></i> @T["Menu.Products"]
+                <div class="erp-nav-group">@T["Feed.Menu.GrpSales"]</div>
+                <a class="erp-nav-link @ActiveClass("/FeedOrders")" href="/FeedOrders">
+                    <i class="bi bi-lightning-charge"></i> @T["Feed.Menu.Orders"]
                 </a>
-                <a class="erp-nav-link @ActiveClass("/Inventory")" href="/Inventory">
-                    <i class="bi bi-boxes"></i> @T["Menu.Inventory"]
-                </a>
-                <a class="erp-nav-link @ActiveClass("/SalesOrders")" href="/SalesOrders">
-                    <i class="bi bi-cart-check"></i> @T["Menu.SalesOrders"]
-                </a>
-                <a class="erp-nav-link @ActiveClass("/TradeDossiers")" href="/TradeDossiers">
-                    <i class="bi bi-folder2-open"></i> @T["Menu.TradeDossiers"]
-                </a>
-                <a class="erp-nav-link @ActiveClass("/Customers")" href="/Customers">
-                    <i class="bi bi-people"></i> @T["Menu.Customers"]
+                <a class="erp-nav-link @ActiveClass("/FeedDebtCod")" href="/FeedDebtCod">
+                    <i class="bi bi-cash-coin"></i> @T["Feed.Menu.DebtCod"]
                 </a>
 
-                <div class="erp-nav-group">@T["Menu.Group.ProductionPurchasing"]</div>
-                <a class="erp-nav-link @ActiveClass("/Production")" href="/Production">
-                    <i class="bi bi-gear-wide-connected"></i> @T["Menu.Production"]
+                <div class="erp-nav-group">@T["Feed.Menu.GrpCatalog"]</div>
+                <a class="erp-nav-link @ActiveClass("/FeedMaster")" href="/FeedMaster">
+                    <i class="bi bi-box-seam"></i> @T["Feed.Menu.Master"]
                 </a>
-                <a class="erp-nav-link @ActiveClass("/Purchasing")" href="/Purchasing">
-                    <i class="bi bi-truck"></i> @T["Menu.Purchasing"]
-                </a>
-
-                <div class="erp-nav-group">@T["Menu.Group.FinanceHr"]</div>
-                <a class="erp-nav-link @ActiveClass("/Accounting")" href="/Accounting">
-                    <i class="bi bi-journal-text"></i> @T["Menu.Accounting"]
-                </a>
-                <a class="erp-nav-link @ActiveClass("/Invoices")" href="/Invoices">
-                    <i class="bi bi-receipt"></i> @T["Menu.Invoices"]
-                </a>
-                <a class="erp-nav-link @ActiveClass("/Hr")" href="/Hr">
-                    <i class="bi bi-person-badge"></i> @T["Menu.Hr"]
-                </a>
-                <a class="erp-nav-link @ActiveClass("/Payroll")" href="/Payroll">
-                    <i class="bi bi-cash-stack"></i> @T["Menu.Payroll"]
+                <a class="erp-nav-link @ActiveClass("/FeedInventory")" href="/FeedInventory">
+                    <i class="bi bi-boxes"></i> @T["Feed.Menu.Inventory"]
                 </a>
 
-                <div class="erp-nav-group">@T["Menu.Group.System"]</div>
-                <a class="erp-nav-link @ActiveClass("/AccessControl")" href="/AccessControl">
-                    <i class="bi bi-shield-lock"></i> @T["Menu.AccessControl"]
+                <div class="erp-nav-group">@T["Feed.Menu.GrpOps"]</div>
+                <a class="erp-nav-link @ActiveClass("/FeedRebates")" href="/FeedRebates">
+                    <i class="bi bi-award"></i> @T["Feed.Menu.Rebates"]
                 </a>
-                <a class="erp-nav-link @ActiveClass("/AuditLogs")" href="/AuditLogs">
-                    <i class="bi bi-clock-history"></i> @T["Menu.AuditLogs"]
+                <a class="erp-nav-link @ActiveClass("/FeedLogistics")" href="/FeedLogistics">
+                    <i class="bi bi-truck"></i> @T["Feed.Menu.Logistics"]
+                </a>
+                <a class="erp-nav-link @ActiveClass("/FeedMobile")" href="/FeedMobile">
+                    <i class="bi bi-phone"></i> @T["Feed.Menu.Mobile"]
                 </a>
             </nav>
         </aside>
@@ -183,9 +171,21 @@
                         </ul>
                     </div>
 
-                    <span class="badge bg-dark-subtle text-dark px-3 py-2 rounded-pill d-none d-sm-inline-block">
-                        <i class="bi bi-person-check-fill me-1"></i> Admin
-                    </span>
+                    <!-- Xem thử theo chức vụ (ẩn/hiện giá nhập & tiền lời) -->
+                    <div class="dropdown">
+                        <button id="btnDemoRoleLabel" class="btn btn-dark btn-sm rounded-pill px-3 dropdown-toggle" type="button" data-bs-toggle="dropdown" title="@T["Feed.Role.Header"]">
+                            <i class="bi bi-person-badge me-1"></i> <span id="demoRoleText">@T["Feed.Role.Director"]</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li class="dropdown-header small">@T["Feed.Role.Header"]</li>
+                            <li><a class="dropdown-item btn-pick-role" href="#" data-role="director"><i class="bi bi-unlock text-success me-2"></i>@T["Feed.Role.DirectorDesc"]</a></li>
+                            <li><a class="dropdown-item btn-pick-role" href="#" data-role="chief"><i class="bi bi-unlock text-primary me-2"></i>@T["Feed.Role.ChiefDesc"]</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item btn-pick-role" href="#" data-role="sales_acc"><i class="bi bi-eye-slash text-danger me-2"></i>@T["Feed.Role.SalesAcc"]</a></li>
+                            <li><a class="dropdown-item btn-pick-role" href="#" data-role="warehouse"><i class="bi bi-eye-slash text-danger me-2"></i>@T["Feed.Role.Warehouse"]</a></li>
+                            <li><a class="dropdown-item btn-pick-role" href="#" data-role="sales"><i class="bi bi-eye-slash text-danger me-2"></i>@T["Feed.Role.Sales"]</a></li>
+                        </ul>
+                    </div>
                 </div>
             </header>
 

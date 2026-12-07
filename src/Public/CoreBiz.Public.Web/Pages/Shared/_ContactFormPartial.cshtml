@@ -1,38 +1,42 @@
 @model CoreBiz.Shared.Contracts.Public.ContactInquiryDto
+@{
+    ViewData.TemplateInfo.HtmlFieldPrefix = "Inquiry";
+}
 
 <form id="publicContactForm" method="post" asp-page="/Index" asp-page-handler="Contact">
     <div class="row g-3">
         <div class="col-md-6">
-            <label class="form-label small fw-semibold">@T["Contact.FullName"]</label>
-            <input asp-for="FullName" id="Inquiry_FullName" class="form-control" placeholder="@T["Contact.FullNamePh"]" required />
+            <label class="form-label small fw-semibold">Họ và tên *</label>
+            <input asp-for="FullName" id="Inquiry_FullName" class="form-control" placeholder="Nguyễn Văn A (Demo)" required />
         </div>
         <div class="col-md-6">
-            <label class="form-label small fw-semibold">@T["Contact.Phone"]</label>
-            <input asp-for="Phone" id="Inquiry_Phone" class="form-control" placeholder="@T["Contact.PhonePh"]" required />
+            <label class="form-label small fw-semibold">Số điện thoại *</label>
+            <input asp-for="Phone" id="Inquiry_Phone" class="form-control" placeholder="0900 000 000" required />
         </div>
         <div class="col-md-6">
-            <label class="form-label small fw-semibold">@T["Contact.Company"]</label>
-            <input asp-for="Company" id="Inquiry_Company" class="form-control" placeholder="@T["Contact.CompanyPh"]" />
+            <label class="form-label small fw-semibold">Tên Đại lý / Trang trại</label>
+            <input asp-for="Company" id="Inquiry_Company" class="form-control" placeholder="VD: Đại lý Thủy sản Minh Phát" />
         </div>
         <div class="col-md-6">
-            <label class="form-label small fw-semibold">@T["Contact.EmailField"]</label>
-            <input asp-for="Email" id="Inquiry_Email" type="email" class="form-control" placeholder="@T["Contact.EmailPh"]" />
+            <label class="form-label small fw-semibold">Email liên hệ</label>
+            <input asp-for="Email" id="Inquiry_Email" type="email" class="form-control" placeholder="demo@example.com" />
         </div>
         <div class="col-12">
-            <label class="form-label small fw-semibold">@T["Contact.Service"]</label>
+            <label class="form-label small fw-semibold">Dòng sản phẩm quan tâm</label>
             <select asp-for="ServiceInterest" id="Inquiry_ServiceInterest" class="form-select">
-                <option value="Gia công cơ khí chính xác">@T["Contact.Svc1"]</option>
-                <option value="Sản xuất tủ điện & vỏ máy">@T["Contact.Svc2"]</option>
-                <option value="Hợp tác gia công OEM">@T["Contact.Svc3"]</option>
+                <option value="Thức ăn Tôm thẻ / Tôm sú">Thức ăn Tôm thẻ / Tôm sú</option>
+                <option value="Thức ăn Cá tra / Cá biển">Thức ăn Cá tra / Cá biển</option>
+                <option value="Men vi sinh & Khoáng tạt ao nuôi">Men vi sinh &amp; Khoáng tạt ao nuôi</option>
+                <option value="Đăng ký Đại lý phân phối khu vực">Đăng ký Đại lý phân phối khu vực</option>
             </select>
         </div>
         <div class="col-12">
-            <label class="form-label small fw-semibold">@T["Contact.Message"]</label>
-            <textarea asp-for="Message" id="Inquiry_Message" rows="3" class="form-control" placeholder="@T["Contact.MessagePh"]"></textarea>
+            <label class="form-label small fw-semibold">Nhu cầu sản lượng / Ghi chú</label>
+            <textarea asp-for="Message" id="Inquiry_Message" rows="3" class="form-control" placeholder="Mô tả dòng cám, số lượng bao/tấn dự kiến hoặc cỡ tôm/cá đang nuôi..."></textarea>
         </div>
         <div class="col-12">
-            <button id="btnSubmitContact" type="submit" class="btn btn-theme-primary btn-shine btn-lg w-100 rounded-pill fw-semibold">
-                @T["Contact.Submit"] <i class="bi bi-send ms-1"></i>
+            <button id="btnSubmitContact" type="submit" class="btn btn-theme-primary btn-lg w-100 rounded-pill fw-semibold">
+                Gửi yêu cầu báo giá <i class="bi bi-send ms-1"></i>
             </button>
         </div>
     </div>

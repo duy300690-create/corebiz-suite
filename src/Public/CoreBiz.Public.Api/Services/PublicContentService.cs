@@ -5,45 +5,64 @@ namespace CoreBiz.Public.Api.Services;
 
 public class PublicContentService : IPublicContentService
 {
+    private readonly object _sync = new();
     private readonly CompanyProfileDto _profile = new();
 
     private readonly List<FeaturedProductDto> _products =
     [
         new()
         {
-            Code = "CNC-5AX",
-            Name = "Linh kiện Nhôm CNC 5 Trục",
-            Category = "Cơ khí chính xác",
-            Highlight = "Dung sai ±0.005mm • Chuẩn ISO 9001",
-            Summary = "Gia công chi tiết máy độ chính xác cao cho ngành tự động hóa, y tế và robot công nghiệp.",
+            Code = "AQ-TOM-42P-25",
+            Name = "Thức Ăn Tôm Thẻ Siêu Tăng Trọng 42% Đạm",
+            Category = "Thức ăn Tôm",
+            Highlight = "Đạm thô 42% • Viên 1.2–1.8mm • Bao 25kg",
+            Summary = "Công thức bổ sung dầu gan mực và acid amin thiết yếu giúp tôm bắt mồi mạnh, lột xác đồng đều, giảm FCR chỉ còn 1.05–1.15.",
             Badge = "Bán chạy"
         },
         new()
         {
-            Code = "CAB-IP65",
-            Name = "Vỏ Tủ Điều Khiển Công Nghiệp",
-            Category = "Tủ điện & Vỏ máy",
-            Highlight = "Sơn tĩnh điện IP65 • Chống ăn mòn",
-            Summary = "Thiết kế và sản xuất hàng loạt vỏ tủ điện, khung máy theo bản vẽ kỹ thuật riêng của nhà máy.",
+            Code = "AQ-TOM-38P-25",
+            Name = "Thức Ăn Tôm Sú Cao Cấp Giai Đoạn Về Đích",
+            Category = "Thức ăn Tôm",
+            Highlight = "Đạm thô 38% • Ổn định trong nước > 3 giờ",
+            Summary = "Độ bền viên cao hạn chế tan rã gây ô nhiễm đáy ao, tăng sắc tố vỏ bóng đẹp và chắc thịt khi thu hoạch size lớn.",
             Badge = "Chủ lực"
         },
         new()
         {
-            Code = "STL-304",
-            Name = "Khung Gá & Băng Tải Inox 304",
-            Category = "Kết cấu thép",
-            Highlight = "Chịu tải cao • Hàn TIG thẩm mỹ",
-            Summary = "Hệ khung gá, bàn thao tác và dây chuyền lắp ráp đáp ứng tiêu chuẩn phòng sạch và thực phẩm.",
+            Code = "AQ-CA-30P-25",
+            Name = "Thức Ăn Cá Tra & Cá Da Trơn Nổi 30% Đạm",
+            Category = "Thức ăn Cá",
+            Highlight = "Viên nổi 3–6mm • Tỷ lệ thịt fillet trắng cao",
+            Summary = "Cân bằng năng lượng tiêu hóa và vitamin C ổn định giúp cá lớn nhanh, gan khỏe, giảm mỡ bụng và tiết kiệm chi phí vụ nuôi.",
+            Badge = "Chủ lực"
+        },
+        new()
+        {
+            Code = "AQ-CA-35P-25",
+            Name = "Thức Ăn Cá Biển & Cá Lóc Tăng Trưởng Nhanh",
+            Category = "Thức ăn Cá",
+            Highlight = "Đạm thô 35% • Bổ sung khoáng hữu cơ",
+            Summary = "Hàm lượng bột cá biển chọn lọc cao giúp cá săn chắc, sức đề kháng tốt trong điều kiện thời tiết giao mùa.",
             Badge = "Mới"
         },
         new()
         {
-            Code = "OEM-PRO",
-            Name = "Dịch Vụ Gia Công OEM Trọn Gói",
-            Category = "Giải pháp sản xuất",
-            Highlight = "Từ mẫu thử đến sản xuất hàng loạt",
-            Summary = "Tư vấn tối ưu vật liệu, gia công thử nghiệm nhanh và kiểm soát chất lượng 100% trước xuất xưởng.",
+            Code = "AQ-BIO-MEN-01",
+            Name = "Men Vi Sinh Xử Lý Đáy Ao & Tiêu Hóa Đường Ruột",
+            Category = "Chế phẩm Sinh học",
+            Highlight = "Bacillus mật độ cao • Gói 1kg / Xô 5kg",
+            Summary = "Phân hủy nhanh thức ăn dư thừa, cắt tảo độc, giảm khí độc NH3/H2S và bảo vệ đường ruột tôm cá suốt vụ nuôi.",
             Badge = "Trọn gói"
+        },
+        new()
+        {
+            Code = "AQ-MIN-KHOANG-10",
+            Name = "Khoáng Tạt Đa Vi Lượng Hỗ Trợ Lột Xác Nhanh",
+            Category = "Chế phẩm Sinh học",
+            Highlight = "Hòa tan 100% • Bao 10kg tiện dụng",
+            Summary = "Bổ sung Ca, Mg, K giúp tôm cứng vỏ nhanh sau lột xác, hạn chế cong thân đục cơ ở ao nuôi mật độ cao.",
+            Badge = "Mới"
         }
     ];
 
@@ -51,27 +70,27 @@ public class PublicContentService : IPublicContentService
     [
         new()
         {
-            Slug = "mo-rong-nha-xuong-cnc-2026",
-            Title = "CoreBiz đưa vào vận hành dây chuyền phay CNC 5 trục thế hệ mới",
-            Category = "Tin doanh nghiệp",
-            PublishedDate = DateTime.Today.AddDays(-10),
-            Excerpt = "Nâng công suất gia công chính xác thêm 45%, rút ngắn thời gian giao hàng cho các đối tác FDI."
+            Slug = "bi-quyet-toi-uu-fcr-vu-tom-2026",
+            Title = "5 nguyên tắc quản lý cho ăn giúp hạ hệ số FCR xuống dưới 1.15",
+            Category = "Kỹ thuật nuôi",
+            PublishedDate = DateTime.Today.AddDays(-5),
+            Excerpt = "Cách điều chỉnh khẩu phần theo nhiệt độ nước, chu kỳ lột xác và cỡ viên cám để tiết kiệm 10–15% chi phí thức ăn mỗi vụ."
         },
         new()
         {
-            Slug = "chung-nhan-iso-9001-2026",
-            Title = "Tái chứng nhận hệ thống quản lý chất lượng ISO 9001:2015 năm 2026",
-            Category = "Chất lượng",
-            PublishedDate = DateTime.Today.AddDays(-24),
-            Excerpt = "Cam kết minh bạch toàn bộ quy trình kiểm soát từ nguyên liệu đầu vào đến thành phẩm."
+            Slug = "chinh-sach-dai-ly-thuy-san-mua-vu-moi",
+            Title = "Chính sách đồng hành cùng Đại lý & Trang trại nuôi thủy sản vụ mới",
+            Category = "Tin phân phối",
+            PublishedDate = DateTime.Today.AddDays(-14),
+            Excerpt = "Hỗ trợ giao hàng nhanh tận ao/trại, tư vấn chuyển đổi cỡ viên kịp thời và kiểm soát chất lượng lô hàng mới xuất xưởng."
         },
         new()
         {
-            Slug = "chuyen-doi-so-nha-may-corebiz-erp",
-            Title = "Ứng dụng CoreBiz ERP giúp rút ngắn 30% thời gian điều độ sản xuất",
-            Category = "Công nghệ",
-            PublishedDate = DateTime.Today.AddDays(-40),
-            Excerpt = "Số hóa đồng bộ từ đơn hàng, kho vận, sản xuất đến kế toán để kiểm soát tiến độ theo thời gian thực."
+            Slug = "kiem-soat-moi-truong-ao-nuoi-mua-mua",
+            Title = "Giải pháp giữ ổn định pH và kiềm ao nuôi khi chuyển mùa mưa nắng",
+            Category = "Kỹ thuật nuôi",
+            PublishedDate = DateTime.Today.AddDays(-26),
+            Excerpt = "Kết hợp men vi sinh xử lý đáy và khoáng tạt định kỳ giúp giảm stress cho đàn tôm cá và phòng ngừa phân trắng hiệu quả."
         }
     ];
 
@@ -80,18 +99,27 @@ public class PublicContentService : IPublicContentService
     public Task<CompanyProfileDto> GetProfileAsync() => Task.FromResult(_profile);
 
     public Task<IReadOnlyList<FeaturedProductDto>> GetFeaturedProductsAsync()
-        => Task.FromResult<IReadOnlyList<FeaturedProductDto>>(_products);
+        => Task.FromResult<IReadOnlyList<FeaturedProductDto>>(_products.ToList());
 
     public Task<IReadOnlyList<NewsPostDto>> GetNewsAsync()
-        => Task.FromResult<IReadOnlyList<NewsPostDto>>(_news);
+        => Task.FromResult<IReadOnlyList<NewsPostDto>>(_news.ToList());
 
     public Task<ContactInquiryDto> SubmitInquiryAsync(ContactInquiryDto dto)
     {
         dto.SubmittedAt = DateTime.Now;
-        _inquiries.Insert(0, dto);
+        lock (_sync)
+        {
+            _inquiries.Insert(0, dto);
+        }
+
         return Task.FromResult(dto);
     }
 
     public Task<IReadOnlyList<ContactInquiryDto>> GetInquiriesAsync()
-        => Task.FromResult<IReadOnlyList<ContactInquiryDto>>(_inquiries.ToList());
+    {
+        lock (_sync)
+        {
+            return Task.FromResult<IReadOnlyList<ContactInquiryDto>>(_inquiries.ToList());
+        }
+    }
 }

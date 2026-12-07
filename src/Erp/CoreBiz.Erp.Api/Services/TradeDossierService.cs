@@ -5,6 +5,7 @@ namespace CoreBiz.Erp.Api.Services;
 
 public class TradeDossierService(IAuditLogService auditLog) : ITradeDossierService
 {
+    private readonly object _sync = new();
     private readonly List<TradeDossierDto> _dossiers =
     [
         new()
@@ -51,37 +52,47 @@ public class TradeDossierService(IAuditLogService auditLog) : ITradeDossierServi
     private int _nextNumber = 3;
 
     public Task<IReadOnlyList<TradeDossierDto>> GetAllAsync()
-        => Task.FromResult<IReadOnlyList<TradeDossierDto>>(_dossiers.ToList());
+    {
+        lock (_sync) { return Task.FromResult<IReadOnlyList<TradeDossierDto>>(_dossiers.ToList()); }
+    }
 
     public Task<TradeDossierDto> CreateAsync(TradeDossierDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.DossierCode))
+        lock (_sync)
         {
-            dto.DossierCode = $"HSMB-2026-{_nextNumber++:D3}";
+            if (string.IsNullOrWhiteSpace(dto.DossierCode))
+            {
+                dto.DossierCode = $"HSMB-2026-{_nextNumber++:D3}";
+            }
+
+            _dossiers.Insert(0, dto);
         }
 
-        _dossiers.Insert(0, dto);
         auditLog.Record("Kinh doanh", "Hồ sơ mua bán", "Lập hồ sơ", $"{dto.DossierCode} ({dto.DossierType}) - {dto.PartnerName}: {dto.GrandTotal:N0} đ");
         return Task.FromResult(dto);
     }
 
     public Task<TradeDossierDto?> UpdateAsync(string dossierCode, TradeDossierDto dto)
     {
-        var existing = _dossiers.FirstOrDefault(x => x.DossierCode.Equals(dossierCode, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult<TradeDossierDto?>(null);
+        TradeDossierDto? existing;
+        lock (_sync)
+        {
+            existing = _dossiers.FirstOrDefault(x => x.DossierCode.Equals(dossierCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult<TradeDossierDto?>(null);
 
-        existing.DossierType = dto.DossierType;
-        existing.Title = dto.Title;
-        existing.PartnerCode = dto.PartnerCode;
-        existing.PartnerName = dto.PartnerName;
-        existing.TaxCode = dto.TaxCode;
-        existing.CreatedDate = dto.CreatedDate;
-        existing.DeliveryDate = dto.DeliveryDate;
-        existing.PaymentTerm = dto.PaymentTerm;
-        existing.VatPercent = dto.VatPercent;
-        existing.Status = dto.Status;
-        existing.Note = dto.Note;
-        existing.Items = dto.Items;
+            existing.DossierType = dto.DossierType;
+            existing.Title = dto.Title;
+            existing.PartnerCode = dto.PartnerCode;
+            existing.PartnerName = dto.PartnerName;
+            existing.TaxCode = dto.TaxCode;
+            existing.CreatedDate = dto.CreatedDate;
+            existing.DeliveryDate = dto.DeliveryDate;
+            existing.PaymentTerm = dto.PaymentTerm;
+            existing.VatPercent = dto.VatPercent;
+            existing.Status = dto.Status;
+            existing.Note = dto.Note;
+            existing.Items = dto.Items;
+        }
 
         auditLog.Record("Kinh doanh", "Hồ sơ mua bán", "Cập nhật hồ sơ", $"{existing.DossierCode} - {existing.Status}");
         return Task.FromResult<TradeDossierDto?>(existing);
@@ -89,10 +100,15 @@ public class TradeDossierService(IAuditLogService auditLog) : ITradeDossierServi
 
     public Task<bool> DeleteAsync(string dossierCode)
     {
-        var existing = _dossiers.FirstOrDefault(x => x.DossierCode.Equals(dossierCode, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult(false);
+        TradeDossierDto? existing;
+        lock (_sync)
+        {
+            existing = _dossiers.FirstOrDefault(x => x.DossierCode.Equals(dossierCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult(false);
 
-        _dossiers.Remove(existing);
+            _dossiers.Remove(existing);
+        }
+
         auditLog.Record("Kinh doanh", "Hồ sơ mua bán", "Xóa hồ sơ", $"{existing.DossierCode} - {existing.Title}");
         return Task.FromResult(true);
     }

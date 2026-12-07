@@ -5,6 +5,7 @@ namespace CoreBiz.Erp.Api.Services;
 
 public class UserAccessService(IAuditLogService auditLog) : IUserAccessService
 {
+    private readonly object _sync = new();
     private readonly List<UserAccountDto> _users =
     [
         new() { UserId = "USR-01", Username = "admin", FullName = "Võ Minh Duy", Email = "duy.vo@corebiz.vn", Department = "Ban Giám đốc", RoleName = "Quản trị viên", IsActive = true },
@@ -25,31 +26,41 @@ public class UserAccessService(IAuditLogService auditLog) : IUserAccessService
     private int _nextUserNumber = 5;
 
     public Task<IReadOnlyList<UserAccountDto>> GetUsersAsync()
-        => Task.FromResult<IReadOnlyList<UserAccountDto>>(_users.ToList());
+    {
+        lock (_sync) { return Task.FromResult<IReadOnlyList<UserAccountDto>>(_users.ToList()); }
+    }
 
     public Task<UserAccountDto> CreateUserAsync(UserAccountDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.UserId))
+        lock (_sync)
         {
-            dto.UserId = $"USR-{_nextUserNumber++:D2}";
+            if (string.IsNullOrWhiteSpace(dto.UserId))
+            {
+                dto.UserId = $"USR-{_nextUserNumber++:D2}";
+            }
+
+            _users.Insert(0, dto);
         }
 
-        _users.Insert(0, dto);
         auditLog.Record("Admin", "Phân quyền", "Tạo tài khoản", $"{dto.Username} ({dto.FullName}) - Vai trò: {dto.RoleName}");
         return Task.FromResult(dto);
     }
 
     public Task<UserAccountDto?> UpdateUserAsync(string userId, UserAccountDto dto)
     {
-        var existing = _users.FirstOrDefault(u => u.UserId.Equals(userId, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult<UserAccountDto?>(null);
+        UserAccountDto? existing;
+        lock (_sync)
+        {
+            existing = _users.FirstOrDefault(u => u.UserId.Equals(userId, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult<UserAccountDto?>(null);
 
-        existing.Username = dto.Username;
-        existing.FullName = dto.FullName;
-        existing.Email = dto.Email;
-        existing.Department = dto.Department;
-        existing.RoleName = dto.RoleName;
-        existing.IsActive = dto.IsActive;
+            existing.Username = dto.Username;
+            existing.FullName = dto.FullName;
+            existing.Email = dto.Email;
+            existing.Department = dto.Department;
+            existing.RoleName = dto.RoleName;
+            existing.IsActive = dto.IsActive;
+        }
 
         auditLog.Record("Admin", "Phân quyền", "Sửa tài khoản", $"{existing.UserId} - {existing.Username}");
         return Task.FromResult<UserAccountDto?>(existing);
@@ -57,39 +68,66 @@ public class UserAccessService(IAuditLogService auditLog) : IUserAccessService
 
     public Task<bool> DeleteUserAsync(string userId)
     {
-        var existing = _users.FirstOrDefault(u => u.UserId.Equals(userId, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult(false);
+        UserAccountDto? existing;
+        lock (_sync)
+        {
+            existing = _users.FirstOrDefault(u => u.UserId.Equals(userId, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult(false);
 
-        _users.Remove(existing);
+            _users.Remove(existing);
+        }
+
         auditLog.Record("Admin", "Phân quyền", "Xóa tài khoản", $"{existing.UserId} - {existing.Username}");
         return Task.FromResult(true);
     }
 
     public Task<UserAccountDto?> ToggleUserActiveAsync(string userId)
     {
-        var user = _users.FirstOrDefault(u => u.UserId == userId);
+        UserAccountDto? user;
+        lock (_sync)
+        {
+            user = _users.FirstOrDefault(u => u.UserId == userId);
+            if (user is not null)
+            {
+                user.IsActive = !user.IsActive;
+            }
+        }
+
         if (user is not null)
         {
-            user.IsActive = !user.IsActive;
             auditLog.Record("Admin", "Phân quyền", "Đổi trạng thái tài khoản", $"{user.Username} -> {(user.IsActive ? "Kích hoạt" : "Tạm khóa")}");
         }
+
         return Task.FromResult(user);
     }
 
     public Task<IReadOnlyList<RolePermissionDto>> GetRolesAsync()
-        => Task.FromResult<IReadOnlyList<RolePermissionDto>>(_roles.ToList());
+    {
+        lock (_sync) { return Task.FromResult<IReadOnlyList<RolePermissionDto>>(_roles.ToList()); }
+    }
 
     public Task<RolePermissionDto> UpdateRolePermissionsAsync(RolePermissionDto dto)
     {
-        var existing = _roles.FirstOrDefault(r => r.RoleCode == dto.RoleCode);
+        RolePermissionDto? existing;
+        lock (_sync)
+        {
+            existing = _roles.FirstOrDefault(r => r.RoleCode == dto.RoleCode);
+            if (existing is not null)
+            {
+                existing.Permissions = dto.Permissions;
+            }
+            else
+            {
+                _roles.Add(dto);
+            }
+        }
+
         if (existing is not null)
         {
-            existing.Permissions = dto.Permissions;
             auditLog.Record("Admin", "Phân quyền", "Lưu ma trận quyền", $"Cập nhật quyền cho vai trò {existing.RoleName}");
             return Task.FromResult(existing);
         }
 
-        _roles.Add(dto);
         return Task.FromResult(dto);
     }
 

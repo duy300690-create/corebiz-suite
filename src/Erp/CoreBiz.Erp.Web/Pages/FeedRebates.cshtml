@@ -1,0 +1,53 @@
+@page
+@model CoreBiz.Erp.Web.Pages.FeedRebatesModel
+@{
+    ViewData["Title"] = T["Feed.Menu.Rebates"];
+}
+
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">@T["Feed.Reb.Title"]</h3>
+    <div class="text-muted small">@T["Feed.Reb.Sub"]</div>
+</div>
+
+<div class="alert alert-danger cost-hidden-notice d-none">
+    <i class="bi bi-shield-lock-fill me-2"></i> @T["Feed.Role.SecurityNotice"]
+</div>
+
+<div class="cost-sensitive">
+    <div class="card erp-card p-3 mb-4 bg-light-subtle">
+        <div class="fw-bold mb-2"><i class="bi bi-layers text-primary me-2"></i>@T["Feed.Reb.LayersTitle"]</div>
+        <div class="row g-2 small">
+            <div class="col-md"><div class="p-2 bg-white border rounded-3">@T["Feed.Reb.L1"]</div></div>
+            <div class="col-md"><div class="p-2 bg-white border rounded-3">@T["Feed.Reb.L2"]</div></div>
+            <div class="col-md"><div class="p-2 bg-white border rounded-3">@T["Feed.Reb.L3"]</div></div>
+            <div class="col-md"><div class="p-2 bg-white border rounded-3">@T["Feed.Reb.L4"]</div></div>
+            <div class="col-md"><div class="p-2 bg-white border rounded-3">@T["Feed.Reb.L5"]</div></div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        @foreach (var r in Model.Rebates)
+        {
+            <div class="col-lg-4">
+                <div class="card erp-card h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="fw-bold mb-0">@r.Brand</h5>
+                        <span class="badge @(r.IsNearTarget ? "bg-warning text-dark" : "bg-primary")">@r.ProgressPercent%</span>
+                    </div>
+                    <div class="progress mb-2" style="height:10px;">
+                        <div class="progress-bar @(r.IsNearTarget ? "bg-warning" : "bg-primary")" style="width:@r.ProgressPercent%"></div>
+                    </div>
+                    <div class="small mb-3">
+                        <strong>@r.CurrentTons.ToString("N0") / @r.TargetTons.ToString("N0") @T["Feed.Common.Tons"]</strong>
+                    </div>
+                    <table class="table table-sm table-bordered small mb-0">
+                        <tr><td>@T["Feed.Reb.CurrRate"]</td><td class="text-end fw-semibold">@MoneyHelper.VndPerKg(r.CurrentRatePerKg)</td></tr>
+                        <tr><td>@T["Feed.Reb.NextRate"]</td><td class="text-end fw-bold text-success">@MoneyHelper.VndPerKg(r.NextRatePerKg)</td></tr>
+                        <tr><td>@T["Feed.Reb.InvCost"]</td><td class="text-end">@MoneyHelper.VndPerKg(r.InvoiceCostPerKg)</td></tr>
+                        <tr class="table-success"><td><strong>@T["Feed.Reb.NetCost"]</strong></td><td class="text-end fw-bold text-success">@MoneyHelper.VndPerKg(r.NetCostPerKg)</td></tr>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+</div>

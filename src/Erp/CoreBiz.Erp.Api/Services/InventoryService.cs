@@ -5,6 +5,7 @@ namespace CoreBiz.Erp.Api.Services;
 
 public class InventoryService(IAuditLogService auditLog) : IInventoryService
 {
+    private readonly object _sync = new();
     private readonly List<WarehouseStockDto> _stocks =
     [
         new()
@@ -80,51 +81,64 @@ public class InventoryService(IAuditLogService auditLog) : IInventoryService
     private int _nextTxNumber = 3;
 
     public Task<IReadOnlyList<WarehouseStockDto>> GetStocksAsync()
-        => Task.FromResult<IReadOnlyList<WarehouseStockDto>>(_stocks.ToList());
+    {
+        lock (_sync) { return Task.FromResult<IReadOnlyList<WarehouseStockDto>>(_stocks.ToList()); }
+    }
 
     public Task<IReadOnlyList<StockTransactionDto>> GetTransactionsAsync()
-        => Task.FromResult<IReadOnlyList<StockTransactionDto>>(_transactions.ToList());
+    {
+        lock (_sync) { return Task.FromResult<IReadOnlyList<StockTransactionDto>>(_transactions.ToList()); }
+    }
 
     public Task<StockTransactionDto> CreateTransactionAsync(StockTransactionDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.TransactionCode))
+        WarehouseStockDto stock;
+        lock (_sync)
         {
-            var prefix = dto.Type == "Nhập kho" ? "NK" : "XK";
-            dto.TransactionCode = $"{prefix}-2026-{_nextTxNumber++:D3}";
+            if (string.IsNullOrWhiteSpace(dto.TransactionCode))
+            {
+                var prefix = dto.Type == "Nhập kho" ? "NK" : "XK";
+                dto.TransactionCode = $"{prefix}-2026-{_nextTxNumber++:D3}";
+            }
+
+            stock = ApplyStockDelta(dto.WarehouseName, dto.Sku, dto.ProductName, dto.Type, dto.Quantity, isReverse: false);
+            if (string.IsNullOrWhiteSpace(dto.ProductName))
+            {
+                dto.ProductName = stock.ProductName;
+            }
+
+            _transactions.Insert(0, dto);
         }
 
-        var stock = ApplyStockDelta(dto.WarehouseName, dto.Sku, dto.ProductName, dto.Type, dto.Quantity, isReverse: false);
-        if (string.IsNullOrWhiteSpace(dto.ProductName))
-        {
-            dto.ProductName = stock.ProductName;
-        }
-
-        _transactions.Insert(0, dto);
         auditLog.Record("Thủ kho", "Kho vận", dto.Type, $"{dto.TransactionCode}: {dto.Type} {dto.Quantity} {stock.Unit} {stock.ProductName}");
         return Task.FromResult(dto);
     }
 
     public Task<StockTransactionDto?> UpdateTransactionAsync(string transactionCode, StockTransactionDto dto)
     {
-        var existing = _transactions.FirstOrDefault(t => t.TransactionCode.Equals(transactionCode, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult<StockTransactionDto?>(null);
-
-        // Hoàn lại số tồn cũ trước khi áp dụng số liệu mới
-        ApplyStockDelta(existing.WarehouseName, existing.Sku, existing.ProductName, existing.Type, existing.Quantity, isReverse: true);
-
-        existing.TransactionDate = dto.TransactionDate;
-        existing.Type = dto.Type;
-        existing.WarehouseName = dto.WarehouseName;
-        existing.Sku = dto.Sku;
-        existing.ProductName = dto.ProductName;
-        existing.Quantity = dto.Quantity;
-        existing.ReferenceCode = dto.ReferenceCode;
-        existing.Note = dto.Note;
-
-        var stock = ApplyStockDelta(existing.WarehouseName, existing.Sku, existing.ProductName, existing.Type, existing.Quantity, isReverse: false);
-        if (string.IsNullOrWhiteSpace(existing.ProductName))
+        StockTransactionDto? existing;
+        lock (_sync)
         {
-            existing.ProductName = stock.ProductName;
+            existing = _transactions.FirstOrDefault(t => t.TransactionCode.Equals(transactionCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult<StockTransactionDto?>(null);
+
+            // Hoàn lại số tồn cũ trước khi áp dụng số liệu mới
+            ApplyStockDelta(existing.WarehouseName, existing.Sku, existing.ProductName, existing.Type, existing.Quantity, isReverse: true);
+
+            existing.TransactionDate = dto.TransactionDate;
+            existing.Type = dto.Type;
+            existing.WarehouseName = dto.WarehouseName;
+            existing.Sku = dto.Sku;
+            existing.ProductName = dto.ProductName;
+            existing.Quantity = dto.Quantity;
+            existing.ReferenceCode = dto.ReferenceCode;
+            existing.Note = dto.Note;
+
+            var stock = ApplyStockDelta(existing.WarehouseName, existing.Sku, existing.ProductName, existing.Type, existing.Quantity, isReverse: false);
+            if (string.IsNullOrWhiteSpace(existing.ProductName))
+            {
+                existing.ProductName = stock.ProductName;
+            }
         }
 
         auditLog.Record("Thủ kho", "Kho vận", "Sửa phiếu kho", $"{existing.TransactionCode}: {existing.Type} {existing.Quantity} {existing.ProductName}");
@@ -133,12 +147,16 @@ public class InventoryService(IAuditLogService auditLog) : IInventoryService
 
     public Task<bool> DeleteTransactionAsync(string transactionCode)
     {
-        var existing = _transactions.FirstOrDefault(t => t.TransactionCode.Equals(transactionCode, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult(false);
+        StockTransactionDto? existing;
+        lock (_sync)
+        {
+            existing = _transactions.FirstOrDefault(t => t.TransactionCode.Equals(transactionCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult(false);
 
-        // Hoàn lại tồn kho khi xóa phiếu
-        ApplyStockDelta(existing.WarehouseName, existing.Sku, existing.ProductName, existing.Type, existing.Quantity, isReverse: true);
-        _transactions.Remove(existing);
+            // Hoàn lại tồn kho khi xóa phiếu
+            ApplyStockDelta(existing.WarehouseName, existing.Sku, existing.ProductName, existing.Type, existing.Quantity, isReverse: true);
+            _transactions.Remove(existing);
+        }
 
         auditLog.Record("Thủ kho", "Kho vận", "Xóa phiếu kho", $"{existing.TransactionCode} ({existing.ProductName})");
         return Task.FromResult(true);

@@ -33,6 +33,7 @@ builder.Services.AddHttpClient<AuditLogApiService>(client => client.BaseAddress 
 builder.Services.AddHttpClient<TradeDossierApiService>(client => client.BaseAddress = apiUri);
 builder.Services.AddHttpClient<InvoiceApiService>(client => client.BaseAddress = apiUri);
 builder.Services.AddHttpClient<GlobalSearchApiService>(client => client.BaseAddress = apiUri);
+builder.Services.AddHttpClient<FeedErpApiService>(client => client.BaseAddress = apiUri);
 
 var app = builder.Build();
 

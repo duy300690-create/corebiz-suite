@@ -7,6 +7,11 @@ function layTokenBaoMat() {
     return $('input[name="__RequestVerificationToken"]').first().val() || '';
 }
 
+// 1b. Định dạng tiền tệ VND có dấu chấm phân tách hàng nghìn (VD: 1.250.000 VND)
+function dinhDangVnd(so) {
+    return Math.round(Number(so) || 0).toLocaleString('vi-VN') + ' VND';
+}
+
 // 2. Gửi dữ liệu dạng JSON lên Server (dùng cho nút Lưu Thêm/Sửa)
 function guiDuLieuJson(url, duLieu, khiThanhCong) {
     const lang = window.NgonNgu || {};
@@ -134,6 +139,33 @@ function apDungTheme(tenTheme) {
     $('.btn-pick-theme[data-theme="' + tenTheme + '"]').addClass('active');
 }
 
+// 9. Chuyển Vai trò Demo (RBAC F-04: Ẩn 100% Giá vốn & Lãi gộp với Kế toán bán hàng, Thủ kho, Sales)
+function apDungVaiTroDemo(role) {
+    const lang = window.NgonNgu || {};
+    const labels = {
+        director: lang.roleDirector || 'Giám đốc',
+        chief: lang.roleChief || 'Kế toán trưởng',
+        sales_acc: lang.roleSalesAcc || 'Kế toán bán hàng (Ẩn giá nhập)',
+        warehouse: lang.roleWarehouse || 'Thủ kho (Ẩn giá nhập)',
+        sales: lang.roleSales || 'Nhân viên bán hàng (Ẩn giá nhập)'
+    };
+    if (!labels[role]) role = 'director';
+    localStorage.setItem('corebiz_demo_role', role);
+
+    const duocXemGiaVon = (role === 'director' || role === 'chief');
+    $('#demoRoleText').text(labels[role]);
+    $('.btn-pick-role').removeClass('active');
+    $('.btn-pick-role[data-role="' + role + '"]').addClass('active');
+
+    if (duocXemGiaVon) {
+        $('.cost-sensitive').removeClass('d-none');
+        $('.cost-hidden-notice').addClass('d-none');
+    } else {
+        $('.cost-sensitive').addClass('d-none');
+        $('.cost-hidden-notice').removeClass('d-none');
+    }
+}
+
 // =========================================================================
 // KHỞI CHẠY KHI TRANG WEB TẢI XONG
 // =========================================================================
@@ -141,6 +173,18 @@ $(document).ready(function () {
     // Khôi phục Theme màu đã chọn (mặc định: theme-default)
     const themeDaLuu = localStorage.getItem('corebiz_theme') || 'theme-default';
     apDungTheme(themeDaLuu);
+
+    // Khôi phục Vai trò Demo RBAC
+    const roleDaLuu = localStorage.getItem('corebiz_demo_role') || 'director';
+    apDungVaiTroDemo(roleDaLuu);
+
+    $('.btn-pick-role').on('click', function (e) {
+        e.preventDefault();
+        const roleMoi = $(this).data('role');
+        apDungVaiTroDemo(roleMoi);
+        const lang = window.NgonNgu || {};
+        baoThanhCong((lang.roleSwitched || 'Đã đổi chức vụ:') + ' ' + $('#demoRoleText').text());
+    });
 
     $('.btn-pick-theme').on('click', function (e) {
         e.preventDefault();

@@ -1,0 +1,177 @@
+@page
+@model CoreBiz.Erp.Web.Pages.FeedDebtCodModel
+@{
+    ViewData["Title"] = T["Feed.Menu.DebtCod"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">@T["Feed.Debt.Title"]</h3>
+        <div class="text-muted small">@T["Feed.Debt.Sub"]</div>
+    </div>
+    <button id="btnOpenAddCod" class="btn btn-primary btn-sm rounded-pill px-3">
+        <i class="bi bi-cash-coin me-1"></i> @T["Feed.Debt.BtnAddCod"]
+    </button>
+</div>
+
+<div class="card erp-card p-3 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-journal-check text-primary me-2"></i>@T["Feed.Debt.ListTitle"]</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>@T["Feed.Master.ColCustName"]</th>
+                    <th>@T["Feed.Debt.ColPond"]</th>
+                    <th class="text-end">@T["Feed.Master.ColLimit"]</th>
+                    <th class="text-end">@T["Feed.Master.ColDebt"]</th>
+                    <th>@T["Feed.Debt.ColAging"]</th>
+                    <th class="text-end">@T["Feed.Debt.BtnZalo"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Customers)
+                {
+                    var badgeCss = c.OverdueDays <= 0 ? "bg-success" : c.OverdueDays <= 15 ? "bg-warning text-dark" : "bg-danger";
+                    <tr>
+                        <td><div class="fw-bold">@c.Name</div><div class="text-muted">@c.ZaloPhone</div></td>
+                        <td>
+                            @if (c.PondCodes.Count > 0)
+                            {
+                                foreach (var ao in c.PondCodes) { <span class="badge bg-info-subtle text-info-emphasis me-1">@ao</span> }
+                            }
+                            else { <span class="text-muted">—</span> }
+                        </td>
+                        <td class="text-end text-nowrap">@MoneyHelper.Vnd(c.CreditLimit)</td>
+                        <td class="text-end text-nowrap fw-bold @(c.CurrentDebt > c.CreditLimit ? "text-danger" : "text-dark")">@MoneyHelper.Vnd(c.CurrentDebt)</td>
+                        <td><span class="badge @badgeCss">@T.Status(c.AgingBucket)</span></td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 btn-zalo-preview"
+                                    data-name="@c.Name" data-phone="@c.ZaloPhone" data-debt="@MoneyHelper.Vnd(c.CurrentDebt)"
+                                    data-aging="@T.Status(c.AgingBucket)" data-ponds="@string.Join(", ", c.PondCodes)">
+                                <i class="bi bi-chat-dots me-1"></i> @T["Feed.Debt.BtnZalo"]
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card erp-card p-3">
+    <h5 class="fw-bold mb-1"><i class="bi bi-shield-check text-success me-2"></i>@T["Feed.Debt.CodTitle"]</h5>
+    <div class="small text-muted mb-3">@T["Feed.Debt.CodSub"]</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>@T["Feed.Orders.ColOrder"]</th>
+                    <th>@T["Feed.Home.ColCust"]</th>
+                    <th>@T["Feed.Debt.ColCollector"]</th>
+                    <th class="text-end">@T["Feed.Debt.ColAmount"]</th>
+                    <th>@T["Feed.Common.Status"]</th>
+                    <th class="text-end">@T["Feed.Common.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var cod in Model.Cods)
+                {
+                    var isPending = cod.Status == "Tài xế đang giữ";
+                    <tr>
+                        <td class="fw-bold font-monospace">@cod.CodCode</td>
+                        <td><strong>@cod.OrderCode</strong> — @cod.CustomerName</td>
+                        <td>@cod.CollectorName</td>
+                        <td class="text-end text-nowrap fw-bold text-primary">@MoneyHelper.Vnd(cod.Amount)</td>
+                        <td><span class="badge @(isPending ? "bg-warning text-dark" : "bg-success")">@T.Status(cod.Status)</span></td>
+                        <td class="text-end text-nowrap">
+                            @if (isPending)
+                            {
+                                <button type="button" class="btn btn-sm btn-success py-0 px-2 btn-confirm-cod" data-code="@cod.CodCode">
+                                    <i class="bi bi-check2-all"></i> @T["Feed.Debt.BtnConfirm"]
+                                </button>
+                            }
+                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-edit-cod"
+                                    data-code="@cod.CodCode" data-order="@cod.OrderCode" data-cust="@cod.CustomerName"
+                                    data-collector="@cod.CollectorName" data-amount="@cod.Amount" data-status="@cod.Status">
+                                <i class="bi bi-pencil"></i> @T["Feed.Common.Edit"]
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-del-cod" data-code="@cod.CodCode">
+                                <i class="bi bi-trash"></i> @T["Feed.Common.Delete"]
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="codModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h6 id="codModalTitle" class="modal-title fw-bold">@T["Feed.Debt.BtnAddCod"]</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2 small">
+                <input type="hidden" id="codIsEdit" value="false" />
+                <input type="hidden" id="codCode" />
+                <div class="col-12">
+                    <label class="form-label fw-semibold">@T["Feed.Home.ColCust"]</label>
+                    <select id="codCust" class="form-select form-select-sm">
+                        @foreach (var c in Model.Customers) { <option>@c.Name</option> }
+                    </select>
+                </div>
+                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Orders.ColOrder"]</label><input id="codOrder" class="form-control form-control-sm" value="DH-2026-102" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Debt.ColCollector"]</label><input id="codCollector" class="form-control form-control-sm" value="Phạm Văn Hùng" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Debt.ColAmount"]</label><input id="codAmount" type="number" class="form-control form-control-sm" value="25000000" /></div>
+                <div class="col-6">
+                    <label class="form-label fw-semibold">@T["Feed.Common.Status"]</label>
+                    <select id="codStatus" class="form-select form-select-sm">
+                        <option value="Tài xế đang giữ">@T["Feed.Cod.DriverHolding"]</option>
+                        <option value="Thủ quỹ đã xác nhận">@T["Feed.Cod.Confirmed"]</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer"><button id="btnSaveCod" type="button" class="btn btn-primary btn-sm px-4">@T["Feed.Common.Save"]</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const codModal = new bootstrap.Modal('#codModal');
+    $('.btn-zalo-preview').on('click', function () {
+        const $b = $(this);
+        const html = '<div class="text-start small border rounded-3 p-3 bg-light">' +
+            '<div class="fw-bold text-primary fs-6 mb-1">' + $b.data('name') + '</div>' +
+            '<div class="mb-2">Zalo: ' + $b.data('phone') + '</div>' +
+            '<table class="table table-sm table-bordered bg-white mb-0">' +
+                '<tr><td>Debt</td><td class="text-end fw-bold text-danger">' + $b.data('debt') + '</td></tr>' +
+                '<tr><td>Status</td><td class="text-end fw-semibold">' + $b.data('aging') + '</td></tr>' +
+            '</table></div>';
+        Swal.fire({ title: '@T["Feed.Debt.BtnZalo"]', html: html, confirmButtonText: 'PDF', showCancelButton: true })
+            .then(function (r) { if (r.isConfirmed) window.print(); });
+    });
+    $('#btnOpenAddCod').on('click', function () { $('#codIsEdit').val('false'); $('#codCode').val(''); $('#codAmount').val(25000000); codModal.show(); });
+    $('.btn-edit-cod').on('click', function () {
+        const $b = $(this); $('#codIsEdit').val('true'); $('#codCode').val($b.data('code'));
+        $('#codOrder').val($b.data('order')); $('#codCust').val($b.data('cust'));
+        $('#codCollector').val($b.data('collector')); $('#codAmount').val($b.data('amount')); $('#codStatus').val($b.data('status'));
+        codModal.show();
+    });
+    $('#btnSaveCod').on('click', function () {
+        guiDuLieuJson('/FeedDebtCod?handler=SaveCod', {
+            IsEdit: $('#codIsEdit').val() === 'true',
+            Data: { CodCode: $('#codCode').val(), CustomerName: $('#codCust').val(), OrderCode: $('#codOrder').val(),
+                    CollectorName: $('#codCollector').val(), Amount: parseFloat($('#codAmount').val()) || 0, Status: $('#codStatus').val() }
+        }, function () { baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK'); });
+    });
+    $('.btn-del-cod').on('click', function () {
+        const code = $(this).data('code');
+        xacNhanXoa(code, '/FeedDebtCod?handler=DeleteCod&codCode=' + encodeURIComponent(code));
+    });
+    $('.btn-confirm-cod').on('click', function () {
+        guiYeuCauPost('/FeedDebtCod?handler=ConfirmCod&codCode=' + encodeURIComponent($(this).data('code')), function () {
+            baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK');
+        });
+    });
+</script>
+}

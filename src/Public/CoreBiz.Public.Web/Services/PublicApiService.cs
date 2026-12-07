@@ -6,8 +6,7 @@ using CoreBiz.Shared.Contracts.Public;
 namespace CoreBiz.Public.Web.Services;
 
 /// <summary>
-/// Lớp kết nối Public API và cung cấp dữ liệu doanh nghiệp, sản phẩm, tin tức cho các Razor Pages.
-/// Sau này chỉ cần mở rộng thêm endpoint trên CoreBiz.Public.Api là các trang tự đồng bộ.
+/// Kết nối Public API lấy dữ liệu quảng bá sản phẩm Thức ăn Thủy sản (kèm dữ liệu mẫu dự phòng khi API offline).
 /// </summary>
 public class PublicApiService(HttpClient httpClient)
 {
@@ -26,34 +25,15 @@ public class PublicApiService(HttpClient httpClient)
 
     public async Task<IReadOnlyList<FeaturedProductDto>> GetProductsAsync()
     {
-        IReadOnlyList<FeaturedProductDto> apiProducts;
         try
         {
-            apiProducts = await httpClient.GetFromJsonAsync<List<FeaturedProductDto>>("api/public/products")
+            return await httpClient.GetFromJsonAsync<List<FeaturedProductDto>>("api/public/products")
                 ?? FallbackProducts();
         }
         catch
         {
-            apiProducts = FallbackProducts();
+            return FallbackProducts();
         }
-
-        // Bổ sung thêm các dòng sản phẩm trưng bày nếu API chưa trả về đầy đủ 6 mã chuẩn
-        var merged = apiProducts.ToList();
-        foreach (var extra in ExtraShowcaseProducts())
-        {
-            if (!merged.Any(p => p.Code.Equals(extra.Code, StringComparison.OrdinalIgnoreCase)))
-            {
-                merged.Add(extra);
-            }
-        }
-
-        return merged;
-    }
-
-    public async Task<IReadOnlyList<ProductDetailViewModel>> GetProductDetailsAsync()
-    {
-        var products = await GetProductsAsync();
-        return products.Select(BuildProductDetail).ToList();
     }
 
     public async Task<ProductDetailViewModel?> GetProductByCodeAsync(string? code)
@@ -85,13 +65,7 @@ public class PublicApiService(HttpClient httpClient)
             Post = post,
             ImageUrl = FormatHelper.NewsImage(post.Slug, idx),
             ReadMinutes = 3 + (idx % 3),
-            BodyKey = post.Slug switch
-            {
-                "mo-rong-nha-xuong-cnc-2026" => "News.Item1.Body",
-                "chung-nhan-iso-9001-2026" => "News.Item2.Body",
-                "chuyen-doi-so-nha-may-corebiz-erp" => "News.Item3.Body",
-                _ => string.Empty
-            }
+            BodyKey = post.Excerpt
         }).ToList();
     }
 
@@ -110,87 +84,80 @@ public class PublicApiService(HttpClient httpClient)
 
     public IReadOnlyList<MilestoneItem> GetMilestones() =>
     [
-        new() { Year = "2014", TitleKey = "About.M1.Title", DescKey = "About.M1.Desc", TagKey = "About.M1.Tag" },
-        new() { Year = "2018", TitleKey = "About.M2.Title", DescKey = "About.M2.Desc", TagKey = "About.M2.Tag" },
-        new() { Year = "2022", TitleKey = "About.M3.Title", DescKey = "About.M3.Desc", TagKey = "About.M3.Tag" },
-        new() { Year = "2026", TitleKey = "About.M4.Title", DescKey = "About.M4.Desc", TagKey = "About.M4.Tag" }
+        new() { Year = "2012", TitleKey = "Khởi đầu hệ thống phân phối thủy sản", DescKey = "Cung ứng những lô thức ăn tôm cá đầu tiên cho khu vực nuôi trọng điểm.", TagKey = "Nền móng" },
+        new() { Year = "2017", TitleKey = "Mở rộng kho mát & đội xe vận tải riêng", DescKey = "Đầu tư kho chuẩn khô thoáng và đội xe giao hàng tận ao/trại trong ngày.", TagKey = "Hạ tầng" },
+        new() { Year = "2022", TitleKey = "Đa dạng hóa danh mục dinh dưỡng & vi sinh", DescKey = "Phát triển trọn bộ giải pháp thức ăn tôm, cá và chế phẩm sinh học bảo vệ môi trường ao.", TagKey = "Đột phá" },
+        new() { Year = "2026", TitleKey = "Số hóa chuỗi cung ứng & quản trị lô FEFO", DescKey = "Áp dụng nền tảng quản trị hiện đại giúp kiểm soát hạn dùng từng lô cám và giao hàng chính xác 99.6%.", TagKey = "Hiện đại" }
     ];
 
     public IReadOnlyList<EquipmentItem> GetEquipments() =>
     [
-        new() { Code = "DMG-5AX", NameKey = "Equip.E1.Name", OriginKey = "Equip.E1.Origin", CapacityKey = "Equip.E1.Cap", PrecisionKey = "±0.005 mm", StatusKey = "Equip.StatusActive" },
-        new() { Code = "LASER-6KW", NameKey = "Equip.E2.Name", OriginKey = "Equip.E2.Origin", CapacityKey = "Equip.E2.Cap", PrecisionKey = "±0.03 mm", StatusKey = "Equip.StatusActive" },
-        new() { Code = "CMM-ZEISS", NameKey = "Equip.E3.Name", OriginKey = "Equip.E3.Origin", CapacityKey = "Equip.E3.Cap", PrecisionKey = "±0.0018 mm", StatusKey = "Equip.StatusCalibrated" },
-        new() { Code = "COAT-AUTO", NameKey = "Equip.E4.Name", OriginKey = "Equip.E4.Origin", CapacityKey = "Equip.E4.Cap", PrecisionKey = "IP65 / 80µm", StatusKey = "Equip.StatusActive" }
+        new() { Code = "LAB-QA", NameKey = "Phòng kiểm nghiệm độ đạm & độ bền nước", OriginKey = "Tiêu chuẩn nội bộ", CapacityKey = "Kiểm tra 100% lô nhập", PrecisionKey = "Độ bền nước > 3 giờ", StatusKey = "Đang hoạt động" },
+        new() { Code = "WH-COOL", NameKey = "Hệ thống kho bảo quản chống ẩm chuẩn FEFO", OriginKey = "Kho mẫu trung tâm", CapacityKey = "Sức chứa 5.000 tấn", PrecisionKey = "Độ ẩm < 65%", StatusKey = "Đang hoạt động" },
+        new() { Code = "LOG-TRK", NameKey = "Đội xe tải & ghe sà lan giao tận ao", OriginKey = "Vận tải đa phương thức", CapacityKey = "Xe 5T – 15T & Ghe", PrecisionKey = "Giao trong 24h", StatusKey = "Sẵn sàng 24/7" }
     ];
 
     public IReadOnlyList<FaqItem> GetFaqs() =>
     [
-        new() { Id = "faq1", QuestionKey = "Solutions.Faq1.Q", AnswerKey = "Solutions.Faq1.A" },
-        new() { Id = "faq2", QuestionKey = "Solutions.Faq2.Q", AnswerKey = "Solutions.Faq2.A" },
-        new() { Id = "faq3", QuestionKey = "Solutions.Faq3.Q", AnswerKey = "Solutions.Faq3.A" },
-        new() { Id = "faq4", QuestionKey = "Solutions.Faq4.Q", AnswerKey = "Solutions.Faq4.A" }
+        new() { Id = "faq1", QuestionKey = "Đại lý mới cần đặt tối thiểu bao nhiêu tấn để hưởng giá sỉ?", AnswerKey = "Chúng tôi hỗ trợ chính sách linh hoạt cho cả đại lý cấp 1, cấp 2 và trang trại nuôi quy mô vừa đến lớn. Liên hệ để nhận bảng giá mẫu chi tiết." },
+        new() { Id = "faq2", QuestionKey = "Có hỗ trợ giao thẳng từ nhà máy về ao/trại cho đơn lớn không?", AnswerKey = "Có. Với đơn hàng từ 10 tấn trở lên, hệ thống hỗ trợ điều xe giao thẳng tận trại giúp tiết kiệm tối đa chi phí bốc xếp và thời gian chờ." },
+        new() { Id = "faq3", QuestionKey = "Làm sao chọn đúng cỡ viên thức ăn theo từng giai đoạn tôm/cá?", AnswerKey = "Đội ngũ kỹ thuật thủy sản luôn tư vấn miễn phí bảng chuyển đổi cỡ viên theo tuần tuổi và trọng lượng đàn nuôi để tối ưu FCR." }
     ];
 
     private static ProductDetailViewModel BuildProductDetail(FeaturedProductDto product)
     {
         var code = (product.Code ?? string.Empty).ToUpperInvariant();
-        var (material, tolerance, leadTime, moq, std) = code switch
+        var (protein, pellet, pack, shelfLife, target) = code switch
         {
-            "CNC-5AX" => ("Spec.CNC5AX.Material", "±0.005 mm", "Spec.LeadTime.7Days", "Spec.Moq.10Pcs", "ISO 9001:2015 / ISO 2768-f"),
-            "CAB-IP65" => ("Spec.CABIP65.Material", "±0.10 mm", "Spec.LeadTime.10Days", "Spec.Moq.5Units", "IEC 60529 (IP65) / RoHS"),
-            "STL-304" => ("Spec.STL304.Material", "±0.15 mm", "Spec.LeadTime.12Days", "Spec.Moq.1Line", "SUS304 Cleanroom / HACCP"),
-            "OEM-PRO" => ("Spec.OEMPRO.Material", "±0.01 mm", "Spec.LeadTime.14Days", "Spec.Moq.Flexible", "ISO 9001:2015 / CO-CQ"),
-            "JIG-AUTO" => ("Spec.JIGAUTO.Material", "±0.008 mm", "Spec.LeadTime.7Days", "Spec.Moq.5Sets", "ISO 9001:2015 / ESD Safe"),
-            _ => ("Spec.PNLHMI.Material", "±0.08 mm", "Spec.LeadTime.10Days", "Spec.Moq.5Units", "IP65 / CE Compliant")
+            "AQ-TOM-42P-25" => ("Đạm thô ≥ 42% • Béo ≥ 6%", "Viên mảnh 1.2 – 1.8 mm", "Bao 25 kg chống ẩm", "90 ngày kể từ NSX", "Tôm thẻ chân trắng giai đoạn 15–60 ngày"),
+            "AQ-TOM-38P-25" => ("Đạm thô ≥ 38% • Béo ≥ 5%", "Viên 2.0 – 2.2 mm", "Bao 25 kg chống ẩm", "90 ngày kể từ NSX", "Tôm sú & tôm thẻ giai đoạn về đích"),
+            "AQ-CA-30P-25" => ("Đạm thô ≥ 30% • Xơ ≤ 6%", "Viên nổi 3.0 – 6.0 mm", "Bao 25 kg", "120 ngày kể từ NSX", "Cá tra, cá basa, cá da trơn thương phẩm"),
+            "AQ-CA-35P-25" => ("Đạm thô ≥ 35% • Khoáng hữu cơ", "Viên nổi 2.5 – 5.0 mm", "Bao 25 kg", "120 ngày kể từ NSX", "Cá biển, cá lóc, cá rô phi mật độ cao"),
+            "AQ-BIO-MEN-01" => ("Bacillus spp ≥ 10⁹ CFU/g", "Dạng bột hòa tan nhanh", "Gói 1 kg / Xô 5 kg", "18 tháng kể từ NSX", "Xử lý đáy ao & hỗ trợ đường ruột tôm cá"),
+            _ => ("Ca, Mg, K & Khoáng vi lượng", "Dạng hạt siêu mịn", "Bao 10 kg", "24 tháng kể từ NSX", "Tạt trực tiếp xuống ao hỗ trợ cứng vỏ")
         };
 
         return new ProductDetailViewModel
         {
             Product = product,
             ImageUrl = FormatHelper.ProductImage(product.Code),
-            MaterialKey = material,
-            ToleranceKey = tolerance,
-            LeadTimeKey = leadTime,
-            MoqKey = moq,
-            StandardKey = std,
+            MaterialKey = protein,
+            ToleranceKey = pellet,
+            LeadTimeKey = pack,
+            MoqKey = shelfLife,
+            StandardKey = target,
             Specs =
             [
-                new() { LabelKey = "Spec.Label.Material", ValueKey = material },
-                new() { LabelKey = "Spec.Label.Tolerance", ValueKey = tolerance },
-                new() { LabelKey = "Spec.Label.LeadTime", ValueKey = leadTime },
-                new() { LabelKey = "Spec.Label.Moq", ValueKey = moq },
-                new() { LabelKey = "Spec.Label.Standard", ValueKey = std },
-                new() { LabelKey = "Spec.Label.Inspection", ValueKey = "Spec.Inspection.CMM" }
+                new() { LabelKey = "Hàm lượng dinh dưỡng", ValueKey = protein },
+                new() { LabelKey = "Kích cỡ viên / Dạng bào chế", ValueKey = pellet },
+                new() { LabelKey = "Quy cách đóng gói", ValueKey = pack },
+                new() { LabelKey = "Hạn sử dụng tiêu chuẩn", ValueKey = shelfLife },
+                new() { LabelKey = "Đối tượng áp dụng", ValueKey = target }
             ],
             ApplicationKeys =
             [
-                "Spec.App.Automation",
-                "Spec.App.Electronics",
-                "Spec.App.Cleanroom",
-                "Spec.App.ExportOem"
+                "Nuôi tôm công nghiệp mật độ cao",
+                "Trang trại cá thương phẩm xuất khẩu",
+                "Hệ thống đại lý phân phối vật tư thủy sản",
+                "Mô hình ao lót bạt tuần hoàn ít thay nước"
             ]
         };
     }
 
     private static List<FeaturedProductDto> FallbackProducts() =>
     [
-        new() { Code = "CNC-5AX", Name = "Linh kiện Nhôm CNC 5 Trục", Category = "Cơ khí chính xác", Highlight = "Dung sai ±0.005mm • Chuẩn ISO 9001", Summary = "Gia công chi tiết máy độ chính xác cao cho ngành tự động hóa, y tế và robot công nghiệp.", Badge = "Bán chạy" },
-        new() { Code = "CAB-IP65", Name = "Vỏ Tủ Điều Khiển Công Nghiệp", Category = "Tủ điện & Vỏ máy", Highlight = "Sơn tĩnh điện IP65 • Chống ăn mòn", Summary = "Thiết kế và sản xuất hàng loạt vỏ tủ điện, khung máy theo bản vẽ kỹ thuật riêng của nhà máy.", Badge = "Chủ lực" },
-        new() { Code = "STL-304", Name = "Khung Gá & Băng Tải Inox 304", Category = "Kết cấu thép", Highlight = "Chịu tải cao • Hàn TIG thẩm mỹ", Summary = "Hệ khung gá, bàn thao tác và dây chuyền lắp ráp đáp ứng tiêu chuẩn phòng sạch và thực phẩm.", Badge = "Mới" },
-        new() { Code = "OEM-PRO", Name = "Dịch Vụ Gia Công OEM Trọn Gói", Category = "Giải pháp sản xuất", Highlight = "Từ mẫu thử đến sản xuất hàng loạt", Summary = "Tư vấn tối ưu vật liệu, gia công thử nghiệm nhanh và kiểm soát chất lượng 100% trước xuất xưởng.", Badge = "Trọn gói" }
-    ];
-
-    private static List<FeaturedProductDto> ExtraShowcaseProducts() =>
-    [
-        new() { Code = "JIG-AUTO", Name = "Đồ Gá Kiểm Tra & Lắp Ráp Tự Động", Category = "Cơ khí chính xác", Highlight = "Anodize cứng • Chống tĩnh điện ESD", Summary = "Thiết kế chế tạo đồ gá (Jig/Fixture) độ lặp lại cao cho dây chuyền SMT và lắp ráp linh kiện điện tử.", Badge = "Mới" },
-        new() { Code = "PNL-HMI", Name = "Bệ Điều Khiển HMI & Tủ Rack Kín", Category = "Tủ điện & Vỏ máy", Highlight = "Thép mạ kẽm / Inox • Chuẩn công nghiệp", Summary = "Trạm điều khiển vận hành máy tích hợp màn hình HMI, nút dừng khẩn và quản lý cáp gọn gàng.", Badge = "Chủ lực" }
+        new() { Code = "AQ-TOM-42P-25", Name = "Thức Ăn Tôm Thẻ Siêu Tăng Trọng 42% Đạm", Category = "Thức ăn Tôm", Highlight = "Đạm thô 42% • Viên 1.2–1.8mm • Bao 25kg", Summary = "Công thức bổ sung dầu gan mực và acid amin thiết yếu giúp tôm bắt mồi mạnh, lột xác đồng đều, giảm FCR chỉ còn 1.05–1.15.", Badge = "Bán chạy" },
+        new() { Code = "AQ-TOM-38P-25", Name = "Thức Ăn Tôm Sú Cao Cấp Giai Đoạn Về Đích", Category = "Thức ăn Tôm", Highlight = "Đạm thô 38% • Ổn định trong nước > 3 giờ", Summary = "Độ bền viên cao hạn chế tan rã gây ô nhiễm đáy ao, tăng sắc tố vỏ bóng đẹp và chắc thịt khi thu hoạch size lớn.", Badge = "Chủ lực" },
+        new() { Code = "AQ-CA-30P-25", Name = "Thức Ăn Cá Tra & Cá Da Trơn Nổi 30% Đạm", Category = "Thức ăn Cá", Highlight = "Viên nổi 3–6mm • Tỷ lệ thịt fillet trắng cao", Summary = "Cân bằng năng lượng tiêu hóa và vitamin C ổn định giúp cá lớn nhanh, gan khỏe, giảm mỡ bụng và tiết kiệm chi phí vụ nuôi.", Badge = "Chủ lực" },
+        new() { Code = "AQ-CA-35P-25", Name = "Thức Ăn Cá Biển & Cá Lóc Tăng Trưởng Nhanh", Category = "Thức ăn Cá", Highlight = "Đạm thô 35% • Bổ sung khoáng hữu cơ", Summary = "Hàm lượng bột cá biển chọn lọc cao giúp cá săn chắc, sức đề kháng tốt trong điều kiện thời tiết giao mùa.", Badge = "Mới" },
+        new() { Code = "AQ-BIO-MEN-01", Name = "Men Vi Sinh Xử Lý Đáy Ao & Tiêu Hóa Đường Ruột", Category = "Chế phẩm Sinh học", Highlight = "Bacillus mật độ cao • Gói 1kg / Xô 5kg", Summary = "Phân hủy nhanh thức ăn dư thừa, cắt tảo độc, giảm khí độc NH3/H2S và bảo vệ đường ruột tôm cá suốt vụ nuôi.", Badge = "Trọn gói" },
+        new() { Code = "AQ-MIN-KHOANG-10", Name = "Khoáng Tạt Đa Vi Lượng Hỗ Trợ Lột Xác Nhanh", Category = "Chế phẩm Sinh học", Highlight = "Hòa tan 100% • Bao 10kg tiện dụng", Summary = "Bổ sung Ca, Mg, K giúp tôm cứng vỏ nhanh sau lột xác, hạn chế cong thân đục cơ ở ao nuôi mật độ cao.", Badge = "Mới" }
     ];
 
     private static List<NewsPostDto> FallbackNews() =>
     [
-        new() { Slug = "mo-rong-nha-xuong-cnc-2026", Title = "CoreBiz đưa vào vận hành dây chuyền phay CNC 5 trục thế hệ mới", Category = "Tin doanh nghiệp", PublishedDate = DateTime.Today.AddDays(-10), Excerpt = "Nâng công suất gia công chính xác thêm 45%, rút ngắn thời gian giao hàng cho các đối tác FDI." },
-        new() { Slug = "chung-nhan-iso-9001-2026", Title = "Tái chứng nhận hệ thống quản lý chất lượng ISO 9001:2015 năm 2026", Category = "Chất lượng", PublishedDate = DateTime.Today.AddDays(-24), Excerpt = "Cam kết minh bạch toàn bộ quy trình kiểm soát từ nguyên liệu đầu vào đến thành phẩm." },
-        new() { Slug = "chuyen-doi-so-nha-may-corebiz-erp", Title = "Ứng dụng CoreBiz ERP giúp rút ngắn 30% thời gian điều độ sản xuất", Category = "Công nghệ", PublishedDate = DateTime.Today.AddDays(-40), Excerpt = "Số hóa đồng bộ từ đơn hàng, kho vận, sản xuất đến kế toán để kiểm soát tiến độ theo thời gian thực." }
+        new() { Slug = "bi-quyet-toi-uu-fcr-vu-tom-2026", Title = "5 nguyên tắc quản lý cho ăn giúp hạ hệ số FCR xuống dưới 1.15", Category = "Kỹ thuật nuôi", PublishedDate = DateTime.Today.AddDays(-5), Excerpt = "Cách điều chỉnh khẩu phần theo nhiệt độ nước, chu kỳ lột xác và cỡ viên cám để tiết kiệm 10–15% chi phí thức ăn mỗi vụ." },
+        new() { Slug = "chinh-sach-dai-ly-thuy-san-mua-vu-moi", Title = "Chính sách đồng hành cùng Đại lý & Trang trại nuôi thủy sản vụ mới", Category = "Tin phân phối", PublishedDate = DateTime.Today.AddDays(-14), Excerpt = "Hỗ trợ giao hàng nhanh tận ao/trại, tư vấn chuyển đổi cỡ viên kịp thời và kiểm soát chất lượng lô hàng mới xuất xưởng." },
+        new() { Slug = "kiem-soat-moi-truong-ao-nuoi-mua-mua", Title = "Giải pháp giữ ổn định pH và kiềm ao nuôi khi chuyển mùa mưa nắng", Category = "Kỹ thuật nuôi", PublishedDate = DateTime.Today.AddDays(-26), Excerpt = "Kết hợp men vi sinh xử lý đáy và khoáng tạt định kỳ giúp giảm stress cho đàn tôm cá và phòng ngừa phân trắng hiệu quả." }
     ];
 }

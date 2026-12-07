@@ -1,140 +1,62 @@
 @page
 @model CoreBiz.Public.Web.Pages.SolutionsModel
 @{
-    ViewData["Title"] = T["Solutions.PageTitle"];
+    ViewData["Title"] = "Quy trình nuôi & Tối ưu FCR";
 }
 
-<!-- HERO CÔNG NGHỆ & QUY TRÌNH -->
 <section class="page-hero py-5">
-    <div class="container py-2 py-lg-3">
-        <div class="row align-items-center gy-4">
-            <div class="col-lg-7 reveal-up">
-                <span class="section-eyebrow">@T["Solutions.HeroEyebrow"]</span>
-                <h1 class="hero-display fw-bold mt-2 mb-3 text-slate-900">@T["Solutions.HeroTitle"]</h1>
-                <p class="lead text-secondary mb-4">@T["Solutions.HeroDesc"]</p>
-                <div class="d-flex flex-wrap gap-2">
-                    <a asp-page="/Products/Index" class="btn btn-theme-primary btn-shine rounded-pill px-4 fw-semibold">
-                        @T["Products.ViewAll"] <i class="bi bi-arrow-right ms-1"></i>
-                    </a>
-                    <a asp-page="/Contact" class="btn btn-outline-theme rounded-pill px-4 fw-semibold">
-                        @T["Nav.GetQuote"]
-                    </a>
-                </div>
-            </div>
-            <div class="col-lg-5 reveal-up stagger-2">
-                <div class="hero-showcase-card p-4">
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <div class="icon-circle"><i class="bi bi-diagram-3-fill"></i></div>
-                        <div>
-                            <h2 class="h6 fw-bold mb-1">@T["Solutions.ErpTitle"]</h2>
-                            <span class="cb-badge cb-badge-emerald">99.4% On-Time SLA</span>
-                        </div>
-                    </div>
-                    <p class="small text-secondary mb-3">@T["Solutions.ErpDesc"]</p>
-                    <div class="bg-white border rounded-3 p-3 small">
-                        <div class="d-flex justify-content-between mb-1 fw-semibold">
-                            <span>@T["Hero.MetricUtilLabel"]</span>
-                            <span class="text-theme-primary">94%</span>
-                        </div>
-                        <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar" style="width:94%; background: var(--cb-primary);"></div>
-                        </div>
-                        <div class="d-flex justify-content-between mb-1 fw-semibold">
-                            <span>@T["Hero.MetricQcLabel"]</span>
-                            <span class="text-success">99.8%</span>
-                        </div>
-                        <div class="progress" style="height: 6px;">
-                            <div class="progress-bar bg-success" style="width:99.8%;"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="container">
+        <span class="section-eyebrow">QUY TRÌNH DINH DƯỠNG &amp; CHUYỂN CỠ VIÊN</span>
+        <h1 class="fw-bold text-slate-900 mt-2 mb-2">4 Giai Đoạn Cho Ăn Chuẩn Tối Ưu Hệ Số FCR</h1>
+        <p class="lead text-secondary mb-0">Hướng dẫn minh họa giúp trang trại chọn đúng độ đạm và cỡ viên theo từng tuần tuổi.</p>
     </div>
 </section>
 
-<!-- QUY TRÌNH 4 BƯỚC CHI TIẾT -->
-<section class="py-5 bg-white">
-    <div class="container py-2 py-lg-3">
-        <div class="text-center mx-auto mb-5 reveal-up" style="max-width: 620px;">
-            <span class="section-eyebrow">@T["Process.Eyebrow"]</span>
-            <h2 class="section-title fw-bold mt-2">@T["Process.Title"]</h2>
-        </div>
-
-        <div class="row g-4">
-            <div class="col-sm-6 col-lg-3 reveal-up stagger-1">
-                <div class="step-card p-4 h-100">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="step-num">01</div>
-                        <span class="cb-badge cb-badge-blue">@T["Process.S1.Tag"]</span>
-                    </div>
-                    <h3 class="h6 fw-bold mt-3">@T["Process.S1.Title"]</h3>
-                    <p class="small text-secondary mb-0">@T["Process.S1.Desc"]</p>
-                </div>
-            </div>
-            <div class="col-sm-6 col-lg-3 reveal-up stagger-2">
-                <div class="step-card p-4 h-100">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="step-num">02</div>
-                        <span class="cb-badge cb-badge-amber">@T["Process.S2.Tag"]</span>
-                    </div>
-                    <h3 class="h6 fw-bold mt-3">@T["Process.S2.Title"]</h3>
-                    <p class="small text-secondary mb-0">@T["Process.S2.Desc"]</p>
-                </div>
-            </div>
-            <div class="col-sm-6 col-lg-3 reveal-up stagger-3">
-                <div class="step-card p-4 h-100">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="step-num">03</div>
-                        <span class="cb-badge cb-badge-emerald">@T["Process.S3.Tag"]</span>
-                    </div>
-                    <h3 class="h6 fw-bold mt-3">@T["Process.S3.Title"]</h3>
-                    <p class="small text-secondary mb-0">@T["Process.S3.Desc"]</p>
-                </div>
-            </div>
-            <div class="col-sm-6 col-lg-3 reveal-up stagger-4">
-                <div class="step-card p-4 h-100">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="step-num">04</div>
-                        <span class="cb-badge cb-badge-indigo">@T["Process.S4.Tag"]</span>
-                    </div>
-                    <h3 class="h6 fw-bold mt-3">@T["Process.S4.Title"]</h3>
-                    <p class="small text-secondary mb-0">@T["Process.S4.Desc"]</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- CÂU HỎI THƯỜNG GẶP (ACCORDION) -->
 <section class="py-5">
-    <div class="container py-2 py-lg-3" style="max-width: 860px;">
-        <div class="text-center mb-4 reveal-up">
-            <span class="section-eyebrow">@T["Solutions.FaqEyebrow"]</span>
-            <h2 class="section-title fw-bold mt-2">@T["Solutions.FaqTitle"]</h2>
+    <div class="container">
+        <div class="row g-4 mb-5">
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center"><span class="step-num">01</span><span class="cb-badge cb-badge-blue">Ngày 1–20</span></div>
+                    <h5 class="h6 fw-bold mt-3">Giai đoạn ương giống</h5>
+                    <p class="small text-secondary mb-0">Dùng thức ăn mảnh siêu mịn 42% đạm giúp tôm cá bắt mồi nhanh, tỷ lệ sống cao.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center"><span class="step-num">02</span><span class="cb-badge cb-badge-amber">Ngày 21–45</span></div>
+                    <h5 class="h6 fw-bold mt-3">Tăng trưởng nhanh</h5>
+                    <p class="small text-secondary mb-0">Chuyển dần sang cỡ viên 1.2–1.8mm kết hợp men tiêu hóa giúp ruột to đẹp.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center"><span class="step-num">03</span><span class="cb-badge cb-badge-emerald">Ngày 46–75</span></div>
+                    <h5 class="h6 fw-bold mt-3">Tích lũy trọng lượng</h5>
+                    <p class="small text-secondary mb-0">Tăng cường khoáng tạt định kỳ hỗ trợ lột xác đồng đều, giảm hao hụt.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center"><span class="step-num">04</span><span class="cb-badge cb-badge-indigo">Về đích</span></div>
+                    <h5 class="h6 fw-bold mt-3">Hoàn thiện chất lượng</h5>
+                    <p class="small text-secondary mb-0">Dùng dòng 38% đạm độ bền nước cao giúp tôm cá chắc thịt, bóng vỏ, đạt giá thương phẩm tốt.</p>
+                </div>
+            </div>
         </div>
 
-        <div class="accordion cb-accordion reveal-up" id="solutionsFaq">
-            @for (var i = 0; i < Model.Faqs.Count; i++)
+        <h3 class="fw-bold text-slate-900 mb-3">Câu hỏi thường gặp cho Đại lý &amp; Trang trại</h3>
+        <div class="accordion" id="faqAqua">
+            @foreach (var faq in Model.Faqs)
             {
-                var faq = Model.Faqs[i];
-                var collapseId = $"collapse_{faq.Id}";
-                var isFirst = i == 0;
-                <div class="accordion-item border rounded-4 mb-3 overflow-hidden shadow-xs">
+                <div class="accordion-item border rounded-3 mb-2 overflow-hidden">
                     <h2 class="accordion-header">
-                        <button class="accordion-button fw-bold @(isFirst ? "" : "collapsed")"
-                                type="button"
-                                data-bs-toggle="collapse"
-                                data-bs-target="#@collapseId"
-                                aria-expanded="@(isFirst ? "true" : "false")"
-                                aria-controls="@collapseId">
-                            @T[faq.QuestionKey]
+                        <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#@faq.Id">
+                            @faq.QuestionKey
                         </button>
                     </h2>
-                    <div id="@collapseId" class="accordion-collapse collapse @(isFirst ? "show" : "")" data-bs-parent="#solutionsFaq">
-                        <div class="accordion-body text-secondary small lh-lg">
-                            @T[faq.AnswerKey]
-                        </div>
+                    <div id="@faq.Id" class="accordion-collapse collapse" data-bs-parent="#faqAqua">
+                        <div class="accordion-body text-secondary small">@faq.AnswerKey</div>
                     </div>
                 </div>
             }

@@ -5,6 +5,7 @@ namespace CoreBiz.Erp.Api.Services;
 
 public class HrService(IAuditLogService auditLog) : IHrService
 {
+    private readonly object _sync = new();
     private readonly List<EmployeeDto> _employees =
     [
         new()
@@ -45,32 +46,42 @@ public class HrService(IAuditLogService auditLog) : IHrService
     private int _nextEmployeeNumber = 4;
 
     public Task<IReadOnlyList<EmployeeDto>> GetAllAsync()
-        => Task.FromResult<IReadOnlyList<EmployeeDto>>(_employees.ToList());
+    {
+        lock (_sync) { return Task.FromResult<IReadOnlyList<EmployeeDto>>(_employees.ToList()); }
+    }
 
     public Task<EmployeeDto> CreateAsync(EmployeeDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.EmployeeCode))
+        lock (_sync)
         {
-            dto.EmployeeCode = $"NV{_nextEmployeeNumber++:D3}";
+            if (string.IsNullOrWhiteSpace(dto.EmployeeCode))
+            {
+                dto.EmployeeCode = $"NV{_nextEmployeeNumber++:D3}";
+            }
+
+            _employees.Insert(0, dto);
         }
 
-        _employees.Insert(0, dto);
         auditLog.Record("Nhân sự", "Nhân sự", "Thêm nhân viên", $"{dto.EmployeeCode} - {dto.FullName} ({dto.Department})");
         return Task.FromResult(dto);
     }
 
     public Task<EmployeeDto?> UpdateAsync(string employeeCode, EmployeeDto dto)
     {
-        var existing = _employees.FirstOrDefault(e => e.EmployeeCode.Equals(employeeCode, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult<EmployeeDto?>(null);
+        EmployeeDto? existing;
+        lock (_sync)
+        {
+            existing = _employees.FirstOrDefault(e => e.EmployeeCode.Equals(employeeCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult<EmployeeDto?>(null);
 
-        existing.FullName = dto.FullName;
-        existing.Department = dto.Department;
-        existing.Position = dto.Position;
-        existing.Email = dto.Email;
-        existing.Phone = dto.Phone;
-        existing.JoinDate = dto.JoinDate;
-        existing.Status = dto.Status;
+            existing.FullName = dto.FullName;
+            existing.Department = dto.Department;
+            existing.Position = dto.Position;
+            existing.Email = dto.Email;
+            existing.Phone = dto.Phone;
+            existing.JoinDate = dto.JoinDate;
+            existing.Status = dto.Status;
+        }
 
         auditLog.Record("Nhân sự", "Nhân sự", "Cập nhật nhân viên", $"{existing.EmployeeCode} - {existing.FullName}");
         return Task.FromResult<EmployeeDto?>(existing);
@@ -78,10 +89,15 @@ public class HrService(IAuditLogService auditLog) : IHrService
 
     public Task<bool> DeleteAsync(string employeeCode)
     {
-        var existing = _employees.FirstOrDefault(e => e.EmployeeCode.Equals(employeeCode, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult(false);
+        EmployeeDto? existing;
+        lock (_sync)
+        {
+            existing = _employees.FirstOrDefault(e => e.EmployeeCode.Equals(employeeCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult(false);
 
-        _employees.Remove(existing);
+            _employees.Remove(existing);
+        }
+
         auditLog.Record("Nhân sự", "Nhân sự", "Xóa nhân viên", $"{existing.EmployeeCode} - {existing.FullName}");
         return Task.FromResult(true);
     }
@@ -89,31 +105,34 @@ public class HrService(IAuditLogService auditLog) : IHrService
     public Task<int> ImportAsync(IReadOnlyList<EmployeeDto> items)
     {
         var importedCount = 0;
-        foreach (var item in items)
+        lock (_sync)
         {
-            if (string.IsNullOrWhiteSpace(item.FullName)) continue;
-            if (string.IsNullOrWhiteSpace(item.EmployeeCode))
+            foreach (var item in items)
             {
-                item.EmployeeCode = $"NV{_nextEmployeeNumber++:D3}";
-            }
+                if (string.IsNullOrWhiteSpace(item.FullName)) continue;
+                if (string.IsNullOrWhiteSpace(item.EmployeeCode))
+                {
+                    item.EmployeeCode = $"NV{_nextEmployeeNumber++:D3}";
+                }
 
-            var existing = _employees.FirstOrDefault(e => e.EmployeeCode.Equals(item.EmployeeCode, StringComparison.OrdinalIgnoreCase));
-            if (existing is not null)
-            {
-                existing.FullName = item.FullName;
-                existing.Department = item.Department;
-                existing.Position = item.Position;
-                existing.Email = item.Email;
-                existing.Phone = item.Phone;
-                existing.JoinDate = item.JoinDate;
-                existing.Status = item.Status;
-            }
-            else
-            {
-                _employees.Insert(0, item);
-            }
+                var existing = _employees.FirstOrDefault(e => e.EmployeeCode.Equals(item.EmployeeCode, StringComparison.OrdinalIgnoreCase));
+                if (existing is not null)
+                {
+                    existing.FullName = item.FullName;
+                    existing.Department = item.Department;
+                    existing.Position = item.Position;
+                    existing.Email = item.Email;
+                    existing.Phone = item.Phone;
+                    existing.JoinDate = item.JoinDate;
+                    existing.Status = item.Status;
+                }
+                else
+                {
+                    _employees.Insert(0, item);
+                }
 
-            importedCount++;
+                importedCount++;
+            }
         }
 
         if (importedCount > 0)

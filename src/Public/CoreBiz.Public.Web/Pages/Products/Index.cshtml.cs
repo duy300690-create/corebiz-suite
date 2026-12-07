@@ -1,4 +1,3 @@
-using CoreBiz.Public.Web.Helpers;
 using CoreBiz.Public.Web.Services;
 using CoreBiz.Shared.Contracts.Public;
 using Microsoft.AspNetCore.Mvc;
@@ -6,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace CoreBiz.Public.Web.Pages.Products;
 
-public class IndexModel(PublicApiService publicApi, AppLocalizer localizer) : PageModel
+public class IndexModel(PublicApiService publicApi) : PageModel
 {
     public List<FeaturedProductDto> Products { get; set; } = [];
     public List<string> Categories { get; set; } = [];
@@ -40,9 +39,7 @@ public class IndexModel(PublicApiService publicApi, AppLocalizer localizer) : Pa
             filtered = filtered.Where(p =>
                 p.Code.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
                 p.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-                p.Summary.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-                localizer.Map(p.Name).Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-                localizer.Map(p.Summary).Contains(keyword, StringComparison.OrdinalIgnoreCase));
+                p.Summary.Contains(keyword, StringComparison.OrdinalIgnoreCase));
         }
 
         Products = filtered.ToList();

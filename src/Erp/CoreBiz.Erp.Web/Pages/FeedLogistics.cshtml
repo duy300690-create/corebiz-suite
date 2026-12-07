@@ -1,0 +1,133 @@
+@page
+@model CoreBiz.Erp.Web.Pages.FeedLogisticsModel
+@{
+    ViewData["Title"] = T["Feed.Menu.Logistics"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">@T["Feed.Log.Title"]</h3>
+        <div class="text-muted small">@T["Feed.Log.Sub"]</div>
+    </div>
+    <button id="btnOpenAddTrip" class="btn btn-primary btn-sm rounded-pill px-3">
+        <i class="bi bi-truck me-1"></i> @T["Feed.Log.BtnAddTrip"]
+    </button>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="card erp-card p-3"><div class="small text-muted fw-semibold">@T["Feed.Log.Kpi1"]</div><div class="fs-4 fw-bold text-primary">@Model.Trips.Sum(t => t.LoadedTons).ToString("N1") @T["Feed.Common.Tons"]</div></div></div>
+    <div class="col-md-4"><div class="card erp-card p-3"><div class="small text-muted fw-semibold">@T["Feed.Log.Kpi2"]</div><div class="fs-5 fw-bold text-success">@MoneyHelper.Vnd(Model.Trips.Sum(t => t.StevedoreCost))</div></div></div>
+    <div class="col-md-4"><div class="card erp-card p-3"><div class="small text-muted fw-semibold">@T["Feed.Log.Kpi3"]</div><div class="fs-5 fw-bold text-dark">@MoneyHelper.Vnd(Model.Trips.Sum(t => t.FreightCost))</div></div></div>
+</div>
+
+<div class="card erp-card p-3">
+    <h5 class="fw-bold mb-3"><i class="bi bi-map text-primary me-2"></i>@T["Feed.Log.TableTitle"]</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>@T["Feed.Log.ColTrip"]</th>
+                    <th>@T["Feed.Log.ColVeh"]</th>
+                    <th>@T["Feed.Log.ColOrders"]</th>
+                    <th style="width:20%;">@T["Feed.Log.ColFill"]</th>
+                    <th class="text-end">@T["Feed.Log.ColCost"]</th>
+                    <th class="text-end">@T["Feed.Common.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model.Trips)
+                {
+                    var barCss = t.IsOverloaded ? "bg-danger" : t.LoadPercent >= 85 ? "bg-success" : "bg-warning";
+                    <tr>
+                        <td class="fw-bold font-monospace">@t.TripCode</td>
+                        <td><div class="fw-semibold">@t.VehicleType • <strong>@t.VehiclePlate</strong></div><div class="text-muted">@t.Route • @t.DriverName</div></td>
+                        <td><code>@t.OrderCodes</code></td>
+                        <td>
+                            <div class="d-flex justify-content-between small mb-1">
+                                <strong>@t.LoadedTons / @t.CapacityTons @T["Feed.Common.Tons"]</strong>
+                                <span class="@(t.IsOverloaded ? "text-danger fw-bold" : "text-muted")">@t.LoadPercent%</span>
+                            </div>
+                            <div class="progress" style="height:8px;"><div class="progress-bar @barCss" style="width:@Math.Min(100m, t.LoadPercent)%"></div></div>
+                        </td>
+                        <td class="text-end text-nowrap"><div><strong>@MoneyHelper.Vnd(t.FreightCost)</strong></div><div class="text-success">@MoneyHelper.Vnd(t.StevedoreCost)</div></td>
+                        <td class="text-end text-nowrap">
+                            @if (t.HasEpod) { <span class="badge bg-success me-1"><i class="bi bi-camera-fill"></i> @T["Feed.Log.DoneEpod"]</span> }
+                            else { <button type="button" class="btn btn-sm btn-success py-0 px-2 btn-epod me-1" data-code="@t.TripCode"><i class="bi bi-camera"></i> @T["Feed.Log.BtnEpod"]</button> }
+                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-edit-trip"
+                                    data-code="@t.TripCode" data-type="@t.VehicleType" data-plate="@t.VehiclePlate"
+                                    data-driver="@t.DriverName" data-route="@t.Route" data-cap="@t.CapacityTons"
+                                    data-load="@t.LoadedTons" data-freight="@t.FreightCost" data-orders="@t.OrderCodes">
+                                <i class="bi bi-pencil"></i> @T["Feed.Common.Edit"]
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-del-trip" data-code="@t.TripCode">
+                                <i class="bi bi-trash"></i> @T["Feed.Common.Delete"]
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="tripModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h6 id="tripModalTitle" class="modal-title fw-bold">@T["Feed.Log.BtnAddTrip"]</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2 small">
+                <input type="hidden" id="trIsEdit" value="false" />
+                <input type="hidden" id="trCode" />
+                <div class="col-6">
+                    <label class="form-label fw-semibold">@T["Feed.Log.ColVeh"]</label>
+                    <select id="trType" class="form-select form-select-sm">
+                        <option value="Xe tải 5 tấn" data-cap="5">5T Truck</option>
+                        <option value="Xe tải 8 tấn" data-cap="8" selected>8T Truck</option>
+                        <option value="Xe tải 15 tấn" data-cap="15">15T Truck</option>
+                        <option value="Ghe sà lan 25 tấn" data-cap="25">25T Barge</option>
+                    </select>
+                </div>
+                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Orders.Plate"] *</label><input id="trPlate" class="form-control form-control-sm" value="65C-009.88" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">Driver</label><input id="trDriver" class="form-control form-control-sm" value="Lê Văn Tùng" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">Route</label><input id="trRoute" class="form-control form-control-sm" value="Tuyến Kênh Xáng" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Cap (@T["Feed.Common.Tons"])</label><input id="trCap" type="number" class="form-control form-control-sm" value="8" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Load (@T["Feed.Common.Tons"])</label><input id="trLoad" type="number" step="0.5" class="form-control form-control-sm" value="7.5" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">@T["Feed.Log.ColCost"]</label><input id="trFreight" type="number" class="form-control form-control-sm" value="2600000" /></div>
+                <div class="col-12"><label class="form-label fw-semibold">@T["Feed.Log.ColOrders"]</label><input id="trOrders" class="form-control form-control-sm" value="DH-2026-102, DH-2026-103" /></div>
+            </div>
+            <div class="modal-footer"><button id="btnSaveTrip" type="button" class="btn btn-primary btn-sm px-4">@T["Feed.Common.Save"]</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const tripModal = new bootstrap.Modal('#tripModal');
+    $('#trType').on('change', function () { $('#trCap').val($(this).find('option:selected').data('cap')); });
+    $('#btnOpenAddTrip').on('click', function () { $('#trIsEdit').val('false'); $('#trCode').val(''); tripModal.show(); });
+    $('.btn-edit-trip').on('click', function () {
+        const $b = $(this); $('#trIsEdit').val('true'); $('#trCode').val($b.data('code'));
+        $('#trType').val($b.data('type')); $('#trPlate').val($b.data('plate')); $('#trDriver').val($b.data('driver'));
+        $('#trRoute').val($b.data('route')); $('#trCap').val($b.data('cap')); $('#trLoad').val($b.data('load'));
+        $('#trFreight').val($b.data('freight')); $('#trOrders').val($b.data('orders'));
+        tripModal.show();
+    });
+    $('#btnSaveTrip').on('click', function () {
+        guiDuLieuJson('/FeedLogistics?handler=SaveTrip', {
+            IsEdit: $('#trIsEdit').val() === 'true',
+            Data: { TripCode: $('#trCode').val(), VehicleType: $('#trType').val(), VehiclePlate: $('#trPlate').val(),
+                    DriverName: $('#trDriver').val(), Route: $('#trRoute').val(),
+                    CapacityTons: parseFloat($('#trCap').val()) || 8, LoadedTons: parseFloat($('#trLoad').val()) || 0,
+                    FreightCost: parseFloat($('#trFreight').val()) || 0, OrderCodes: $('#trOrders').val() }
+        }, function () { baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK'); });
+    });
+    $('.btn-del-trip').on('click', function () {
+        const code = $(this).data('code');
+        xacNhanXoa(code, '/FeedLogistics?handler=DeleteTrip&tripCode=' + encodeURIComponent(code));
+    });
+    $('.btn-epod').on('click', function () {
+        guiYeuCauPost('/FeedLogistics?handler=ConfirmEpod&tripCode=' + encodeURIComponent($(this).data('code')), function () {
+            baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK');
+        });
+    });
+</script>
+}

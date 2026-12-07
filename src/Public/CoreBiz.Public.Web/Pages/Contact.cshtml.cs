@@ -1,4 +1,3 @@
-using CoreBiz.Public.Web.Helpers;
 using CoreBiz.Public.Web.Services;
 using CoreBiz.Shared.Contracts.Public;
 using Microsoft.AspNetCore.Mvc;
@@ -6,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace CoreBiz.Public.Web.Pages;
 
-public class ContactModel(PublicApiService publicApi, AppLocalizer localizer) : PageModel
+public class ContactModel(PublicApiService publicApi) : PageModel
 {
     public CompanyProfileDto Profile { get; set; } = new();
 
@@ -28,9 +27,8 @@ public class ContactModel(PublicApiService publicApi, AppLocalizer localizer) : 
 
         if (!string.IsNullOrWhiteSpace(QuoteSku))
         {
-            var prefix = localizer["Js.QuotePromptPrefix"];
             var label = string.IsNullOrWhiteSpace(QuoteName) ? QuoteSku : $"[{QuoteSku}] {QuoteName}";
-            Inquiry.Message = $"{prefix}: {label} — ";
+            Inquiry.Message = $"Tôi cần nhận báo giá đại lý cho sản phẩm: {label} — ";
         }
     }
 
@@ -40,15 +38,15 @@ public class ContactModel(PublicApiService publicApi, AppLocalizer localizer) : 
 
         if (string.IsNullOrWhiteSpace(Inquiry.FullName) || string.IsNullOrWhiteSpace(Inquiry.Phone))
         {
-            ContactFeedback = localizer["Contact.RequiredError"];
+            ContactFeedback = "Vui lòng nhập Họ tên và Số điện thoại để nhận báo giá.";
             return Page();
         }
 
         var sent = await publicApi.SubmitContactAsync(Inquiry);
         ContactSubmitted = true;
         ContactFeedback = sent
-            ? localizer["Contact.SuccessApi"]
-            : localizer["Contact.SuccessFallback"];
+            ? "Cảm ơn bạn! Yêu cầu báo giá đại lý đã được ghi nhận trên hệ thống Demo."
+            : "Đã ghi nhận thông tin liên hệ mẫu tại giao diện.";
 
         Inquiry = new();
         return Page();

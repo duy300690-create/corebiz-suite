@@ -1,0 +1,254 @@
+@page
+@model CoreBiz.Erp.Web.Pages.FeedOrdersModel
+@{
+    ViewData["Title"] = T["Feed.Menu.Orders"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">@T["Feed.Orders.Title"]</h3>
+        <div class="text-muted small">@T["Feed.Orders.Sub"]</div>
+    </div>
+</div>
+
+<div class="card erp-card p-3 mb-4">
+    <div class="row g-2 small mb-3">
+        <div class="col-md-3">
+            <label class="form-label fw-bold mb-1">@T["Feed.Orders.Type"]</label>
+            <select id="ordType" class="form-select form-select-sm fw-semibold">
+                <option value="Bán từ kho">@T["Feed.Type.WarehouseSale"]</option>
+                <option value="Giao thẳng 3 bên">@T["Feed.Type.DropShip"]</option>
+                <option value="Đổi cỡ viên / Trả hàng">@T["Feed.Type.ReturnSwap"]</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-bold mb-1">@T["Feed.Orders.Customer"]</label>
+            <select id="ordCustomer" class="form-select form-select-sm">
+                @foreach (var c in Model.Customers)
+                {
+                    <option value="@c.CustomerCode" data-debt="@c.CurrentDebt" data-limit="@c.CreditLimit">
+                        @c.Name (@MoneyHelper.Vnd(c.CurrentDebt) / @MoneyHelper.Vnd(c.CreditLimit))
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label fw-bold mb-1">@T["Feed.Orders.Pond"]</label>
+            <input id="ordPond" class="form-control form-control-sm" placeholder="VU1-AO1" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-bold mb-1">@T["Feed.Orders.Plate"]</label>
+            <input id="ordPlate" class="form-control form-control-sm" value="65C-001.23" />
+        </div>
+        <div id="dropShipRow" class="col-md-6 d-none">
+            <label class="form-label fw-bold mb-1 text-primary">@T["Feed.Orders.Supplier"]</label>
+            <input id="ordSupplier" class="form-control form-control-sm border-primary" value="AquaPro Factory (Demo)" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-bold mb-1">@T["Feed.Orders.Freight"]</label>
+            <input id="ordFreight" type="number" class="form-control form-control-sm" value="0" step="100000" />
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+            <div id="creditWarnBox" class="small fw-bold text-success"><i class="bi bi-check-circle me-1"></i> @T["Feed.Orders.SafeCredit"]</div>
+        </div>
+    </div>
+
+    <div class="table-responsive mb-3">
+        <table class="table table-bordered table-sm align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:32%;">@T["Feed.Orders.ColItem"]</th>
+                    <th style="width:11%;">@T["Feed.Orders.ColBags"]</th>
+                    <th style="width:10%;">@T["Feed.Orders.ColTons"]</th>
+                    <th style="width:14%;">@T["Feed.Orders.ColPrice"]</th>
+                    <th style="width:12%;">@T["Feed.Orders.ColDisc"]</th>
+                    <th style="width:9%;" class="text-center">@T["Feed.Orders.ColGift"]</th>
+                    <th style="width:12%;" class="text-end">@T["Feed.Orders.ColTotal"]</th>
+                </tr>
+            </thead>
+            <tbody id="orderLinesBody">
+                <tr class="order-line">
+                    <td>
+                        <select class="form-select form-select-sm line-sku">
+                            @foreach (var s in Model.Skus)
+                            {
+                                <option value="@s.Sku" data-name="@s.Name" data-price="@s.SalePrice" data-kg="@s.WeightKgPerUnit" data-nonfeed="@s.IsNonFeed.ToString().ToLower()">
+                                    @s.Sku — @s.Name (@s.WeightKgPerUnit kg)
+                                </option>
+                            }
+                        </select>
+                    </td>
+                    <td><input type="number" class="form-control form-control-sm line-qty" value="40" min="1" /></td>
+                    <td class="text-center fw-semibold text-primary line-tons">1.000</td>
+                    <td><input type="number" class="form-control form-control-sm line-price" value="@(Model.Skus.FirstOrDefault()?.SalePrice ?? 615000)" /></td>
+                    <td><input type="number" class="form-control form-control-sm line-disc" value="5000" /></td>
+                    <td class="text-center"><input type="checkbox" class="form-check-input line-gift" /></td>
+                    <td class="text-end text-nowrap fw-bold line-total">24.400.000 VND</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <button id="btnAddLine" type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="bi bi-plus-circle me-1"></i> @T["Feed.Orders.AddLine"]
+        </button>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <div class="small"><strong id="sumBags">40</strong> @T["Feed.Common.Bags"] • <strong id="sumTons" class="text-primary">1.00</strong> @T["Feed.Common.Tons"] • <strong id="sumMoney" class="fs-6 text-success">24.400.000 VND</strong></div>
+            <button id="btnSubmitOrder" type="button" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold">
+                <i class="bi bi-check2-circle me-1"></i> @T["Feed.Orders.SaveOrder"]
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="card erp-card p-3">
+    <h6 class="fw-bold mb-3"><i class="bi bi-list-check text-primary me-2"></i>@T["Feed.Orders.ListTitle"]</h6>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>@T["Feed.Orders.ColOrder"]</th>
+                    <th>@T["Feed.Orders.ColWay"]</th>
+                    <th>@T["Feed.Home.ColCust"]</th>
+                    <th class="text-end">@T["Feed.Orders.ColQty"]</th>
+                    <th class="text-end">@T["Feed.Orders.ColTotal"]</th>
+                    <th>@T["Feed.Common.Status"]</th>
+                    <th class="text-end">@T["Feed.Common.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model.Orders)
+                {
+                    <tr>
+                        <td class="fw-bold font-monospace text-primary">@o.OrderCode</td>
+                        <td>
+                            <span class="badge @(o.OrderType == "Giao thẳng 3 bên" ? "bg-info text-dark" : "bg-primary-subtle text-primary")">@T.Status(o.OrderType)</span>
+                            <div class="text-muted">@o.VehiclePlate</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">@o.CustomerName</div>
+                            <div class="text-muted">@(string.IsNullOrEmpty(o.PondCode) ? o.Note : $"{o.PondCode} • {o.Note}")</div>
+                        </td>
+                        <td class="text-end"><strong>@o.TotalBags @T["Feed.Common.Bags"]</strong><div class="text-primary">@o.TotalFeedTons.ToString("N2") @T["Feed.Common.Tons"]</div></td>
+                        <td class="text-end text-nowrap fw-bold">@MoneyHelper.Vnd(o.GrandTotal)</td>
+                        <td><span class="badge @(o.Status.Contains("Chờ") ? "bg-danger" : o.Status == "Hoàn tất" ? "bg-success" : "bg-primary")">@T.Status(o.Status)</span></td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-edit-order"
+                                    data-code="@o.OrderCode" data-plate="@o.VehiclePlate" data-pond="@o.PondCode"
+                                    data-freight="@o.FreightFee" data-status="@o.Status" data-note="@o.Note">
+                                <i class="bi bi-pencil"></i> @T["Feed.Common.Edit"]
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-del-order" data-code="@o.OrderCode">
+                                <i class="bi bi-trash"></i> @T["Feed.Common.Delete"]
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="editOrderModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h6 id="editOrderTitle" class="modal-title fw-bold">@T["Feed.Common.Edit"]</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2 small">
+                <input type="hidden" id="eoCode" />
+                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Orders.Plate"]</label><input id="eoPlate" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Orders.Pond"]</label><input id="eoPond" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Orders.Freight"]</label><input id="eoFreight" type="number" class="form-control form-control-sm" /></div>
+                <div class="col-6">
+                    <label class="form-label fw-semibold">@T["Feed.Common.Status"]</label>
+                    <select id="eoStatus" class="form-select form-select-sm">
+                        <option value="Chờ duyệt vượt hạn mức">@T["Feed.Status.PendingCredit"]</option>
+                        <option value="Đã duyệt">@T["Status.Approved"]</option>
+                        <option value="Đang giao">@T["Status.Shipping"]</option>
+                        <option value="Hoàn tất">@T["Status.Completed"]</option>
+                    </select>
+                </div>
+                <div class="col-12"><label class="form-label fw-semibold">@T["Feed.Common.Note"]</label><input id="eoNote" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="modal-footer"><button id="btnSaveEditOrder" type="button" class="btn btn-primary btn-sm px-4">@T["Feed.Common.Save"]</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const editOrderModal = new bootstrap.Modal('#editOrderModal');
+    function tinhLaiLuoiDon() {
+        let tongBao = 0, tongTan = 0, tongTien = 0;
+        $('#orderLinesBody tr.order-line').each(function () {
+            const $r = $(this); const $opt = $r.find('.line-sku option:selected');
+            const kg = parseFloat($opt.data('kg')) || 25;
+            const nonFeed = $opt.data('nonfeed') === true || $opt.data('nonfeed') === 'true';
+            const qty = parseInt($r.find('.line-qty').val()) || 0;
+            const price = parseFloat($r.find('.line-price').val()) || 0;
+            const disc = parseFloat($r.find('.line-disc').val()) || 0;
+            const gift = $r.find('.line-gift').is(':checked');
+            const tons = nonFeed ? 0 : (qty * kg) / 1000;
+            const lineTotal = gift ? 0 : qty * Math.max(0, price - disc);
+            $r.find('.line-tons').text(nonFeed ? '—' : tons.toFixed(3));
+            $r.find('.line-total').text(dinhDangVnd(lineTotal));
+            tongBao += qty; tongTan += tons; tongTien += lineTotal;
+        });
+        const grand = tongTien + (parseFloat($('#ordFreight').val()) || 0);
+        $('#sumBags').text(tongBao); $('#sumTons').text(tongTan.toFixed(2));
+        $('#sumMoney').text(dinhDangVnd(grand));
+
+        const lang = window.NgonNgu || {};
+        const $c = $('#ordCustomer option:selected');
+        if ((parseFloat($c.data('debt')) || 0) + grand > (parseFloat($c.data('limit')) || 0)) {
+            $('#creditWarnBox').removeClass('text-success').addClass('text-danger')
+                .html('<i class="bi bi-exclamation-triangle-fill me-1"></i> ' + (lang.overCredit || 'Over limit'));
+        } else {
+            $('#creditWarnBox').removeClass('text-danger').addClass('text-success')
+                .html('<i class="bi bi-check-circle me-1"></i> ' + (lang.safeCredit || 'OK'));
+        }
+    }
+    $('#ordType').on('change', function () { $('#dropShipRow').toggleClass('d-none', $(this).val() !== 'Giao thẳng 3 bên'); });
+    $(document).on('change', '.line-sku', function () { $(this).closest('tr').find('.line-price').val($(this).find('option:selected').data('price')); tinhLaiLuoiDon(); });
+    $(document).on('input change', '.line-qty, .line-price, .line-disc, .line-gift, #ordFreight, #ordCustomer', tinhLaiLuoiDon);
+    $('#btnAddLine').on('click', function () {
+        const $clone = $('#orderLinesBody tr.order-line:first').clone();
+        $clone.find('.line-qty').val(10); $clone.find('.line-gift').prop('checked', false);
+        $('#orderLinesBody').append($clone); tinhLaiLuoiDon();
+    });
+    $('#btnSubmitOrder').on('click', function () {
+        const lines = [];
+        $('#orderLinesBody tr.order-line').each(function () {
+            const $r = $(this); const $opt = $r.find('.line-sku option:selected');
+            lines.push({
+                Sku: $opt.val(), ProductName: $opt.data('name'), QuantityBags: parseInt($r.find('.line-qty').val()) || 0,
+                WeightKgPerUnit: parseFloat($opt.data('kg')) || 25, IsNonFeed: $opt.data('nonfeed') === true || $opt.data('nonfeed') === 'true',
+                UnitPrice: parseFloat($r.find('.line-price').val()) || 0, DirectDiscountPerBag: parseFloat($r.find('.line-disc').val()) || 0,
+                IsGift: $r.find('.line-gift').is(':checked')
+            });
+        });
+        guiDuLieuJson('/FeedOrders?handler=CreateOrder', {
+            OrderType: $('#ordType').val(), CustomerCode: $('#ordCustomer').val(), PondCode: $('#ordPond').val(),
+            SupplierName: $('#ordSupplier').val(), VehiclePlate: $('#ordPlate').val(),
+            FreightFee: parseFloat($('#ordFreight').val()) || 0, Lines: lines
+        }, function () { baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK'); });
+    });
+    $('.btn-edit-order').on('click', function () {
+        const $b = $(this); $('#eoCode').val($b.data('code'));
+        $('#eoPlate').val($b.data('plate')); $('#eoPond').val($b.data('pond'));
+        $('#eoFreight').val($b.data('freight')); $('#eoStatus').val($b.data('status')); $('#eoNote').val($b.data('note'));
+        editOrderModal.show();
+    });
+    $('#btnSaveEditOrder').on('click', function () {
+        guiDuLieuJson('/FeedOrders?handler=UpdateOrder', {
+            OrderCode: $('#eoCode').val(), VehiclePlate: $('#eoPlate').val(), PondCode: $('#eoPond').val(),
+            FreightFee: parseFloat($('#eoFreight').val()) || 0, Status: $('#eoStatus').val(), Note: $('#eoNote').val()
+        }, function () { baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK'); });
+    });
+    $('.btn-del-order').on('click', function () {
+        const code = $(this).data('code');
+        xacNhanXoa(code, '/FeedOrders?handler=DeleteOrder&orderCode=' + encodeURIComponent(code));
+    });
+    tinhLaiLuoiDon();
+</script>
+}

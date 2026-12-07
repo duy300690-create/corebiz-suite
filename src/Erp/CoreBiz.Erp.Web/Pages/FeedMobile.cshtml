@@ -1,0 +1,109 @@
+@page
+@model CoreBiz.Erp.Web.Pages.FeedMobileModel
+@{
+    ViewData["Title"] = T["Feed.Menu.Mobile"];
+}
+
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">@T["Feed.Mob.Title"]</h3>
+    <div class="text-muted small">@T["Feed.Mob.Sub"]</div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card erp-card p-3 border-2 border-primary">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <span class="fw-bold text-primary"><i class="bi bi-phone-vibrate me-1"></i> @T["Feed.Mob.DirTitle"]</span>
+                <span class="badge bg-danger rounded-pill">@Model.PendingOrders.Count</span>
+            </div>
+
+            @if (Model.PendingOrders.Count == 0)
+            {
+                <div class="alert alert-success small mb-0"><i class="bi bi-check-circle-fill me-1"></i> @T["Feed.Mob.NoPending"]</div>
+            }
+            else
+            {
+                @foreach (var o in Model.PendingOrders)
+                {
+                    var cust = Model.Customers.FirstOrDefault(c => c.CustomerCode == o.CustomerCode);
+                    <div class="p-3 rounded-4 border border-danger bg-light mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-danger">@T["Feed.Mob.OverBadge"]</span>
+                            <span class="small font-monospace fw-bold">@o.OrderCode</span>
+                        </div>
+                        <div class="fw-bold fs-6 mb-1">@o.CustomerName</div>
+                        <div class="small text-secondary mb-2">
+                            <strong>@o.TotalBags @T["Feed.Common.Bags"] (@o.TotalFeedTons.ToString("N2") @T["Feed.Common.Tons"])</strong> — <strong class="text-primary">@MoneyHelper.Vnd(o.GrandTotal)</strong>
+                        </div>
+                        @if (cust is not null)
+                        {
+                            <div class="small bg-white border rounded-3 p-2 mb-3">
+                                <div>@T["Feed.Master.ColDebt"]: <strong>@MoneyHelper.Vnd(cust.CurrentDebt)</strong> / @MoneyHelper.Vnd(cust.CreditLimit)</div>
+                                <div>@T["Feed.Common.Status"]: <strong class="text-danger">@T.Status(cust.AgingBucket)</strong></div>
+                            </div>
+                        }
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-success btn-sm flex-grow-1 rounded-pill fw-bold btn-approve-one" data-code="@o.OrderCode" data-ok="true">
+                                <i class="bi bi-check-lg me-1"></i> @T["Feed.Mob.BtnApprove"]
+                            </button>
+                            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 btn-approve-one" data-code="@o.OrderCode" data-ok="false">
+                                @T["Feed.Mob.BtnReject"]
+                            </button>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card erp-card p-3 mb-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-calendar-heart text-success me-2"></i>@T["Feed.Mob.DiaryTitle"]</h6>
+            <div class="row g-3">
+                @foreach (var a in Model.PondAlerts)
+                {
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-4 border bg-light-subtle h-100">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="badge bg-primary">@a.PondCode • @a.Species</span>
+                                <span class="badge bg-danger">@a.EstimatedDaysLeft @T["Feed.Common.Days"]</span>
+                            </div>
+                            <div class="fw-bold small mt-1">@a.CustomerName</div>
+                            <div class="small text-secondary mt-1">@a.DaysOfCulture @T["Feed.Common.Days"] • @a.CurrentPellet → <strong class="text-primary">@a.RecommendedPellet</strong></div>
+                            <div class="small text-dark mt-2 p-2 bg-white border rounded-3">@a.AlertMessage</div>
+                            <a href="/FeedOrders" class="btn btn-sm btn-outline-primary rounded-pill w-100 mt-2">
+                                <i class="bi bi-plus-circle me-1"></i> @T["Feed.Mob.BtnOrderNow"]
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card erp-card p-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-search text-info me-2"></i>@T["Feed.Mob.LookupTitle"]</h6>
+            <div class="row g-2 small">
+                @foreach (var s in Model.Skus.Take(4))
+                {
+                    <div class="col-md-6">
+                        <div class="p-2 border rounded-3 d-flex justify-content-between align-items-center">
+                            <div><div class="fw-bold">@s.Sku</div><div class="text-muted">@s.Name</div></div>
+                            <div class="text-end text-nowrap"><div class="fw-bold text-primary">@MoneyHelper.Vnd(s.SalePrice)</div><div class="text-muted">@s.WeightKgPerUnit kg/@s.Unit</div></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    $('.btn-approve-one').on('click', function () {
+        const code = $(this).data('code'); const ok = $(this).data('ok');
+        guiYeuCauPost('/FeedMobile?handler=Approve&orderCode=' + encodeURIComponent(code) + '&approved=' + ok + '&note=Mobile', function () {
+            baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK');
+        });
+    });
+</script>
+}

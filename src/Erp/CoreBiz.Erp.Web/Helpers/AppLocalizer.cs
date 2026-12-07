@@ -1,17 +1,12 @@
-using System.Collections.Concurrent;
-using System.Globalization;
-using System.Text.Json;
+using CoreBiz.Shared.Contracts.Localization;
 
 namespace CoreBiz.Erp.Web.Helpers;
 
 /// <summary>
-/// Dịch vụ đa ngôn ngữ đọc trực tiếp từ file JSON (Resources/vi.json, en.json, zh.json).
-/// Tự động nạp lại khi file JSON thay đổi mà không cần build lại code.
+/// Dịch vụ đa ngôn ngữ của cổng ERP (kế thừa lõi JsonLocalizerBase dùng chung).
 /// </summary>
-public class AppLocalizer(IWebHostEnvironment env)
+public class AppLocalizer(IWebHostEnvironment env) : JsonLocalizerBase(env.ContentRootPath, ValueKeyMap)
 {
-    private readonly ConcurrentDictionary<string, (DateTime LastWriteUtc, Dictionary<string, string> Data)> _cache = new();
-
     private static readonly Dictionary<string, string> ValueKeyMap = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Nháp"] = "Status.Draft",
@@ -47,57 +42,29 @@ public class AppLocalizer(IWebHostEnvironment env)
         ["Hồ sơ Bán hàng"] = "Type.SalesDossier",
         ["Hồ sơ Mua hàng"] = "Type.PurchaseDossier",
         ["Chuyển khoản"] = "Pay.BankTransfer",
-        ["Tiền mặt"] = "Pay.Cash"
+        ["Tiền mặt"] = "Pay.Cash",
+        ["Bán từ kho"] = "Feed.Type.WarehouseSale",
+        ["Giao thẳng 3 bên"] = "Feed.Type.DropShip",
+        ["Đổi cỡ viên / Trả hàng"] = "Feed.Type.ReturnSwap",
+        ["Chờ duyệt vượt hạn mức"] = "Feed.Status.PendingCredit",
+        ["Từ chối"] = "Feed.Status.Rejected",
+        ["Tài xế đang giữ"] = "Feed.Cod.DriverHolding",
+        ["Thủ quỹ đã xác nhận"] = "Feed.Cod.Confirmed",
+        ["Trong hạn"] = "Feed.Aging.OnTime",
+        ["Quá hạn 1–15 ngày"] = "Feed.Aging.D1_15",
+        ["Quá hạn 16–30 ngày"] = "Feed.Aging.D16_30",
+        ["Quá hạn 31–60 ngày"] = "Feed.Aging.D31_60",
+        ["Quá hạn >60 ngày"] = "Feed.Aging.Over60",
+        ["Xanh (>30 ngày)"] = "Feed.Date.Green",
+        ["Vàng (15–30 ngày)"] = "Feed.Date.Yellow",
+        ["Đỏ (<15 ngày)"] = "Feed.Date.Red",
+        ["Đại lý"] = "Feed.Group.Dealer",
+        ["Trại nuôi"] = "Feed.Group.Farm",
+        ["Hộ lẻ"] = "Feed.Group.Retail",
+        ["KHO-CHINH"] = "Feed.Wh.Main",
+        ["KHO-LOI"] = "Feed.Wh.Damaged",
+        ["KHO-THANG"] = "Feed.Wh.DropShip"
     };
 
-    public string CurrentCulture
-    {
-        get
-        {
-            var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLowerInvariant();
-            return lang is "en" or "zh" ? lang : "vi";
-        }
-    }
-
-    public string this[string key] => GetString(key);
-
-    public string Status(string? rawValue)
-    {
-        if (string.IsNullOrWhiteSpace(rawValue)) return string.Empty;
-        return ValueKeyMap.TryGetValue(rawValue.Trim(), out var key)
-            ? GetString(key)
-            : rawValue;
-    }
-
-    public string GetString(string key)
-    {
-        var lang = CurrentCulture;
-        var dict = LoadDictionary(lang);
-        if (dict.TryGetValue(key, out var value) && !string.IsNullOrEmpty(value))
-            return value;
-
-        if (lang != "vi")
-        {
-            var fallback = LoadDictionary("vi");
-            if (fallback.TryGetValue(key, out var viValue) && !string.IsNullOrEmpty(viValue))
-                return viValue;
-        }
-
-        return key;
-    }
-
-    private Dictionary<string, string> LoadDictionary(string lang)
-    {
-        var filePath = Path.Combine(env.ContentRootPath, "Resources", $"{lang}.json");
-        if (!File.Exists(filePath)) return [];
-
-        var lastWrite = File.GetLastWriteTimeUtc(filePath);
-        if (_cache.TryGetValue(lang, out var cached) && cached.LastWriteUtc == lastWrite)
-            return cached.Data;
-
-        var json = File.ReadAllText(filePath);
-        var data = JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? [];
-        _cache[lang] = (lastWrite, data);
-        return data;
-    }
+    public string Status(string? rawValue) => MapValue(rawValue);
 }

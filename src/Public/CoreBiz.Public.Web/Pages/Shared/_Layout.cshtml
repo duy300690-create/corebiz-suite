@@ -1,13 +1,7 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
+    var erpPortalUrl = Configuration["ExternalUrls:ErpPortal"] ?? "http://localhost:5201";
     var currentPath = Context.Request.Path.Value ?? "/";
-    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
-    var currentLang = T.CurrentCulture;
-    var langLabel = currentLang switch
-    {
-        "en" => "English",
-        "zh" => "中文",
-        _ => "Tiếng Việt"
-    };
 
     string NavActive(string target)
     {
@@ -15,33 +9,14 @@
             return currentPath == "/" || currentPath.Equals("/Index", StringComparison.OrdinalIgnoreCase) ? "active" : "";
         return currentPath.StartsWith(target, StringComparison.OrdinalIgnoreCase) ? "active" : "";
     }
-
-    var jsDict = new
-    {
-        close = T["Js.Close"],
-        sending = T["Js.Sending"],
-        errorTitle = T["Js.ErrorTitle"],
-        successTitle = T["Js.SuccessTitle"],
-        quoteSelectedToast = T["Js.QuoteSelectedToast"],
-        quotePromptPrefix = T["Js.QuotePromptPrefix"],
-        copiedEmail = T["Js.CopiedEmail"],
-        productSpecTitle = T["Js.ProductSpecTitle"],
-        codeLabel = T["Products.CodeLabel"],
-        category = T["Js.Category"],
-        highlight = T["Js.Highlight"],
-        summary = T["Js.Summary"],
-        requestQuoteThis = T["Js.RequestQuoteThis"],
-        publishedOn = T["Js.PublishedOn"],
-        requiredError = T["Contact.RequiredError"]
-    };
 }
 <!DOCTYPE html>
-<html lang="@currentLang">
+<html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="@T["App.MetaDesc"]" />
-    <title>@ViewData["Title"] - @T["App.Name"]</title>
+    <meta name="description" content="CoreBiz AquaFeed - Phân phối thức ăn tôm, thức ăn cá công nghệ cao và chế phẩm sinh học thủy sản." />
+    <title>@ViewData["Title"] - CoreBiz AquaFeed</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -51,246 +26,56 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" rel="stylesheet" />
     <link href="~/css/public.css" rel="stylesheet" asp-append-version="true" />
 </head>
-<body class="theme-default">
-    <!-- Thanh tiến trình cuộn trang -->
-    <div id="scrollProgressBar" class="scroll-progress-bar" aria-hidden="true"></div>
-
+<body class="aqua-brand-theme">
     <form id="antiForgeryForm" class="d-none">@Html.AntiForgeryToken()</form>
 
-    <!-- Thanh thông tin nhanh phía trên (Desktop) -->
+    <!-- Thanh thông tin thương hiệu phía trên -->
     <div class="top-utility-bar py-2 d-none d-lg-block">
         <div class="container d-flex justify-content-between align-items-center small">
             <div class="d-flex align-items-center gap-3 text-white-50">
-                <span><i class="bi bi-patch-check-fill text-info me-1"></i> @T["Top.IsoBadge"]</span>
+                <span><i class="bi bi-patch-check-fill text-info me-1"></i> Dinh Dưỡng Thủy Sản Chuẩn Quốc Tế (Bản Demo)</span>
                 <span class="opacity-25">|</span>
-                <span><i class="bi bi-clock me-1"></i> @T["Top.WorkingHours"]</span>
+                <span><i class="bi bi-telephone me-1"></i> Hotline Demo: 1900 0000</span>
                 <span class="opacity-25">|</span>
-                <a href="tel:19006868" class="text-white-50 text-decoration-none hover-white">
-                    <i class="bi bi-telephone me-1"></i> 1900 6868
-                </a>
-                <span class="opacity-25">|</span>
-                <a href="mailto:contact@corebiz.vn" class="text-white-50 text-decoration-none hover-white">
-                    <i class="bi bi-envelope me-1"></i> contact@corebiz.vn
-                </a>
+                <span><i class="bi bi-envelope me-1"></i> lienhe@aquafeed-demo.example</span>
             </div>
             <div class="d-flex align-items-center gap-3">
-                <a href="http://localhost:5201" target="_blank" rel="noopener" class="text-white-50 text-decoration-none hover-white">
-                    <i class="bi bi-grid-1x2 me-1"></i> @T["Top.ErpPortal"] <i class="bi bi-box-arrow-up-right ms-1" style="font-size: 10px;"></i>
+                <a href="@erpPortalUrl" target="_blank" rel="noopener" class="text-info fw-semibold text-decoration-none hover-white">
+                    <i class="bi bi-grid-1x2 me-1"></i> Cổng Quản trị ERP <i class="bi bi-box-arrow-up-right ms-1" style="font-size: 10px;"></i>
                 </a>
             </div>
         </div>
     </div>
 
-    <!-- Thanh điều hướng chính (Sticky Glassmorphism) -->
-    <nav id="mainNavbar" class="navbar navbar-expand-lg sticky-top glass-nav py-2 py-lg-3">
+    <!-- Thanh điều hướng chính (Không có nút đổi ngôn ngữ / đổi theme) -->
+    <nav id="mainNavbar" class="navbar navbar-expand-lg sticky-top glass-nav py-3">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark" asp-page="/Index">
-                <span class="brand-mark">CB</span>
-                <span>CoreBiz<span class="brand-dot">.</span></span>
+                <span class="brand-mark"><i class="bi bi-water"></i></span>
+                <span>CoreBiz <span class="text-theme-primary">AquaFeed</span></span>
             </a>
 
-            <!-- Cụm điều hướng Desktop -->
-            <div class="collapse navbar-collapse d-none d-lg-flex" id="mainNavDesktop">
-                <ul class="navbar-nav mx-auto mb-0 gap-1 fw-medium align-items-lg-center">
-                    <li class="nav-item">
-                        <a class="nav-link @NavActive("/")" asp-page="/Index">@T["Nav.Home"]</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link @NavActive("/About")" asp-page="/About">@T["Nav.About"]</a>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle @NavActive("/Products")"
-                           href="/Products"
-                           role="button"
-                           data-bs-toggle="dropdown"
-                           aria-expanded="false">
-                            @T["Nav.Products"]
-                        </a>
-                        <ul class="dropdown-menu cb-dropdown-menu shadow-lg border-0 p-2 mt-2">
-                            <li>
-                                <a class="dropdown-item rounded-3 py-2 fw-semibold" asp-page="/Products/Index">
-                                    <i class="bi bi-grid-3x3-gap text-theme-primary me-2"></i>@T["Nav.ProductsAll"]
-                                </a>
-                            </li>
-                            <li><hr class="dropdown-divider my-1" /></li>
-                            <li>
-                                <a class="dropdown-item rounded-3 py-2" asp-page="/Products/Index" asp-route-Category="Cơ khí chính xác">
-                                    <i class="bi bi-cpu text-theme-primary me-2"></i>@T["Category.PrecisionMachining"]
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item rounded-3 py-2" asp-page="/Products/Index" asp-route-Category="Tủ điện & Vỏ máy">
-                                    <i class="bi bi-hdd-rack text-theme-primary me-2"></i>@T["Category.Cabinets"]
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item rounded-3 py-2" asp-page="/Products/Index" asp-route-Category="Kết cấu thép">
-                                    <i class="bi bi-boxes text-theme-primary me-2"></i>@T["Category.SteelStructure"]
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item rounded-3 py-2" asp-page="/Products/Index" asp-route-Category="Giải pháp sản xuất">
-                                    <i class="bi bi-gear-wide-connected text-theme-primary me-2"></i>@T["Category.ManufacturingSolution"]
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link @NavActive("/Solutions")" asp-page="/Solutions">@T["Nav.Solutions"]</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link @NavActive("/News")" asp-page="/News/Index">@T["Nav.News"]</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link @NavActive("/Contact")" asp-page="/Contact">@T["Nav.Contact"]</a>
-                    </li>
+            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-2 fw-semibold">
+                    <li class="nav-item"><a class="nav-link @NavActive("/")" asp-page="/Index">Trang chủ</a></li>
+                    <li class="nav-item"><a class="nav-link @NavActive("/Products")" asp-page="/Products/Index">Sản phẩm Thủy sản</a></li>
+                    <li class="nav-item"><a class="nav-link @NavActive("/About")" asp-page="/About">Năng lực phân phối</a></li>
+                    <li class="nav-item"><a class="nav-link @NavActive("/Solutions")" asp-page="/Solutions">Quy trình nuôi &amp; FCR</a></li>
+                    <li class="nav-item"><a class="nav-link @NavActive("/News")" asp-page="/News/Index">Kỹ thuật nuôi</a></li>
                 </ul>
 
-                <div class="d-flex align-items-center gap-2">
-                    <!-- Chọn Ngôn ngữ -->
-                    <div class="dropdown">
-                        <button class="btn btn-light border btn-sm rounded-pill px-3 dropdown-toggle" type="button" data-bs-toggle="dropdown" title="@T["App.Language"]">
-                            <i class="bi bi-translate me-1"></i> @langLabel
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-                            <li>
-                                <a class="dropdown-item @(currentLang == "vi" ? "active" : "")"
-                                   href="/?handler=SetLanguage&culture=vi&returnUrl=@Uri.EscapeDataString(returnUrl)">
-                                    🇻🇳 Tiếng Việt
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item @(currentLang == "en" ? "active" : "")"
-                                   href="/?handler=SetLanguage&culture=en&returnUrl=@Uri.EscapeDataString(returnUrl)">
-                                    🇺🇸 English
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item @(currentLang == "zh" ? "active" : "")"
-                                   href="/?handler=SetLanguage&culture=zh&returnUrl=@Uri.EscapeDataString(returnUrl)">
-                                    🇨🇳 中文 (简体)
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <!-- Chọn Theme màu -->
-                    <div class="dropdown">
-                        <button class="btn btn-light border btn-sm rounded-pill px-3 dropdown-toggle" type="button" data-bs-toggle="dropdown" title="@T["App.Theme"]">
-                            <i class="bi bi-palette me-1"></i>
-                            <span class="d-none d-xl-inline">@T["App.Theme"]</span>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
-                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-default"><span class="theme-dot border" style="background:#f8fafc"></span>@T["App.Theme.Default"]</a></li>
-                            <li><hr class="dropdown-divider" /></li>
-                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-ocean"><span class="theme-dot" style="background:#2563eb"></span>@T["App.Theme.Ocean"]</a></li>
-                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-emerald"><span class="theme-dot" style="background:#059669"></span>@T["App.Theme.Emerald"]</a></li>
-                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-indigo"><span class="theme-dot" style="background:#4f46e5"></span>@T["App.Theme.Indigo"]</a></li>
-                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-crimson"><span class="theme-dot" style="background:#dc2626"></span>@T["App.Theme.Crimson"]</a></li>
-                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-slate"><span class="theme-dot" style="background:#334155"></span>@T["App.Theme.Slate"]</a></li>
-                        </ul>
-                    </div>
-
-                    <a asp-page="/Contact" class="btn btn-theme-primary btn-shine rounded-pill px-4 fw-semibold shadow-sm">
-                        @T["Nav.GetQuote"] <i class="bi bi-arrow-right ms-1"></i>
+                <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+                    <a asp-page="/Contact" class="btn btn-theme-primary rounded-pill px-4 fw-semibold shadow-sm">
+                        Đăng ký Đại lý / Báo giá <i class="bi bi-arrow-right ms-1"></i>
                     </a>
                 </div>
-            </div>
-
-            <!-- Cụm nút mở Drawer trên Mobile/Tablet -->
-            <div class="d-flex d-lg-none align-items-center gap-2">
-                <a class="btn btn-light border btn-sm rounded-pill px-2 px-sm-3"
-                   asp-page="/Products/Index"
-                   aria-label="@T["Nav.Products"]">
-                    <i class="bi bi-grid"></i>
-                </a>
-                <button class="btn btn-theme-primary btn-sm rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1"
-                        type="button"
-                        data-bs-toggle="offcanvas"
-                        data-bs-target="#mobileNavDrawer"
-                        aria-controls="mobileNavDrawer">
-                    <i class="bi bi-list fs-5 lh-1"></i>
-                    <span>@T["Nav.Menu"]</span>
-                </button>
             </div>
         </div>
     </nav>
-
-    <!-- Offcanvas Menu dành riêng cho Mobile/Tablet (chống tràn, chống vỡ layout) -->
-    <div class="offcanvas offcanvas-end mobile-drawer" tabindex="-1" id="mobileNavDrawer" aria-labelledby="mobileNavDrawerLabel">
-        <div class="offcanvas-header border-bottom">
-            <div class="d-flex align-items-center gap-2" id="mobileNavDrawerLabel">
-                <span class="brand-mark">CB</span>
-                <span class="fw-bold fs-5 text-dark">CoreBiz<span class="brand-dot">.</span></span>
-            </div>
-            <button type="button" class="btn-close shadow-none" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-        </div>
-        <div class="offcanvas-body d-flex flex-column justify-content-between gap-4">
-            <div>
-                <div class="list-group list-group-flush mobile-nav-list mb-4">
-                    <a class="list-group-item list-group-item-action rounded-3 border-0 mb-1 @NavActive("/")" asp-page="/Index">
-                        <i class="bi bi-house-door me-2"></i>@T["Nav.Home"]
-                    </a>
-                    <a class="list-group-item list-group-item-action rounded-3 border-0 mb-1 @NavActive("/About")" asp-page="/About">
-                        <i class="bi bi-building me-2"></i>@T["Nav.About"]
-                    </a>
-                    <a class="list-group-item list-group-item-action rounded-3 border-0 mb-1 @NavActive("/Products")" asp-page="/Products/Index">
-                        <i class="bi bi-box-seam me-2"></i>@T["Nav.ProductsAll"]
-                    </a>
-                    <div class="ps-4 mb-2 d-flex flex-column gap-1 small">
-                        <a class="mobile-sub-link" asp-page="/Products/Index" asp-route-Category="Cơ khí chính xác">• @T["Category.PrecisionMachining"]</a>
-                        <a class="mobile-sub-link" asp-page="/Products/Index" asp-route-Category="Tủ điện & Vỏ máy">• @T["Category.Cabinets"]</a>
-                        <a class="mobile-sub-link" asp-page="/Products/Index" asp-route-Category="Kết cấu thép">• @T["Category.SteelStructure"]</a>
-                        <a class="mobile-sub-link" asp-page="/Products/Index" asp-route-Category="Giải pháp sản xuất">• @T["Category.ManufacturingSolution"]</a>
-                    </div>
-                    <a class="list-group-item list-group-item-action rounded-3 border-0 mb-1 @NavActive("/Solutions")" asp-page="/Solutions">
-                        <i class="bi bi-cpu me-2"></i>@T["Nav.Solutions"]
-                    </a>
-                    <a class="list-group-item list-group-item-action rounded-3 border-0 mb-1 @NavActive("/News")" asp-page="/News/Index">
-                        <i class="bi bi-newspaper me-2"></i>@T["Nav.News"]
-                    </a>
-                    <a class="list-group-item list-group-item-action rounded-3 border-0 mb-1 @NavActive("/Contact")" asp-page="/Contact">
-                        <i class="bi bi-envelope-paper me-2"></i>@T["Nav.Contact"]
-                    </a>
-                </div>
-
-                <!-- Chọn Ngôn ngữ trên Mobile -->
-                <div class="mb-3">
-                    <div class="small fw-bold text-secondary text-uppercase mb-2">@T["App.Language"]</div>
-                    <div class="d-flex flex-wrap gap-2">
-                        <a class="btn btn-sm rounded-pill @(currentLang == "vi" ? "btn-theme-primary" : "btn-light border")"
-                           href="/?handler=SetLanguage&culture=vi&returnUrl=@Uri.EscapeDataString(returnUrl)">🇻🇳 VI</a>
-                        <a class="btn btn-sm rounded-pill @(currentLang == "en" ? "btn-theme-primary" : "btn-light border")"
-                           href="/?handler=SetLanguage&culture=en&returnUrl=@Uri.EscapeDataString(returnUrl)">🇺🇸 EN</a>
-                        <a class="btn btn-sm rounded-pill @(currentLang == "zh" ? "btn-theme-primary" : "btn-light border")"
-                           href="/?handler=SetLanguage&culture=zh&returnUrl=@Uri.EscapeDataString(returnUrl)">🇨🇳 中文</a>
-                    </div>
-                </div>
-
-                <!-- Chọn Theme trên Mobile -->
-                <div>
-                    <div class="small fw-bold text-secondary text-uppercase mb-2">@T["App.Theme"]</div>
-                    <div class="d-flex flex-wrap gap-2">
-                        <button type="button" class="btn btn-sm btn-light border rounded-pill btn-pick-theme" data-theme="theme-default"><span class="theme-dot border" style="background:#f8fafc"></span>@T["App.Theme.Default"]</button>
-                        <button type="button" class="btn btn-sm btn-light border rounded-pill btn-pick-theme" data-theme="theme-ocean"><span class="theme-dot" style="background:#2563eb"></span>@T["App.Theme.Ocean"]</button>
-                        <button type="button" class="btn btn-sm btn-light border rounded-pill btn-pick-theme" data-theme="theme-emerald"><span class="theme-dot" style="background:#059669"></span>@T["App.Theme.Emerald"]</button>
-                        <button type="button" class="btn btn-sm btn-light border rounded-pill btn-pick-theme" data-theme="theme-indigo"><span class="theme-dot" style="background:#4f46e5"></span>@T["App.Theme.Indigo"]</button>
-                        <button type="button" class="btn btn-sm btn-light border rounded-pill btn-pick-theme" data-theme="theme-crimson"><span class="theme-dot" style="background:#dc2626"></span>@T["App.Theme.Crimson"]</button>
-                        <button type="button" class="btn btn-sm btn-light border rounded-pill btn-pick-theme" data-theme="theme-slate"><span class="theme-dot" style="background:#334155"></span>@T["App.Theme.Slate"]</button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="border-top pt-3 d-grid gap-2">
-                <a asp-page="/Contact" class="btn btn-theme-primary rounded-pill fw-semibold">
-                    <i class="bi bi-send me-1"></i> @T["Nav.GetQuote"]
-                </a>
-                <a href="tel:19006868" class="btn btn-outline-theme rounded-pill fw-semibold">
-                    <i class="bi bi-telephone-fill me-1"></i> 1900 6868
-                </a>
-            </div>
-        </div>
-    </div>
 
     <main id="top">
         @RenderBody()
@@ -299,82 +84,49 @@
     <footer class="site-footer pt-5 pb-4 mt-5">
         <div class="container">
             <div class="row gy-4 pb-4 border-bottom border-white border-opacity-10">
-                <div class="col-lg-4">
+                <div class="col-lg-5">
                     <div class="d-flex align-items-center gap-2 mb-3">
-                        <span class="brand-mark">CB</span>
-                        <span class="fw-bold fs-5 text-white">@T["App.Name"] @T["App.Subtitle"]</span>
+                        <span class="brand-mark"><i class="bi bi-water"></i></span>
+                        <span class="fw-bold fs-5 text-white">CoreBiz AquaFeed</span>
                     </div>
-                    <p class="text-white-50 mb-3 pe-lg-4 small lh-lg">@T["Footer.Desc"]</p>
-                    <span class="badge bg-white bg-opacity-10 text-white fw-medium px-3 py-2 rounded-pill">
-                        <i class="bi bi-patch-check-fill text-info me-1"></i> @T["Top.IsoBadge"]
+                    <p class="text-white-50 mb-3 pe-lg-4 small lh-lg">
+                        Thương hiệu minh họa chuyên phân phối thức ăn tôm, thức ăn cá công nghệ cao và chế phẩm sinh học ao nuôi. Toàn bộ thông tin, địa chỉ và số điện thoại trên trang đều là dữ liệu mẫu phục vụ trình diễn.
+                    </p>
+                    <span class="badge bg-white bg-opacity-10 text-info fw-semibold px-3 py-2 rounded-pill">
+                        <i class="bi bi-shield-check me-1"></i> Dinh dưỡng sạch • Tối ưu FCR • Giao hàng 24h
                     </span>
                 </div>
 
-                <div class="col-6 col-lg-2">
-                    <h6 class="text-white fw-bold mb-3">@T["Footer.LinksTitle"]</h6>
-                    <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
-                        <li><a asp-page="/Index" class="footer-link">@T["Nav.Home"]</a></li>
-                        <li><a asp-page="/About" class="footer-link">@T["Nav.About"]</a></li>
-                        <li><a asp-page="/Solutions" class="footer-link">@T["Nav.Solutions"]</a></li>
-                        <li><a asp-page="/News/Index" class="footer-link">@T["Nav.News"]</a></li>
-                        <li><a asp-page="/Contact" class="footer-link">@T["Nav.Contact"]</a></li>
-                    </ul>
-                </div>
-
                 <div class="col-6 col-lg-3">
-                    <h6 class="text-white fw-bold mb-3">@T["Footer.ProductsTitle"]</h6>
+                    <h6 class="text-white fw-bold mb-3">Danh mục sản phẩm</h6>
                     <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
-                        <li><a asp-page="/Products/Index" class="footer-link">@T["Nav.ProductsAll"]</a></li>
-                        <li><a asp-page="/Products/Index" asp-route-Category="Cơ khí chính xác" class="footer-link">@T["Category.PrecisionMachining"]</a></li>
-                        <li><a asp-page="/Products/Index" asp-route-Category="Tủ điện & Vỏ máy" class="footer-link">@T["Category.Cabinets"]</a></li>
-                        <li><a asp-page="/Products/Index" asp-route-Category="Kết cấu thép" class="footer-link">@T["Category.SteelStructure"]</a></li>
-                        <li><a asp-page="/Products/Index" asp-route-Category="Giải pháp sản xuất" class="footer-link">@T["Category.ManufacturingSolution"]</a></li>
+                        <li><a asp-page="/Products/Index" class="footer-link">Tất cả sản phẩm</a></li>
+                        <li><a asp-page="/Products/Index" asp-route-Category="Thức ăn Tôm" class="footer-link">Thức ăn Tôm thẻ &amp; Tôm sú</a></li>
+                        <li><a asp-page="/Products/Index" asp-route-Category="Thức ăn Cá" class="footer-link">Thức ăn Cá tra &amp; Cá biển</a></li>
+                        <li><a asp-page="/Products/Index" asp-route-Category="Chế phẩm Sinh học" class="footer-link">Men vi sinh &amp; Khoáng tạt</a></li>
                     </ul>
                 </div>
 
-                <div class="col-12 col-lg-3">
-                    <h6 class="text-white fw-bold mb-3">@T["Footer.ContactTitle"]</h6>
+                <div class="col-6 col-lg-4">
+                    <h6 class="text-white fw-bold mb-3">Thông tin liên hệ (Dữ liệu mẫu)</h6>
                     <ul class="list-unstyled d-flex flex-column gap-2 small text-white-50 mb-0">
-                        <li><i class="bi bi-telephone-fill me-2 text-info"></i> 1900 6868</li>
-                        <li><i class="bi bi-envelope-fill me-2 text-info"></i> contact@corebiz.vn</li>
-                        <li><i class="bi bi-geo-alt-fill me-2 text-info"></i> @T["Profile.Address"]</li>
-                        <li><i class="bi bi-clock-fill me-2 text-info"></i> @T["Top.WorkingHours"]</li>
+                        <li><i class="bi bi-telephone-fill me-2 text-info"></i> Hotline: 1900 0000 (Demo)</li>
+                        <li><i class="bi bi-envelope-fill me-2 text-info"></i> Email: lienhe@aquafeed-demo.example</li>
+                        <li><i class="bi bi-geo-alt-fill me-2 text-info"></i> Khu Công Nghiệp Mẫu, Tỉnh Demo, Việt Nam</li>
                     </ul>
                 </div>
             </div>
 
             <div class="d-flex flex-wrap justify-content-between align-items-center pt-4 gap-2 small text-white-50">
-                <div>© @DateTime.Now.Year @T["Footer.Copyright"]</div>
-                <div>CoreBiz Public Portal • Bootstrap 5.3.9</div>
+                <div>© @DateTime.Now.Year CoreBiz AquaFeed Showcase (Demo Data).</div>
+                <div>Trang PR Quảng bá Sản phẩm Thủy sản</div>
             </div>
         </div>
     </footer>
 
-    <!-- Thanh thao tác nhanh cố định ở đáy màn hình trên Mobile -->
-    <div class="mobile-bottom-bar d-lg-none">
-        <a href="tel:19006868" class="mobile-bar-item">
-            <i class="bi bi-telephone-fill"></i>
-            <span>@T["Nav.CallNow"]</span>
-        </a>
-        <a asp-page="/Products/Index" class="mobile-bar-item">
-            <i class="bi bi-grid-fill"></i>
-            <span>@T["Nav.Products"]</span>
-        </a>
-        <a asp-page="/Contact" class="mobile-bar-item mobile-bar-cta">
-            <i class="bi bi-send-fill"></i>
-            <span>@T["Nav.GetQuote"]</span>
-        </a>
-    </div>
-
-    <!-- Nút cuộn nhanh lên đầu trang -->
-    <button id="btnBackToTop" type="button" class="btn-back-to-top shadow" aria-label="Back to top">
+    <button id="btnBackToTop" type="button" class="btn-back-to-top shadow" aria-label="Lên đầu trang">
         <i class="bi bi-arrow-up"></i>
     </button>
-
-    <!-- Truyền từ điển ngôn ngữ từ Server sang JS -->
-    <script>
-        window.NgonNgu = @Html.Raw(JsonSerializer.Serialize(jsDict));
-    </script>
 
     <script src="https://cdn.jsdelivr.net/npm/jquery@4.1.0/dist/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>

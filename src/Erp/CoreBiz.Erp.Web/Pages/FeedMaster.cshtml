@@ -1,0 +1,244 @@
+@page
+@model CoreBiz.Erp.Web.Pages.FeedMasterModel
+@{
+    ViewData["Title"] = T["Feed.Menu.Master"];
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">@T["Feed.Master.Title"]</h3>
+        <div class="text-muted small">@T["Feed.Master.Sub"]</div>
+    </div>
+    <button id="btnTogglePeriodLock" type="button" class="btn @(Model.PeriodLock.IsLocked ? "btn-success" : "btn-warning") btn-sm rounded-pill px-3 fw-semibold">
+        <i class="bi @(Model.PeriodLock.IsLocked ? "bi-lock-fill" : "bi-unlock-fill") me-1"></i>
+        @(Model.PeriodLock.IsLocked ? T["Feed.Master.LockOn"] : T["Feed.Master.LockOff"]) @Model.PeriodLock.LockedThroughPeriod
+    </button>
+</div>
+
+<div class="card erp-card p-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h5 class="fw-bold mb-0"><i class="bi bi-box-seam text-primary me-2"></i>@T["Feed.Master.SkuTitle"]</h5>
+        <button id="btnOpenAddSku" class="btn btn-primary btn-sm rounded-pill px-3">
+            <i class="bi bi-plus-lg me-1"></i> @T["Feed.Master.BtnAddSku"]
+        </button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>@T["Feed.Master.ColCode"]</th>
+                    <th>@T["Feed.Master.ColName"]</th>
+                    <th>@T["Feed.Master.ColBrand"]</th>
+                    <th>@T["Feed.Master.ColPack"]</th>
+                    <th>@T["Feed.Master.ColCountTon"]</th>
+                    <th class="text-end cost-sensitive">@T["Feed.Master.ColCost"]</th>
+                    <th class="text-end">@T["Feed.Master.ColSale"]</th>
+                    <th class="text-end">@T["Feed.Common.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Skus)
+                {
+                    <tr>
+                        <td class="fw-bold text-primary font-monospace">@s.Sku</td>
+                        <td><div class="fw-semibold">@s.Name</div><div class="text-muted">@s.ProteinPercent% • @s.PelletSize</div></td>
+                        <td>@s.Brand / <span class="badge bg-info-subtle text-info-emphasis">@s.Species</span></td>
+                        <td><strong>1 @s.Unit = @s.WeightKgPerUnit kg</strong></td>
+                        <td>
+                            @if (s.IsNonFeed) { <span class="badge bg-secondary">@T["Feed.Master.NoTon"]</span> }
+                            else { <span class="badge bg-success">@T["Feed.Master.YesTon"]</span> }
+                        </td>
+                        <td class="text-end text-nowrap fw-semibold text-danger cost-sensitive">@MoneyHelper.Vnd(s.CostPrice)</td>
+                        <td class="text-end text-nowrap fw-bold">@MoneyHelper.Vnd(s.SalePrice)</td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-edit-sku"
+                                    data-sku="@s.Sku" data-name="@s.Name" data-brand="@s.Brand" data-species="@s.Species"
+                                    data-unit="@s.Unit" data-weight="@s.WeightKgPerUnit" data-protein="@s.ProteinPercent"
+                                    data-pellet="@s.PelletSize" data-cost="@s.CostPrice" data-sale="@s.SalePrice"
+                                    data-nonfeed="@s.IsNonFeed.ToString().ToLower()">
+                                <i class="bi bi-pencil"></i> @T["Feed.Common.Edit"]
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-del-sku"
+                                    data-sku="@s.Sku" data-name="@s.Name">
+                                <i class="bi bi-trash"></i> @T["Feed.Common.Delete"]
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card erp-card p-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h5 class="fw-bold mb-0"><i class="bi bi-people text-success me-2"></i>@T["Feed.Master.CustTitle"]</h5>
+        <button id="btnOpenAddCust" class="btn btn-success btn-sm rounded-pill px-3">
+            <i class="bi bi-person-plus me-1"></i> @T["Feed.Master.BtnAddCust"]
+        </button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>@T["Feed.Master.ColCustCode"]</th>
+                    <th>@T["Feed.Master.ColCustName"]</th>
+                    <th>@T["Feed.Master.ColGroup"]</th>
+                    <th>@T["Feed.Master.ColZalo"]</th>
+                    <th class="text-end">@T["Feed.Master.ColLimit"]</th>
+                    <th class="text-end">@T["Feed.Master.ColDebt"]</th>
+                    <th class="text-end">@T["Feed.Common.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Customers)
+                {
+                    var over = c.CurrentDebt > c.CreditLimit;
+                    <tr>
+                        <td class="fw-bold font-monospace">@c.CustomerCode</td>
+                        <td class="fw-semibold">@c.Name</td>
+                        <td><span class="badge bg-primary-subtle text-primary">@T.Status(c.Group)</span></td>
+                        <td><div>@c.ZaloPhone</div><div class="text-muted">@c.Route</div></td>
+                        <td class="text-end text-nowrap">@MoneyHelper.Vnd(c.CreditLimit)</td>
+                        <td class="text-end text-nowrap fw-bold @(over ? "text-danger" : "text-dark")">
+                            @MoneyHelper.Vnd(c.CurrentDebt)
+                            @if (over) { <span class="badge bg-danger ms-1">@T["Feed.Master.OverLimit"]</span> }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-edit-cust"
+                                    data-code="@c.CustomerCode" data-name="@c.Name" data-group="@c.Group"
+                                    data-phone="@c.ZaloPhone" data-route="@c.Route" data-limit="@c.CreditLimit" data-debt="@c.CurrentDebt">
+                                <i class="bi bi-pencil"></i> @T["Feed.Common.Edit"]
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-del-cust"
+                                    data-code="@c.CustomerCode" data-name="@c.Name">
+                                <i class="bi bi-trash"></i> @T["Feed.Common.Delete"]
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="skuModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h6 id="skuModalTitle" class="modal-title fw-bold">@T["Feed.Master.BtnAddSku"]</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2 small">
+                <input type="hidden" id="skuIsEdit" value="false" />
+                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Master.ColCode"]</label><input id="skuCode" class="form-control form-control-sm" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Master.ColBrand"]</label><input id="skuBrand" class="form-control form-control-sm" value="AquaPro" /></div>
+                <div class="col-12"><label class="form-label fw-semibold">@T["Feed.Master.ColName"] *</label><input id="skuName" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Species</label><input id="skuSpecies" class="form-control form-control-sm" value="Tôm thẻ" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Unit</label><input id="skuUnit" class="form-control form-control-sm" value="Bao" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Kg</label><input id="skuWeight" type="number" class="form-control form-control-sm" value="25" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">Protein (%)</label><input id="skuProtein" type="number" class="form-control form-control-sm" value="40" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">Size</label><input id="skuPellet" class="form-control form-control-sm" value="1.8mm" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Master.ColCost"]</label><input id="skuCost" type="number" class="form-control form-control-sm" value="500000" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Master.ColSale"]</label><input id="skuSale" type="number" class="form-control form-control-sm" value="575000" /></div>
+                <div class="col-12 form-check mt-2 ms-2"><input id="skuNonFeed" type="checkbox" class="form-check-input" /><label class="form-check-label" for="skuNonFeed">@T["Feed.Master.NoTon"]</label></div>
+            </div>
+            <div class="modal-footer"><button id="btnSaveSku" type="button" class="btn btn-primary btn-sm px-4">@T["Feed.Common.Save"]</button></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="custModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h6 id="custModalTitle" class="modal-title fw-bold">@T["Feed.Master.BtnAddCust"]</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2 small">
+                <input type="hidden" id="cIsEdit" value="false" />
+                <input type="hidden" id="cCode" />
+                <div class="col-12"><label class="form-label fw-semibold">@T["Feed.Master.ColCustName"] *</label><input id="cName" class="form-control form-control-sm" /></div>
+                <div class="col-6">
+                    <label class="form-label fw-semibold">@T["Feed.Master.ColGroup"]</label>
+                    <select id="cGroup" class="form-select form-select-sm">
+                        <option value="Đại lý">@T["Feed.Group.Dealer"]</option>
+                        <option value="Trại nuôi">@T["Feed.Group.Farm"]</option>
+                        <option value="Hộ lẻ">@T["Feed.Group.Retail"]</option>
+                    </select>
+                </div>
+                <div class="col-6"><label class="form-label fw-semibold">Zalo *</label><input id="cPhone" class="form-control form-control-sm" /></div>
+                <div class="col-12"><label class="form-label fw-semibold">@T["Feed.Master.ColZalo"]</label><input id="cRoute" class="form-control form-control-sm" value="Tuyến Ven Biển Đông" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Master.ColLimit"]</label><input id="cLimit" type="number" class="form-control form-control-sm" value="0" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">@T["Feed.Master.ColDebt"]</label><input id="cDebt" type="number" class="form-control form-control-sm" value="0" /></div>
+            </div>
+            <div class="modal-footer"><button id="btnSaveCust" type="button" class="btn btn-success btn-sm px-4">@T["Feed.Common.Save"]</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const skuModal = new bootstrap.Modal('#skuModal');
+    const custModal = new bootstrap.Modal('#custModal');
+
+    $('#btnTogglePeriodLock').on('click', function () {
+        guiYeuCauPost('/FeedMaster?handler=ToggleLock', function () { baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK'); });
+    });
+
+    $('#btnOpenAddSku').on('click', function () {
+        $('#skuIsEdit').val('false'); $('#skuCode').prop('readonly', false).val(''); $('#skuName').val(''); skuModal.show();
+    });
+
+    $('.btn-edit-sku').on('click', function () {
+        const $b = $(this);
+        $('#skuIsEdit').val('true'); $('#skuCode').prop('readonly', true).val($b.data('sku'));
+        $('#skuName').val($b.data('name')); $('#skuBrand').val($b.data('brand')); $('#skuSpecies').val($b.data('species'));
+        $('#skuUnit').val($b.data('unit')); $('#skuWeight').val($b.data('weight')); $('#skuProtein').val($b.data('protein'));
+        $('#skuPellet').val($b.data('pellet')); $('#skuCost').val($b.data('cost')); $('#skuSale').val($b.data('sale'));
+        $('#skuNonFeed').prop('checked', $b.data('nonfeed') === true || $b.data('nonfeed') === 'true');
+        skuModal.show();
+    });
+
+    $('#btnSaveSku').on('click', function () {
+        guiDuLieuJson('/FeedMaster?handler=SaveSku', {
+            IsEdit: $('#skuIsEdit').val() === 'true',
+            Data: {
+                Sku: $('#skuCode').val(), Brand: $('#skuBrand').val(), Name: $('#skuName').val(),
+                Species: $('#skuSpecies').val(), Unit: $('#skuUnit').val(),
+                WeightKgPerUnit: parseFloat($('#skuWeight').val()) || 25,
+                ProteinPercent: parseFloat($('#skuProtein').val()) || 0, PelletSize: $('#skuPellet').val(),
+                CostPrice: parseFloat($('#skuCost').val()) || 0, SalePrice: parseFloat($('#skuSale').val()) || 0,
+                IsNonFeed: $('#skuNonFeed').is(':checked')
+            }
+        }, function () { baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK'); });
+    });
+
+    $('.btn-del-sku').on('click', function () {
+        xacNhanXoa($(this).data('name'), '/FeedMaster?handler=DeleteSku&sku=' + encodeURIComponent($(this).data('sku')));
+    });
+
+    $('#btnOpenAddCust').on('click', function () {
+        $('#cIsEdit').val('false'); $('#cCode').val(''); $('#cName').val(''); $('#cPhone').val(''); $('#cLimit').val(0); $('#cDebt').val(0); custModal.show();
+    });
+
+    $('.btn-edit-cust').on('click', function () {
+        const $b = $(this);
+        $('#cIsEdit').val('true'); $('#cCode').val($b.data('code')); $('#cName').val($b.data('name'));
+        $('#cGroup').val($b.data('group')); $('#cPhone').val($b.data('phone'));
+        $('#cRoute').val($b.data('route')); $('#cLimit').val($b.data('limit')); $('#cDebt').val($b.data('debt'));
+        custModal.show();
+    });
+
+    $('#btnSaveCust').on('click', function () {
+        guiDuLieuJson('/FeedMaster?handler=SaveCustomer', {
+            IsEdit: $('#cIsEdit').val() === 'true',
+            Data: {
+                CustomerCode: $('#cCode').val(), Name: $('#cName').val(), Group: $('#cGroup').val(),
+                ZaloPhone: $('#cPhone').val(), Route: $('#cRoute').val(),
+                CreditLimit: parseFloat($('#cLimit').val()) || 0, CurrentDebt: parseFloat($('#cDebt').val()) || 0
+            }
+        }, function () { baoThanhCongVaTaiLai(window.NgonNgu.savedSuccess || 'OK'); });
+    });
+
+    $('.btn-del-cust').on('click', function () {
+        xacNhanXoa($(this).data('name'), '/FeedMaster?handler=DeleteCustomer&code=' + encodeURIComponent($(this).data('code')));
+    });
+</script>
+}

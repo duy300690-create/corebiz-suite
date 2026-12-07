@@ -5,6 +5,7 @@ namespace CoreBiz.Erp.Api.Services;
 
 public class ProductionService(IAuditLogService auditLog) : IProductionService
 {
+    private readonly object _sync = new();
     private readonly List<ProductionOrderDto> _orders =
     [
         new()
@@ -48,33 +49,43 @@ public class ProductionService(IAuditLogService auditLog) : IProductionService
     private int _nextOrderNumber = 4;
 
     public Task<IReadOnlyList<ProductionOrderDto>> GetAllAsync()
-        => Task.FromResult<IReadOnlyList<ProductionOrderDto>>(_orders.ToList());
+    {
+        lock (_sync) { return Task.FromResult<IReadOnlyList<ProductionOrderDto>>(_orders.ToList()); }
+    }
 
     public Task<ProductionOrderDto> CreateAsync(ProductionOrderDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.OrderCode))
+        lock (_sync)
         {
-            dto.OrderCode = $"LSX-2026-{_nextOrderNumber++:D3}";
+            if (string.IsNullOrWhiteSpace(dto.OrderCode))
+            {
+                dto.OrderCode = $"LSX-2026-{_nextOrderNumber++:D3}";
+            }
+
+            _orders.Insert(0, dto);
         }
 
-        _orders.Insert(0, dto);
         auditLog.Record("Quản đốc", "Sản xuất", "Tạo lệnh sản xuất", $"{dto.OrderCode}: {dto.ProductName} (SL: {dto.PlannedQuantity})");
         return Task.FromResult(dto);
     }
 
     public Task<ProductionOrderDto?> UpdateAsync(string orderCode, ProductionOrderDto dto)
     {
-        var existing = _orders.FirstOrDefault(o => o.OrderCode.Equals(orderCode, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult<ProductionOrderDto?>(null);
+        ProductionOrderDto? existing;
+        lock (_sync)
+        {
+            existing = _orders.FirstOrDefault(o => o.OrderCode.Equals(orderCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult<ProductionOrderDto?>(null);
 
-        existing.ProductName = dto.ProductName;
-        existing.PlannedQuantity = dto.PlannedQuantity;
-        existing.CompletedQuantity = dto.CompletedQuantity;
-        existing.StartDate = dto.StartDate;
-        existing.DueDate = dto.DueDate;
-        existing.Workshop = dto.Workshop;
-        existing.Priority = dto.Priority;
-        existing.Status = dto.Status;
+            existing.ProductName = dto.ProductName;
+            existing.PlannedQuantity = dto.PlannedQuantity;
+            existing.CompletedQuantity = dto.CompletedQuantity;
+            existing.StartDate = dto.StartDate;
+            existing.DueDate = dto.DueDate;
+            existing.Workshop = dto.Workshop;
+            existing.Priority = dto.Priority;
+            existing.Status = dto.Status;
+        }
 
         auditLog.Record("Quản đốc", "Sản xuất", "Cập nhật lệnh sản xuất", $"{existing.OrderCode}: {existing.CompletedQuantity}/{existing.PlannedQuantity} ({existing.Status})");
         return Task.FromResult<ProductionOrderDto?>(existing);
@@ -82,10 +93,15 @@ public class ProductionService(IAuditLogService auditLog) : IProductionService
 
     public Task<bool> DeleteAsync(string orderCode)
     {
-        var existing = _orders.FirstOrDefault(o => o.OrderCode.Equals(orderCode, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult(false);
+        ProductionOrderDto? existing;
+        lock (_sync)
+        {
+            existing = _orders.FirstOrDefault(o => o.OrderCode.Equals(orderCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult(false);
 
-        _orders.Remove(existing);
+            _orders.Remove(existing);
+        }
+
         auditLog.Record("Quản đốc", "Sản xuất", "Xóa lệnh sản xuất", $"{existing.OrderCode}: {existing.ProductName}");
         return Task.FromResult(true);
     }

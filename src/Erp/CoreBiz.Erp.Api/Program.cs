@@ -23,6 +23,7 @@ builder.Services.AddSingleton<IDashboardService, DashboardService>();
 builder.Services.AddSingleton<ITradeDossierService, TradeDossierService>();
 builder.Services.AddSingleton<IInvoiceService, InvoiceService>();
 builder.Services.AddSingleton<IGlobalSearchService, GlobalSearchService>();
+builder.Services.AddSingleton<IFeedDistributionService, FeedDistributionService>();
 
 var app = builder.Build();
 

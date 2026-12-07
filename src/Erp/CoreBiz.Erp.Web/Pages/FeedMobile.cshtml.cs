@@ -1,0 +1,34 @@
+using CoreBiz.Erp.Web.Services;
+using CoreBiz.Shared.Contracts.Erp;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace CoreBiz.Erp.Web.Pages;
+
+public class FeedMobileModel(FeedErpApiService feedApi) : PageModel
+{
+    public List<FeedSalesOrderDto> PendingOrders { get; set; } = [];
+    public List<PondDiaryAlertDto> PondAlerts { get; set; } = [];
+    public List<FeedCustomerDto> Customers { get; set; } = [];
+    public List<FeedSkuDto> Skus { get; set; } = [];
+
+    public async Task OnGetAsync()
+    {
+        try
+        {
+            var dash = await feedApi.GetDashboardAsync();
+            PondAlerts = dash.PondAlerts;
+            PendingOrders = (await feedApi.GetOrdersAsync()).Where(o => o.Status == "Chờ duyệt vượt hạn mức").ToList();
+            Customers = await feedApi.GetCustomersAsync();
+            Skus = await feedApi.GetSkusAsync();
+        }
+        catch { }
+    }
+
+    public async Task<IActionResult> OnPostApproveAsync(string orderCode, bool approved, string note)
+    {
+        await feedApi.ApproveOrderAsync(orderCode, approved, note ?? "");
+        return new OkResult();
+    }
+}
+

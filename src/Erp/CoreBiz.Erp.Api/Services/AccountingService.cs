@@ -5,6 +5,7 @@ namespace CoreBiz.Erp.Api.Services;
 
 public class AccountingService(IAuditLogService auditLog) : IAccountingService
 {
+    private readonly object _sync = new();
     private readonly List<AccountingVoucherDto> _vouchers =
     [
         new()
@@ -42,32 +43,42 @@ public class AccountingService(IAuditLogService auditLog) : IAccountingService
     private int _nextVoucherNumber = 4;
 
     public Task<IReadOnlyList<AccountingVoucherDto>> GetAllAsync()
-        => Task.FromResult<IReadOnlyList<AccountingVoucherDto>>(_vouchers.ToList());
+    {
+        lock (_sync) { return Task.FromResult<IReadOnlyList<AccountingVoucherDto>>(_vouchers.ToList()); }
+    }
 
     public Task<AccountingVoucherDto> CreateAsync(AccountingVoucherDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.VoucherCode))
+        lock (_sync)
         {
-            var prefix = dto.Type == "Phiếu thu" ? "PT" : dto.Type == "Phiếu chi" ? "PC" : "KT";
-            dto.VoucherCode = $"{prefix}-2026-{_nextVoucherNumber++:D3}";
+            if (string.IsNullOrWhiteSpace(dto.VoucherCode))
+            {
+                var prefix = dto.Type == "Phiếu thu" ? "PT" : dto.Type == "Phiếu chi" ? "PC" : "KT";
+                dto.VoucherCode = $"{prefix}-2026-{_nextVoucherNumber++:D3}";
+            }
+
+            _vouchers.Insert(0, dto);
         }
 
-        _vouchers.Insert(0, dto);
         auditLog.Record("Kế toán", "Kế toán", $"Tạo {dto.Type}", $"{dto.VoucherCode}: {dto.Amount:N0} đ - {dto.Description}");
         return Task.FromResult(dto);
     }
 
     public Task<AccountingVoucherDto?> UpdateAsync(string voucherCode, AccountingVoucherDto dto)
     {
-        var existing = _vouchers.FirstOrDefault(v => v.VoucherCode.Equals(voucherCode, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult<AccountingVoucherDto?>(null);
+        AccountingVoucherDto? existing;
+        lock (_sync)
+        {
+            existing = _vouchers.FirstOrDefault(v => v.VoucherCode.Equals(voucherCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult<AccountingVoucherDto?>(null);
 
-        existing.VoucherDate = dto.VoucherDate;
-        existing.Type = dto.Type;
-        existing.Category = dto.Category;
-        existing.Description = dto.Description;
-        existing.Amount = dto.Amount;
-        existing.Status = dto.Status;
+            existing.VoucherDate = dto.VoucherDate;
+            existing.Type = dto.Type;
+            existing.Category = dto.Category;
+            existing.Description = dto.Description;
+            existing.Amount = dto.Amount;
+            existing.Status = dto.Status;
+        }
 
         auditLog.Record("Kế toán", "Kế toán", "Sửa chứng từ", $"{existing.VoucherCode}: {existing.Amount:N0} đ ({existing.Status})");
         return Task.FromResult<AccountingVoucherDto?>(existing);
@@ -75,10 +86,15 @@ public class AccountingService(IAuditLogService auditLog) : IAccountingService
 
     public Task<bool> DeleteAsync(string voucherCode)
     {
-        var existing = _vouchers.FirstOrDefault(v => v.VoucherCode.Equals(voucherCode, StringComparison.OrdinalIgnoreCase));
-        if (existing is null) return Task.FromResult(false);
+        AccountingVoucherDto? existing;
+        lock (_sync)
+        {
+            existing = _vouchers.FirstOrDefault(v => v.VoucherCode.Equals(voucherCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult(false);
 
-        _vouchers.Remove(existing);
+            _vouchers.Remove(existing);
+        }
+
         auditLog.Record("Kế toán", "Kế toán", "Xóa chứng từ", $"{existing.VoucherCode} - {existing.Description}");
         return Task.FromResult(true);
     }
@@ -86,32 +102,35 @@ public class AccountingService(IAuditLogService auditLog) : IAccountingService
     public Task<int> ImportAsync(IReadOnlyList<AccountingVoucherDto> items)
     {
         var importedCount = 0;
-        foreach (var item in items)
+        lock (_sync)
         {
-            if (item.Amount <= 0 && string.IsNullOrWhiteSpace(item.Description)) continue;
-
-            if (string.IsNullOrWhiteSpace(item.VoucherCode))
+            foreach (var item in items)
             {
-                var prefix = item.Type == "Phiếu thu" ? "PT" : item.Type == "Phiếu chi" ? "PC" : "KT";
-                item.VoucherCode = $"{prefix}-2026-{_nextVoucherNumber++:D3}";
-            }
+                if (item.Amount <= 0 && string.IsNullOrWhiteSpace(item.Description)) continue;
 
-            var existing = _vouchers.FirstOrDefault(v => v.VoucherCode.Equals(item.VoucherCode, StringComparison.OrdinalIgnoreCase));
-            if (existing is not null)
-            {
-                existing.VoucherDate = item.VoucherDate;
-                existing.Type = item.Type;
-                existing.Category = item.Category;
-                existing.Description = item.Description;
-                existing.Amount = item.Amount;
-                existing.Status = item.Status;
-            }
-            else
-            {
-                _vouchers.Insert(0, item);
-            }
+                if (string.IsNullOrWhiteSpace(item.VoucherCode))
+                {
+                    var prefix = item.Type == "Phiếu thu" ? "PT" : item.Type == "Phiếu chi" ? "PC" : "KT";
+                    item.VoucherCode = $"{prefix}-2026-{_nextVoucherNumber++:D3}";
+                }
 
-            importedCount++;
+                var existing = _vouchers.FirstOrDefault(v => v.VoucherCode.Equals(item.VoucherCode, StringComparison.OrdinalIgnoreCase));
+                if (existing is not null)
+                {
+                    existing.VoucherDate = item.VoucherDate;
+                    existing.Type = item.Type;
+                    existing.Category = item.Category;
+                    existing.Description = item.Description;
+                    existing.Amount = item.Amount;
+                    existing.Status = item.Status;
+                }
+                else
+                {
+                    _vouchers.Insert(0, item);
+                }
+
+                importedCount++;
+            }
         }
 
         if (importedCount > 0)
