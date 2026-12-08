@@ -1,0 +1,160 @@
+@model CatalogViewModel
+@{
+    ViewData["Title"] = "Danh sách Sản phẩm";
+}
+
+<section class="py-4 bg-navy text-white">
+    <div class="container">
+        <h2 class="fw-bold mb-1">Kho Sản Phẩm Thức Ăn Thủy Hải Sản</h2>
+        <div class="small opacity-75">Tìm kiếm và lọc nhanh theo vật nuôi, giai đoạn phát triển, thương hiệu và mức giá</div>
+    </div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        <div class="row g-4">
+            <!-- SIDEBAR BỘ LỌC BÊN TRÁI -->
+            <div class="col-lg-3">
+                <form method="get" asp-controller="Products" asp-action="Index" class="bg-white border rounded-4 p-3 shadow-sm">
+                    <h6 class="fw-bold text-navy mb-3"><i class="bi bi-funnel me-1 text-aqua"></i> Bộ lọc sản phẩm</h6>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Từ khóa</label>
+                        <input type="text" name="keyword" value="@Model.Keyword" class="form-control form-control-sm" placeholder="Mã, tên cám..." />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Vật nuôi</label>
+                        <select name="species" class="form-select form-select-sm">
+                            <option value="">Tất cả vật nuôi</option>
+                            @foreach (var sp in Model.AllSpecies)
+                            {
+                                <option value="@sp" selected="@(Model.Species == sp)">@sp</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Giai đoạn nuôi</label>
+                        <select name="stage" class="form-select form-select-sm">
+                            <option value="">Tất cả giai đoạn</option>
+                            @foreach (var st in Model.AllStages)
+                            {
+                                <option value="@st" selected="@(Model.Stage == st)">@st</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Thương hiệu</label>
+                        <select name="brand" class="form-select form-select-sm">
+                            <option value="">Tất cả thương hiệu</option>
+                            @foreach (var br in Model.AllBrands)
+                            {
+                                <option value="@br" selected="@(Model.Brand == br)">@br</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Khoảng giá lẻ / bao</label>
+                        <select name="priceRange" class="form-select form-select-sm">
+                            <option value="">Tất cả mức giá</option>
+                            <option value="under400" selected="@(Model.PriceRange == "under400")">Dưới 400.000đ</option>
+                            <option value="400to600" selected="@(Model.PriceRange == "400to600")">400.000đ – 600.000đ</option>
+                            <option value="over600" selected="@(Model.PriceRange == "over600")">Trên 600.000đ</option>
+                        </select>
+                    </div>
+
+                    <input type="hidden" name="category" value="@Model.Category" />
+                    <input type="hidden" name="sort" value="@Model.Sort" />
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-navy btn-sm rounded-pill">Áp dụng bộ lọc</button>
+                        <a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill">Xóa bộ lọc</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- DANH SÁCH SẢN PHẨM BÊN PHẢI -->
+            <div class="col-lg-9">
+                <div class="d-flex flex-wrap justify-content-between align-items-center bg-white border rounded-4 p-3 mb-3 gap-2">
+                    <div class="small">
+                        Hiển thị <strong>@Model.Products.Count</strong> sản phẩm
+                        @if (!string.IsNullOrWhiteSpace(Model.Category))
+                        {
+                            <span class="badge bg-info text-dark ms-1">@Model.Category</span>
+                        }
+                    </div>
+
+                    <form method="get" asp-controller="Products" asp-action="Index" class="d-flex align-items-center gap-2">
+                        <input type="hidden" name="keyword" value="@Model.Keyword" />
+                        <input type="hidden" name="category" value="@Model.Category" />
+                        <input type="hidden" name="species" value="@Model.Species" />
+                        <input type="hidden" name="stage" value="@Model.Stage" />
+                        <input type="hidden" name="brand" value="@Model.Brand" />
+                        <input type="hidden" name="priceRange" value="@Model.PriceRange" />
+                        <label class="small text-muted text-nowrap">Sắp xếp:</label>
+                        <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="newest" selected="@(Model.Sort == "newest")">Mới nhất</option>
+                            <option value="price_asc" selected="@(Model.Sort == "price_asc")">Giá tăng dần</option>
+                            <option value="price_desc" selected="@(Model.Sort == "price_desc")">Giá giảm dần</option>
+                            <option value="protein_desc" selected="@(Model.Sort == "protein_desc")">Độ đạm cao nhất</option>
+                        </select>
+                    </form>
+                </div>
+
+                @if (Model.Products.Count == 0)
+                {
+                    <div class="alert alert-info">Không tìm thấy sản phẩm phù hợp với tiêu chí lọc.</div>
+                }
+                else
+                {
+                    <div class="row g-3">
+                        @foreach (var p in Model.Products)
+                        {
+                            <div class="col-12 col-sm-6 col-xl-4">
+                                <div class="aq-product-card h-100 d-flex flex-column justify-content-between">
+                                    <div>
+                                        <a asp-controller="Products" asp-action="Detail" asp-route-id="@p.Id" class="aq-product-img-wrap d-block">
+                                            <img src="@p.ImageUrl" alt="@p.Name" loading="lazy" />
+                                            <span class="aq-protein-badge">@(p.ProteinPercent > 0 ? $"{p.ProteinPercent}% Đạm" : p.Badge)</span>
+                                            <span class="aq-pack-badge">@p.PackSpec</span>
+                                        </a>
+                                        <div class="p-3">
+                                            <div class="d-flex justify-content-between small text-muted mb-1">
+                                                <span class="fw-bold text-aqua">@p.Brand</span>
+                                                <span>@p.Species • @p.Stage</span>
+                                            </div>
+                                            <h3 class="h6 fw-bold mb-2">
+                                                <a asp-controller="Products" asp-action="Detail" asp-route-id="@p.Id" class="text-decoration-none text-navy">@p.Name</a>
+                                            </h3>
+                                            <p class="small text-secondary mb-2">@p.ShortDesc</p>
+                                        </div>
+                                    </div>
+                                    <div class="px-3 pb-3 pt-2 border-top bg-light-subtle">
+                                        <div class="d-flex justify-content-between mb-1 small">
+                                            <span class="text-muted">Giá lẻ:</span>
+                                            <strong class="text-navy">@p.RetailPrice.ToString("#,##0")đ</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-2 small">
+                                            <span class="text-muted">Giá đại lý:</span>
+                                            <strong class="text-danger">@p.DealerPrice.ToString("#,##0")đ</strong>
+                                        </div>
+                                        <div class="d-flex gap-2">
+                                            <a asp-controller="Products" asp-action="Detail" asp-route-id="@p.Id" class="btn btn-outline-secondary btn-sm px-3">Chi tiết</a>
+                                            <button type="button" class="btn btn-cta-orange btn-sm flex-grow-1 btn-add-cart" data-id="@p.Id">
+                                                <i class="bi bi-cart-plus me-1"></i> Thêm vào giỏ
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+

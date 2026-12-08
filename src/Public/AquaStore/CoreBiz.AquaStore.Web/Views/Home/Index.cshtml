@@ -1,0 +1,221 @@
+@model HomeViewModel
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+
+<!-- HERO BANNER -->
+<section class="aq-hero">
+    <div class="container">
+        <div class="row align-items-center gy-4">
+            <div class="col-lg-7">
+                <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold mb-3">
+                    <i class="bi bi-stars me-1"></i> PHÂN PHỐI THỨC ĂN THỦY HẢI SẢN CHUYÊN NGHIỆP
+                </span>
+                <h1 class="display-5 fw-bold lh-sm mb-3">
+                    Dinh Dưỡng Tối Ưu Cho <span class="text-info">Tôm Khỏe, Cá Lớn Nhanh</span> — Hạ FCR Vượt Trội
+                </h1>
+                <p class="lead opacity-75 mb-4">
+                    Cung ứng trực tiếp thức ăn tôm thẻ, tôm sú, cá tra, cá biển &amp; khoáng vi sinh từ các thương hiệu hàng đầu (CP, Cargill, Grobest, Uni-President, De Heus) với giá sỉ tận ao.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a asp-controller="Products" asp-action="Index" class="btn btn-cta-orange btn-lg rounded-pill px-4 shadow">
+                        <i class="bi bi-grid-3x3-gap me-1"></i> Khám phá sản phẩm
+                    </a>
+                    <button type="button" class="btn btn-outline-light btn-lg rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#quickQuoteModal">
+                        <i class="bi bi-headset me-1"></i> Tư vấn kỹ thuật miễn phí
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="aq-hero-card p-4">
+                    <div class="small text-info fw-bold text-uppercase mb-2">Ưu đãi Đại lý &amp; Trang trại</div>
+                    <h4 class="fw-bold mb-3">Chiết khấu tự động theo số lượng bao</h4>
+                    <div class="d-grid gap-2 small">
+                        <div class="p-3 rounded-3 bg-white bg-opacity-10 d-flex justify-content-between">
+                            <span>Mua lẻ (1 – 9 bao)</span>
+                            <strong>Giá niêm yết chuẩn</strong>
+                        </div>
+                        <div class="p-3 rounded-3 bg-white bg-opacity-10 d-flex justify-content-between">
+                            <span>Mua sỉ (10 – 49 bao)</span>
+                            <strong class="text-warning">Giảm ngay 5%</strong>
+                        </div>
+                        <div class="p-3 rounded-3 bg-white bg-opacity-10 d-flex justify-content-between">
+                            <span>Đại lý / Trại lớn (≥ 50 bao)</span>
+                            <strong class="text-info">Giảm sâu 10% + Công nợ vụ</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- TRUST BADGES -->
+<section class="aq-trust-strip py-4">
+    <div class="container">
+        <div class="row g-3">
+            <div class="col-6 col-lg-3">
+                <div class="aq-trust-item">
+                    <div class="aq-trust-icon"><i class="bi bi-truck"></i></div>
+                    <div>
+                        <div class="fw-bold small text-navy">Giao hàng tận ao 24h</div>
+                        <div class="text-muted" style="font-size:12px;">Xe tải &amp; ghe sà lan linh hoạt</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="aq-trust-item">
+                    <div class="aq-trust-icon"><i class="bi bi-patch-check-fill"></i></div>
+                    <div>
+                        <div class="fw-bold small text-navy">Hàng chính hãng 100%</div>
+                        <div class="text-muted" style="font-size:12px;">Lô mới xuất xưởng chuẩn FEFO</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="aq-trust-item">
+                    <div class="aq-trust-icon"><i class="bi bi-percent"></i></div>
+                    <div>
+                        <div class="fw-bold small text-navy">Chiết khấu đại lý hấp dẫn</div>
+                        <div class="text-muted" style="font-size:12px;">Thưởng sản lượng theo tháng/vụ</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="aq-trust-item">
+                    <div class="aq-trust-icon"><i class="bi bi-headset"></i></div>
+                    <div>
+                        <div class="fw-bold small text-navy">Hỗ trợ kỹ thuật 24/7</div>
+                        <div class="text-muted" style="font-size:12px;">Kỹ sư thủy sản đồng hành tận trại</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- DANH MỤC NỔI BẬT -->
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <div class="small fw-bold text-aqua text-uppercase">Danh mục ngành hàng</div>
+                <h2 class="fw-bold text-navy mb-0">Chọn nhanh theo đối tượng nuôi</h2>
+            </div>
+            <a asp-controller="Products" asp-action="Index" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                Xem tất cả (12 sản phẩm) <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row g-3 mb-5">
+            <div class="col-md-4">
+                <a asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Tôm" class="aq-category-card">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="aq-trust-icon" style="width:54px;height:54px;font-size:24px;"><i class="bi bi-water"></i></div>
+                        <div>
+                            <h5 class="fw-bold text-navy mb-1">Thức ăn Tôm thẻ &amp; Tôm sú</h5>
+                            <div class="small text-secondary">Độ đạm 38% – 43% • Cỡ viên 0.3mm đến 2.5mm</div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Cá" class="aq-category-card">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="aq-trust-icon" style="width:54px;height:54px;font-size:24px;"><i class="bi bi-tsunami"></i></div>
+                        <div>
+                            <h5 class="fw-bold text-navy mb-1">Thức ăn Cá tra, Rô phi, Cá biển</h5>
+                            <div class="small text-secondary">Viên nổi &amp; chìm chậm • Tỷ lệ thịt cao</div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a asp-controller="Products" asp-action="Index" asp-route-category="Khoáng & Dinh dưỡng bổ sung" class="aq-category-card">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="aq-trust-icon" style="width:54px;height:54px;font-size:24px;"><i class="bi bi-droplet-half"></i></div>
+                        <div>
+                            <h5 class="fw-bold text-navy mb-1">Khoáng tạt &amp; Men vi sinh</h5>
+                            <div class="small text-secondary">Sạch đáy ao, cứng vỏ nhanh, hỗ trợ tiêu hóa</div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- SẢN PHẨM BÁN CHẠY -->
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <div class="small fw-bold text-aqua text-uppercase">Sản phẩm bán chạy</div>
+                <h2 class="fw-bold text-navy mb-0">Thức ăn thủy sản được tin dùng nhất</h2>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var item in Model.BestSellers)
+            {
+                <partial name="_ProductCard" model="item" />
+            }
+        </div>
+    </div>
+</section>
+
+<!-- GÓC KỸ THUẬT & QUY TRÌNH NUÔI -->
+<section class="py-5 bg-white border-top">
+    <div class="container">
+        <div class="mb-4">
+            <div class="small fw-bold text-aqua text-uppercase">Góc kỹ thuật &amp; Quy trình nuôi</div>
+            <h2 class="fw-bold text-navy mb-0">Kinh nghiệm tối ưu năng suất ao nuôi</h2>
+        </div>
+
+        <div class="row g-4">
+            @foreach (var art in Model.Articles)
+            {
+                <div class="col-md-4">
+                    <div class="aq-product-card h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="aq-product-img-wrap" style="height:180px;">
+                                <img src="@art.ImageUrl" alt="@art.Title" loading="lazy" />
+                                <span class="aq-protein-badge">@art.Category</span>
+                            </div>
+                            <div class="p-3">
+                                <div class="small text-muted mb-1"><i class="bi bi-clock me-1"></i>@art.ReadTime</div>
+                                <h5 class="h6 fw-bold text-navy mb-2">@art.Title</h5>
+                                <p class="small text-secondary mb-0">@art.Summary</p>
+                            </div>
+                        </div>
+                        <div class="px-3 pb-3">
+                            <button type="button"
+                                    class="btn btn-link p-0 text-decoration-none fw-bold small text-aqua btn-read-article"
+                                    data-title="@art.Title"
+                                    data-category="@art.Category"
+                                    data-content="@art.Content"
+                                    data-image="@art.ImageUrl">
+                                Đọc hướng dẫn chi tiết <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Modal đọc bài viết kỹ thuật -->
+<div class="modal fade" id="articleModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-navy text-white">
+                <h5 id="articleModalTitle" class="modal-title fw-bold"></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <img id="articleModalImg" src="" alt="" class="img-fluid rounded-3 mb-3 w-100" style="max-height:240px;object-fit:cover;" />
+                <span id="articleModalCategory" class="badge bg-info text-dark mb-2"></span>
+                <p id="articleModalContent" class="text-dark lh-lg mb-0"></p>
+            </div>
+        </div>
+    </div>
+</div>
+

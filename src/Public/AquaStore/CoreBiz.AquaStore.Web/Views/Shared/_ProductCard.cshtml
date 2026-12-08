@@ -1,0 +1,55 @@
+@model AquaProductDto
+
+<div class="col-12 col-sm-6 col-lg-3">
+    <div class="aq-product-card h-100 d-flex flex-column justify-content-between">
+        <div>
+            <a asp-controller="Products" asp-action="Detail" asp-route-id="@Model.Id" class="aq-product-img-wrap d-block">
+                <img src="@Model.ImageUrl" alt="@Model.Name" loading="lazy" />
+                @if (Model.ProteinPercent > 0)
+                {
+                    <span class="aq-protein-badge">@Model.ProteinPercent% Đạm</span>
+                }
+                else
+                {
+                    <span class="aq-protein-badge bg-info text-dark">@Model.Badge</span>
+                }
+                <span class="aq-pack-badge">@Model.PackSpec</span>
+            </a>
+
+            <div class="p-3">
+                <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
+                    <span class="fw-bold text-aqua">@Model.Brand</span>
+                    <span>@Model.Species</span>
+                </div>
+                <h3 class="h6 fw-bold mb-2">
+                    <a asp-controller="Products" asp-action="Detail" asp-route-id="@Model.Id" class="text-decoration-none text-navy">
+                        @Model.Name
+                    </a>
+                </h3>
+                <p class="small text-secondary mb-3" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+                    @Model.ShortDesc
+                </p>
+            </div>
+        </div>
+
+        <div class="px-3 pb-3 pt-2 border-top bg-light-subtle">
+            <div class="d-flex justify-content-between align-items-baseline mb-1">
+                <span class="small text-muted">Giá lẻ:</span>
+                <span class="fw-bold text-navy fs-6">@Model.RetailPrice.ToString("#,##0")đ</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-baseline mb-3">
+                <span class="small text-muted">Giá sỉ (≥10 bao):</span>
+                <span class="fw-bold text-danger small">@Model.WholesalePrice.ToString("#,##0")đ</span>
+            </div>
+            <div class="d-flex gap-2">
+                <a asp-controller="Products" asp-action="Detail" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm px-3">
+                    Chi tiết
+                </a>
+                <button type="button" class="btn btn-cta-orange btn-sm flex-grow-1 btn-add-cart" data-id="@Model.Id">
+                    <i class="bi bi-cart-plus me-1"></i> Thêm vào giỏ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+

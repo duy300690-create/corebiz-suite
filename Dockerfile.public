@@ -6,18 +6,18 @@ WORKDIR /src
 
 COPY CoreBiz.sln ./
 COPY src/Shared/CoreBiz.Shared.Contracts/CoreBiz.Shared.Contracts.csproj src/Shared/CoreBiz.Shared.Contracts/
-COPY src/Public/CoreBiz.Public.Api/CoreBiz.Public.Api.csproj src/Public/CoreBiz.Public.Api/
-COPY src/Public/CoreBiz.Public.Web/CoreBiz.Public.Web.csproj src/Public/CoreBiz.Public.Web/
+COPY src/Public/AquaPR/CoreBiz.Public.Api/CoreBiz.Public.Api.csproj src/Public/AquaPR/CoreBiz.Public.Api/
+COPY src/Public/AquaPR/CoreBiz.Public.Web/CoreBiz.Public.Web.csproj src/Public/AquaPR/CoreBiz.Public.Web/
 
-RUN dotnet restore src/Public/CoreBiz.Public.Api/CoreBiz.Public.Api.csproj \
-    && dotnet restore src/Public/CoreBiz.Public.Web/CoreBiz.Public.Web.csproj
+RUN dotnet restore src/Public/AquaPR/CoreBiz.Public.Api/CoreBiz.Public.Api.csproj \
+    && dotnet restore src/Public/AquaPR/CoreBiz.Public.Web/CoreBiz.Public.Web.csproj
 
 COPY src/Shared/CoreBiz.Shared.Contracts/ src/Shared/CoreBiz.Shared.Contracts/
-COPY src/Public/CoreBiz.Public.Api/ src/Public/CoreBiz.Public.Api/
-COPY src/Public/CoreBiz.Public.Web/ src/Public/CoreBiz.Public.Web/
+COPY src/Public/AquaPR/CoreBiz.Public.Api/ src/Public/AquaPR/CoreBiz.Public.Api/
+COPY src/Public/AquaPR/CoreBiz.Public.Web/ src/Public/AquaPR/CoreBiz.Public.Web/
 
-RUN dotnet publish src/Public/CoreBiz.Public.Api/CoreBiz.Public.Api.csproj -c Release -o /app/api --no-restore \
-    && dotnet publish src/Public/CoreBiz.Public.Web/CoreBiz.Public.Web.csproj -c Release -o /app/web --no-restore
+RUN dotnet publish src/Public/AquaPR/CoreBiz.Public.Api/CoreBiz.Public.Api.csproj -c Release -o /app/api --no-restore \
+    && dotnet publish src/Public/AquaPR/CoreBiz.Public.Web/CoreBiz.Public.Web.csproj -c Release -o /app/web --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
@@ -31,4 +31,3 @@ ENV PublicApi__BaseUrl=http://127.0.0.1:5102
 EXPOSE 10000
 
 ENTRYPOINT ["sh", "-c", "ASPNETCORE_URLS=http://127.0.0.1:5102 dotnet /app/api/CoreBiz.Public.Api.dll & sleep 2 && cd /app/web && ASPNETCORE_URLS=http://0.0.0.0:${PORT:-10000} exec dotnet /app/web/CoreBiz.Public.Web.dll"]
-

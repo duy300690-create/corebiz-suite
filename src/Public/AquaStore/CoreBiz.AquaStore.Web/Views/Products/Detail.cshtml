@@ -1,0 +1,155 @@
+@model ProductDetailViewModel
+@{
+    var p = Model.Product;
+    ViewData["Title"] = p.Name;
+}
+
+<section class="py-4">
+    <div class="container">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb small">
+                <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                <li class="breadcrumb-item"><a asp-controller="Products" asp-action="Index" asp-route-category="@p.Category">@p.Category</a></li>
+                <li class="breadcrumb-item active">@p.Code</li>
+            </ol>
+        </nav>
+
+        <div class="row g-4 mb-5">
+            <div class="col-lg-5">
+                <div class="bg-white border rounded-4 overflow-hidden shadow-sm">
+                    <img src="@p.ImageUrl" alt="@p.Name" class="w-100" style="height:360px;object-fit:cover;" />
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <span class="badge bg-navy">@p.Brand</span>
+                        <span class="badge bg-info text-dark">@p.Species</span>
+                        <span class="badge bg-warning text-dark">@p.Stage</span>
+                        <span class="badge bg-light text-dark border">Mã: @p.Code</span>
+                    </div>
+
+                    <h1 class="h3 fw-bold text-navy mb-2">@p.Name</h1>
+                    <p class="text-secondary mb-3">@p.ShortDesc</p>
+
+                    <!-- BẢNG CHÍNH SÁCH GIÁ THEO SỐ LƯỢNG -->
+                    <div class="row g-2 mb-4 text-center">
+                        <div class="col-4">
+                            <div class="p-2 border rounded-3 bg-light">
+                                <div class="small text-muted">Mua lẻ (1–9 bao)</div>
+                                <div class="fw-bold text-navy fs-6">@p.RetailPrice.ToString("#,##0")đ</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 border border-info rounded-3 bg-info bg-opacity-10">
+                                <div class="small text-muted">Mua sỉ (10–49 bao)</div>
+                                <div class="fw-bold text-navy fs-6">@p.WholesalePrice.ToString("#,##0")đ</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 border border-warning rounded-3 bg-warning bg-opacity-10">
+                                <div class="small text-muted">Đại lý (≥ 50 bao)</div>
+                                <div class="fw-bold text-danger fs-6">@p.DealerPrice.ToString("#,##0")đ</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CHỌN SỐ LƯỢNG & QUY ĐỔI KG + THÀNH TIỀN TỰ ĐỘNG -->
+                    <div class="p-3 rounded-4 border bg-light mb-3">
+                        <div class="row g-3 align-items-center">
+                            <div class="col-sm-5">
+                                <label class="form-label small fw-bold mb-1">Số lượng đặt (@p.PackSpec)</label>
+                                <div class="input-group">
+                                    <button id="btnQtyMinus" type="button" class="btn btn-outline-secondary">−</button>
+                                    <input id="detailQtyInput"
+                                           type="number"
+                                           class="form-control text-center fw-bold"
+                                           value="10"
+                                           min="1"
+                                           data-kg="@p.WeightKgPerPack"
+                                           data-retail="@p.RetailPrice"
+                                           data-wholesale="@p.WholesalePrice"
+                                           data-dealer="@p.DealerPrice" />
+                                    <button id="btnQtyPlus" type="button" class="btn btn-outline-secondary">+</button>
+                                </div>
+                            </div>
+                            <div class="col-sm-7 small">
+                                <div>Tổng trọng lượng: <strong id="detailTotalKg" class="text-navy">250 kg</strong></div>
+                                <div>Mức giá áp dụng: <strong id="detailPriceTier" class="text-aqua">Giá Sỉ</strong> (<span id="detailUnitPrice"></span>/bao)</div>
+                                <div class="mt-1">Tạm tính: <strong id="detailTotalMoney" class="fs-5 text-danger"></strong></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <button id="btnDetailAddToCart" type="button" class="btn btn-cta-orange btn-lg rounded-pill px-4 flex-grow-1" data-id="@p.Id">
+                            <i class="bi bi-cart-plus me-1"></i> Thêm vào giỏ hàng
+                        </button>
+                        <a asp-controller="Cart" asp-action="Index" class="btn btn-navy btn-lg rounded-pill px-4">
+                            Xem giỏ &amp; Đặt ngay
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- THÔNG SỐ KỸ THUẬT & HƯỚNG DẪN CHO ĂN -->
+        <div class="row g-4 mb-5">
+            <div class="col-lg-6">
+                <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
+                    <h5 class="fw-bold text-navy mb-3"><i class="bi bi-clipboard-data text-aqua me-2"></i>Thông số kỹ thuật chi tiết</h5>
+                    <table class="table table-bordered table-sm small mb-0">
+                        <tbody>
+                            <tr><th class="bg-light" style="width:42%;">Độ đạm thô (Min)</th><td><strong>@(p.ProteinPercent > 0 ? $"{p.ProteinPercent}%" : "Khoáng / Vi sinh")</strong></td></tr>
+                            <tr><th class="bg-light">Độ ẩm (Max)</th><td>@p.MoistureMaxPercent%</td></tr>
+                            <tr><th class="bg-light">Kích cỡ viên</th><td>@p.PelletSizeMm</td></tr>
+                            <tr><th class="bg-light">Quy cách đóng gói</th><td>@p.PackSpec (@p.WeightKgPerPack kg)</td></tr>
+                            <tr><th class="bg-light">Hạn sử dụng</th><td>@p.ShelfLifeDays ngày kể từ NSX</td></tr>
+                            <tr><th class="bg-light">Khuyến nghị sử dụng</th><td>@p.UsageNote</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
+                    <h5 class="fw-bold text-navy mb-3"><i class="bi bi-calendar2-check text-aqua me-2"></i>Hướng dẫn cho ăn theo giai đoạn</h5>
+                    <table class="table table-bordered table-sm small mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Trọng lượng tôm/cá</th>
+                                <th>Tỷ lệ cho ăn</th>
+                                <th>Số cữ/ngày</th>
+                                <th>Cỡ viên</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var g in p.FeedingGuides)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@g.WeightRange</td>
+                                    <td class="text-danger fw-bold">@g.FeedRatePercent</td>
+                                    <td>@g.MealsPerDay</td>
+                                    <td>@g.PelletNote</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.RelatedProducts.Count > 0)
+        {
+            <h4 class="fw-bold text-navy mb-3">Sản phẩm cùng dòng liên quan</h4>
+            <div class="row g-4">
+                @foreach (var rel in Model.RelatedProducts)
+                {
+                    <partial name="_ProductCard" model="rel" />
+                }
+            </div>
+        }
+    </div>
+</section>
+

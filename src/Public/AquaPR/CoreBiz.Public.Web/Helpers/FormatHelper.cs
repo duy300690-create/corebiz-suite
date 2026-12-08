@@ -18,20 +18,20 @@ public static class FormatHelper
 
     public static string ProductImage(string? code) => (code ?? string.Empty).ToUpperInvariant() switch
     {
-        "AQ-TOM-42P-25" => "/images/aqua-slide-2.jpg",
-        "AQ-TOM-38P-25" => "/images/aqua-slide-1.jpg",
-        "AQ-CA-30P-25" => "/images/aqua-slide-3.jpg",
-        "AQ-CA-35P-25" => "/images/aqua-slide-2.jpg",
-        "AQ-BIO-MEN-01" => "/images/aqua-slide-1.jpg",
-        "AQ-MIN-KHOANG-10" => "/images/aqua-slide-3.jpg",
-        _ => "/images/aqua-slide-2.jpg"
+        "AQ-TOM-42P-25" => "/images/pr-shrimp-42.jpg",
+        "AQ-TOM-38P-25" => "/images/pr-shrimp-38.jpg",
+        "AQ-CA-30P-25" => "/images/pr-fish-30.jpg",
+        "AQ-CA-35P-25" => "/images/pr-fish-35.jpg",
+        "AQ-BIO-MEN-01" => "/images/pr-bio-01.jpg",
+        "AQ-MIN-KHOANG-10" => "/images/pr-min-10.jpg",
+        _ => "/images/pr-shrimp-42.jpg"
     };
 
     public static string NewsImage(string? slug, int index = 0) => (index % 3) switch
     {
-        0 => "/images/aqua-slide-1.jpg",
-        1 => "/images/aqua-slide-3.jpg",
-        _ => "/images/aqua-slide-2.jpg"
+        0 => "/images/pr-news-1.jpg",
+        1 => "/images/pr-news-2.jpg",
+        _ => "/images/pr-news-3.jpg"
     };
 
     public static string BadgeCss(string? badge) => (badge ?? string.Empty).Trim().ToLowerInvariant() switch

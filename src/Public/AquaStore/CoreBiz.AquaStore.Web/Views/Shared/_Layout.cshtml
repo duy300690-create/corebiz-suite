@@ -1,0 +1,205 @@
+@using System.Text.Json
+@inject IHttpContextAccessor HttpContextAccessor
+@{
+    var cartJson = HttpContextAccessor.HttpContext?.Session.GetString("AQUA_CART");
+    var cartItems = string.IsNullOrEmpty(cartJson)
+        ? new List<CartItemDto>()
+        : JsonSerializer.Deserialize<List<CartItemDto>>(cartJson) ?? new List<CartItemDto>();
+    var totalPacks = cartItems.Sum(x => x.Quantity);
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - AquaFeed Pro</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="~/css/site.css" rel="stylesheet" asp-append-version="true" />
+</head>
+<body>
+    <!-- Topbar liên hệ nhanh -->
+    <div class="aq-topbar py-2 d-none d-md-block">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+                <span><i class="bi bi-patch-check-fill text-info me-1"></i> Phân phối chính hãng Thức ăn Tôm • Cá • Chế phẩm ao nuôi</span>
+                <span class="opacity-25">|</span>
+                <span><i class="bi bi-truck me-1"></i> Giao hàng tận ao 24h</span>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <span><i class="bi bi-telephone-fill text-warning me-1"></i> Hotline Demo: <strong>1900 8899</strong></span>
+                <a asp-controller="Orders" asp-action="Lookup" class="text-info text-decoration-none fw-semibold">
+                    <i class="bi bi-search me-1"></i> Tra cứu đơn hàng
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navbar chính -->
+    <nav class="navbar navbar-expand-lg sticky-top aq-navbar py-2">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-navy" asp-controller="Home" asp-action="Index">
+                <span class="aq-brand-icon"><i class="bi bi-water"></i></span>
+                <span class="fs-5">AquaFeed <span class="text-aqua">Pro</span></span>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#aqMainNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="aqMainNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-lg-1">
+                    <li class="nav-item">
+                        <a class="nav-link @(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">Trang chủ</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Tôm">Thức ăn Tôm</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Cá">Thức ăn Cá</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-category="Khoáng & Dinh dưỡng bổ sung">Khoáng &amp; Dinh dưỡng</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @(currentController == "Orders" ? "active" : "")" asp-controller="Orders" asp-action="Lookup">Tra cứu đơn</a>
+                    </li>
+                </ul>
+
+                <!-- Thanh tìm kiếm nhanh -->
+                <form class="d-flex me-lg-3 mb-2 mb-lg-0" method="get" asp-controller="Products" asp-action="Index">
+                    <div class="input-group input-group-sm">
+                        <input type="text" name="keyword" class="form-control" placeholder="Tìm mã cám, CP, 42%..." style="min-width: 190px;" />
+                        <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
+                    </div>
+                </form>
+
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-cta-orange btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#quickQuoteModal">
+                        <i class="bi bi-file-earmark-text me-1"></i> Bảng giá sỉ
+                    </button>
+
+                    <a asp-controller="Cart" asp-action="Index" class="btn btn-navy btn-sm rounded-pill px-3 position-relative">
+                        <i class="bi bi-cart3 me-1"></i> Giỏ hàng
+                        <span id="navCartCount" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger @(totalPacks <= 0 ? "d-none" : "")">
+                            @totalPacks
+                        </span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        @RenderBody()
+    </main>
+
+    <!-- Footer -->
+    <footer class="aq-footer pt-5 pb-4 mt-5">
+        <div class="container">
+            <div class="row gy-4 pb-4 border-bottom border-white border-opacity-10">
+                <div class="col-lg-5">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="aq-brand-icon"><i class="bi bi-water"></i></span>
+                        <span class="fs-5 fw-bold text-white">AquaFeed Pro</span>
+                    </div>
+                    <p class="small mb-3">
+                        Hệ thống phân phối thức ăn tôm, cá tra, cá biển và chế phẩm sinh học hàng đầu (Bản Demo trình diễn B2B/B2C). Dữ liệu được khởi tạo sẵn trong bộ nhớ, chạy ngay không cần Database.
+                    </p>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <h6 class="text-white fw-bold mb-3">Danh mục chính</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2">
+                        <li><a asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Tôm">Thức ăn Tôm thẻ &amp; Tôm sú</a></li>
+                        <li><a asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Cá">Thức ăn Cá tra &amp; Cá biển</a></li>
+                        <li><a asp-controller="Products" asp-action="Index" asp-route-category="Khoáng & Dinh dưỡng bổ sung">Khoáng tạt &amp; Men vi sinh</a></li>
+                        <li><a asp-controller="Orders" asp-action="Lookup">Tra cứu đơn &amp; Báo giá sỉ</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-4">
+                    <h6 class="text-white fw-bold mb-3">Hỗ trợ khách hàng (Demo)</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2">
+                        <li><i class="bi bi-telephone-fill text-warning me-2"></i> Hotline: 1900 8899 (Demo)</li>
+                        <li><i class="bi bi-envelope-fill text-info me-2"></i> Email: kinhdoanh@aquafeedpro.demo</li>
+                        <li><i class="bi bi-geo-alt-fill text-info me-2"></i> Khu vực ĐBSCL &amp; Duyên hải Miền Trung</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="pt-3 d-flex flex-wrap justify-content-between small opacity-75">
+                <div>© @DateTime.Now.Year AquaFeed Pro • ASP.NET Core 10 MVC Demo</div>
+                <div>Bootstrap 5.3.9 • Vanilla JS</div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal Yêu cầu Báo giá Sỉ nhanh (B2B Quick Quote) -->
+    <div class="modal fade" id="quickQuoteModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-navy text-white">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-spreadsheet me-2 text-warning"></i>Nhận Bảng Giá Sỉ &amp; Chiết Khấu Đại Lý</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="quickQuoteModalForm">
+                    <div class="modal-body row g-3 small">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Tên Đại lý / Hộ nuôi *</label>
+                            <input id="qqName" class="form-control" placeholder="VD: Đại lý Thủy sản Minh Phát" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Số điện thoại / Zalo *</label>
+                            <input id="qqPhone" class="form-control" placeholder="0900..." required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Tỉnh / Khu vực ao nuôi</label>
+                            <input id="qqProvince" class="form-control" placeholder="VD: Bạc Liêu / Đồng Tháp" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Diện tích ao nuôi</label>
+                            <input id="qqArea" class="form-control" placeholder="VD: 3 ha (6 ao)" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Đối tượng nuôi chính</label>
+                            <select id="qqSpecies" class="form-select">
+                                <option>Tôm thẻ chân trắng</option>
+                                <option>Tôm sú</option>
+                                <option>Cá tra / Cá basa</option>
+                                <option>Cá rô phi / Cá biển</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Sản lượng dự kiến (Tấn/tháng)</label>
+                            <input id="qqTons" type="number" class="form-control" value="15" min="1" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Ghi chú thêm</label>
+                            <textarea id="qqNote" rows="2" class="form-control" placeholder="Cần báo giá hãng CP, Grobest, Cargill hoặc tư vấn cỡ viên..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-cta-orange px-4">Gửi yêu cầu báo giá sỉ</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast thông báo góc phải -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="storeToast" class="toast align-items-center text-bg-success border-0" role="alert">
+            <div class="d-flex">
+                <div id="storeToastBody" class="toast-body fw-semibold">Đã thêm vào giỏ hàng!</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+

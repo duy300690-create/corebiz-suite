@@ -1,0 +1,34 @@
+# =========================================================================
+# CoreBiz AquaStore (AquaStore.Api + AquaStore.Web chạy chung 1 Container)
+# =========================================================================
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY CoreBiz.sln ./
+COPY src/Shared/CoreBiz.Shared.Contracts/CoreBiz.Shared.Contracts.csproj src/Shared/CoreBiz.Shared.Contracts/
+COPY src/Public/AquaStore/CoreBiz.AquaStore.Api/CoreBiz.AquaStore.Api.csproj src/Public/AquaStore/CoreBiz.AquaStore.Api/
+COPY src/Public/AquaStore/CoreBiz.AquaStore.Web/CoreBiz.AquaStore.Web.csproj src/Public/AquaStore/CoreBiz.AquaStore.Web/
+
+RUN dotnet restore src/Public/AquaStore/CoreBiz.AquaStore.Api/CoreBiz.AquaStore.Api.csproj \
+    && dotnet restore src/Public/AquaStore/CoreBiz.AquaStore.Web/CoreBiz.AquaStore.Web.csproj
+
+COPY src/Shared/CoreBiz.Shared.Contracts/ src/Shared/CoreBiz.Shared.Contracts/
+COPY src/Public/AquaStore/CoreBiz.AquaStore.Api/ src/Public/AquaStore/CoreBiz.AquaStore.Api/
+COPY src/Public/AquaStore/CoreBiz.AquaStore.Web/ src/Public/AquaStore/CoreBiz.AquaStore.Web/
+
+RUN dotnet publish src/Public/AquaStore/CoreBiz.AquaStore.Api/CoreBiz.AquaStore.Api.csproj -c Release -o /app/api --no-restore \
+    && dotnet publish src/Public/AquaStore/CoreBiz.AquaStore.Web/CoreBiz.AquaStore.Web.csproj -c Release -o /app/web --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+
+COPY --from=build /app/api ./api
+COPY --from=build /app/web ./web
+
+ENV ASPNETCORE_ENVIRONMENT=Production
+ENV AquaStoreApi__BaseUrl=http://127.0.0.1:5103
+
+EXPOSE 10000
+
+ENTRYPOINT ["sh", "-c", "ASPNETCORE_URLS=http://127.0.0.1:5103 dotnet /app/api/CoreBiz.AquaStore.Api.dll & sleep 2 && cd /app/web && ASPNETCORE_URLS=http://0.0.0.0:${PORT:-10000} exec dotnet /app/web/CoreBiz.AquaStore.Web.dll"]
+

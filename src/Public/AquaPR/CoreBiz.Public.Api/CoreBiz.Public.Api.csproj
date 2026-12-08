@@ -11,7 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Shared\CoreBiz.Shared.Contracts\CoreBiz.Shared.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Shared\CoreBiz.Shared.Contracts\CoreBiz.Shared.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

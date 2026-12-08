@@ -1,0 +1,35 @@
+services:
+  corebiz-erp:
+    build:
+      context: .
+      dockerfile: Dockerfile.erp
+    ports:
+      - "5201:10000"
+    environment:
+      - PORT=10000
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ErpApi__BaseUrl=http://127.0.0.1:5101
+
+  corebiz-public:
+    build:
+      context: .
+      dockerfile: Dockerfile.public
+    ports:
+      - "5202:10000"
+    environment:
+      - PORT=10000
+      - ASPNETCORE_ENVIRONMENT=Production
+      - PublicApi__BaseUrl=http://127.0.0.1:5102
+      - ExternalUrls__ErpPortal=http://localhost:5201
+
+  corebiz-aquastore:
+    build:
+      context: .
+      dockerfile: Dockerfile.aquastore
+    ports:
+      - "5203:10000"
+    environment:
+      - PORT=10000
+      - ASPNETCORE_ENVIRONMENT=Production
+      - AquaStoreApi__BaseUrl=http://127.0.0.1:5103
+

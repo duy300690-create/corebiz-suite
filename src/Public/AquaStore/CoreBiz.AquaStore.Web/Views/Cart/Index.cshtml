@@ -1,0 +1,149 @@
+@model CartCheckoutViewModel
+@{
+    ViewData["Title"] = "Giỏ hàng & Đặt hàng nhanh";
+}
+
+<section class="py-4 bg-navy text-white">
+    <div class="container">
+        <h2 class="fw-bold mb-1">Giỏ Hàng &amp; Đặt Hàng Nhanh</h2>
+        <div class="small opacity-75">Tự động quy đổi tổng Kg/Tấn và áp dụng mức giá sỉ/đại lý theo số lượng bao</div>
+    </div>
+</section>
+
+<section class="py-4">
+    <div class="container">
+        @if (Model.CompletedOrder is not null)
+        {
+            var o = Model.CompletedOrder;
+            <div class="bg-white border border-success rounded-4 p-4 p-lg-5 shadow-sm text-center mx-auto" style="max-width:720px;">
+                <div class="display-4 text-success mb-2"><i class="bi bi-check-circle-fill"></i></div>
+                <h2 class="fw-bold text-navy mb-2">Đặt hàng thành công!</h2>
+                <p class="text-secondary mb-3">Đơn hàng demo của bạn đã được ghi nhận vào hệ thống.</p>
+                <div class="p-3 rounded-4 bg-light border text-start small mb-4">
+                    <div>Mã đơn hàng: <strong class="text-danger fs-6">@o.OrderCode</strong></div>
+                    <div>Khách hàng: <strong>@o.CustomerName</strong> • SĐT: <strong>@o.Phone</strong></div>
+                    <div>Địa chỉ giao: <strong>@o.DeliveryAddress</strong></div>
+                    <div>Thanh toán: <strong>@o.PaymentMethod</strong></div>
+                    <div>Tổng khối lượng: <strong>@o.TotalPacks bao (@o.TotalKg.ToString("#,##0") kg)</strong> • Tổng thanh toán: <strong class="text-navy">@o.GrandTotal.ToString("#,##0")đ</strong></div>
+                </div>
+                <div class="d-flex justify-content-center gap-2">
+                    <a asp-controller="Orders" asp-action="Lookup" asp-route-q="@o.OrderCode" class="btn btn-navy rounded-pill px-4">
+                        <i class="bi bi-search me-1"></i> Tra cứu đơn vừa đặt
+                    </a>
+                    <a asp-controller="Products" asp-action="Index" class="btn btn-cta-orange rounded-pill px-4">
+                        Tiếp tục xem sản phẩm
+                    </a>
+                </div>
+            </div>
+        }
+        else if (Model.Items.Count == 0)
+        {
+            <div class="bg-white border rounded-4 p-5 text-center shadow-sm">
+                <i class="bi bi-cart-x display-4 text-muted"></i>
+                <h4 class="fw-bold text-navy mt-3 mb-2">Giỏ hàng của bạn đang trống</h4>
+                <p class="text-secondary mb-4">Hãy chọn thức ăn tôm, cá hoặc khoáng vi sinh để trải nghiệm tính năng đặt hàng &amp; quy đổi Tấn tự động.</p>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-cta-orange rounded-pill px-4">Khám phá sản phẩm ngay</a>
+            </div>
+        }
+        else
+        {
+            @if (TempData["CartError"] is string err)
+            {
+                <div class="alert alert-warning">@err</div>
+            }
+
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <div class="bg-white border rounded-4 p-3 shadow-sm">
+                        <h5 class="fw-bold text-navy mb-3">Danh sách sản phẩm trong giỏ</h5>
+                        <div class="table-responsive">
+                            <table class="table align-middle small mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Sản phẩm</th>
+                                        <th style="width:140px;">Số lượng bao</th>
+                                        <th class="text-end">Trọng lượng</th>
+                                        <th class="text-end">Thành tiền</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.Items)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="fw-bold text-navy">@item.Name</div>
+                                                <div class="text-muted">@item.Code • <span class="text-aqua fw-semibold">@item.PriceTierLabel</span> (@item.AppliedUnitPrice.ToString("#,##0")đ)</div>
+                                            </td>
+                                            <td>
+                                                <form method="post" asp-controller="Cart" asp-action="UpdateQuantity" class="d-flex gap-1">
+                                                    <input type="hidden" name="productId" value="@item.ProductId" />
+                                                    <input type="number" name="quantity" value="@item.Quantity" min="1" class="form-control form-control-sm text-center" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary">Cập nhật</button>
+                                                </form>
+                                            </td>
+                                            <td class="text-end fw-semibold">@item.TotalKg.ToString("#,##0") kg</td>
+                                            <td class="text-end fw-bold text-navy">@item.LineTotal.ToString("#,##0")đ</td>
+                                            <td class="text-end">
+                                                <form method="post" asp-controller="Cart" asp-action="Remove">
+                                                    <input type="hidden" name="productId" value="@item.ProductId" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="bg-white border rounded-4 p-4 shadow-sm">
+                        <h5 class="fw-bold text-navy mb-3">Tổng hợp &amp; Thông tin giao tận ao</h5>
+                        <div class="p-3 rounded-3 bg-light border small mb-3">
+                            <div class="d-flex justify-content-between mb-1"><span>Tổng số lượng:</span><strong>@Model.TotalPacks bao</strong></div>
+                            <div class="d-flex justify-content-between mb-1"><span>Tổng trọng lượng:</span><strong class="text-navy">@Model.TotalKg.ToString("#,##0") kg (@Model.TotalTons tấn)</strong></div>
+                            <div class="d-flex justify-content-between mb-1"><span>Tiết kiệm từ giá sỉ/đại lý:</span><strong class="text-success">−@Model.TotalSavings.ToString("#,##0")đ</strong></div>
+                            <hr class="my-2" />
+                            <div class="d-flex justify-content-between align-items-center"><span class="fw-bold">Tổng thanh toán:</span><strong class="fs-5 text-danger">@Model.GrandTotal.ToString("#,##0")đ</strong></div>
+                        </div>
+
+                        <form method="post" asp-controller="Cart" asp-action="Checkout" class="row g-2 small">
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Tên Hộ nuôi / Đại lý *</label>
+                                <input name="customerName" class="form-control" placeholder="VD: Trại Tôm An Hòa" required />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Số điện thoại liên hệ *</label>
+                                <input name="phone" class="form-control" placeholder="0900..." required />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Địa chỉ ao nuôi / kho nhận hàng *</label>
+                                <input name="deliveryAddress" class="form-control" placeholder="Ấp, Xã, Huyện, Tỉnh..." required />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Hình thức thanh toán</label>
+                                <select name="paymentMethod" class="form-select">
+                                    <option value="Tiền mặt khi nhận hàng">Tiền mặt khi nhận hàng (COD)</option>
+                                    <option value="Chuyển khoản ngân hàng">Chuyển khoản ngân hàng</option>
+                                    <option value="Đề nghị công nợ theo vụ cho đại lý/hộ nuôi">Đề nghị công nợ theo vụ cho đại lý/hộ nuôi</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Ghi chú giao hàng</label>
+                                <textarea name="note" rows="2" class="form-control" placeholder="VD: Giao xe tải nhỏ vào bờ ao buổi sáng..."></textarea>
+                            </div>
+                            <div class="col-12 mt-3">
+                                <button type="submit" class="btn btn-cta-orange btn-lg w-100 rounded-pill">
+                                    <i class="bi bi-check2-circle me-1"></i> Xác nhận đặt hàng
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+

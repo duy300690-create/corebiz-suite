@@ -1,4 +1,4 @@
-# Render Blueprint — Tự động tạo 2 dịch vụ Free tại vùng Singapore
+# Render Blueprint — Tự động tạo 3 dịch vụ Free tại vùng Singapore
 services:
   - type: web
     name: corebiz-erp
@@ -21,4 +21,16 @@ services:
         value: Production
       - key: ExternalUrls__ErpPortal
         value: https://corebiz-erp.onrender.com
+
+  - type: web
+    name: corebiz-aquastore
+    runtime: docker
+    dockerfilePath: ./Dockerfile.aquastore
+    region: singapore
+    plan: free
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: AquaStoreApi__BaseUrl
+        value: http://127.0.0.1:5103
 
