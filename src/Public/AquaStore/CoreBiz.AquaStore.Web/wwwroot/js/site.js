@@ -145,5 +145,53 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+
+    // 5. Lọc nhanh sản phẩm theo Tab trên Trang chủ
+    const homeTabs = document.querySelectorAll('.aq-home-tab');
+    if (homeTabs.length > 0) {
+        homeTabs.forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                homeTabs.forEach(function (t) {
+                    t.classList.remove('btn-navy', 'active');
+                    t.classList.add('btn-outline-secondary');
+                });
+                tab.classList.remove('btn-outline-secondary');
+                tab.classList.add('btn-navy', 'active');
+
+                const selectedCat = tab.getAttribute('data-cat');
+                document.querySelectorAll('.aq-home-prod-col').forEach(function (card) {
+                    const cat = card.getAttribute('data-category');
+                    card.classList.toggle('d-none', selectedCat !== 'ALL' && cat !== selectedCat);
+                });
+            });
+        });
+    }
+
+    // 6. Công cụ ước tính lượng cám/ngày trên Trang chủ
+    const calcSpecies = document.getElementById('calcSpecies');
+    const calcCount = document.getElementById('calcCount');
+    const calcWeightG = document.getElementById('calcWeightG');
+    if (calcSpecies && calcCount && calcWeightG) {
+        const recalcFeed = function () {
+            const parts = (calcSpecies.value || '0.045|24000').split('|');
+            const rate = parseFloat(parts[0]) || 0.04;
+            const pricePerKg = parseFloat(parts[1]) || 24000;
+            const count = Math.max(0, parseFloat(calcCount.value) || 0);
+            const weightG = Math.max(0, parseFloat(calcWeightG.value) || 0);
+
+            const biomassKg = (count * weightG) / 1000;
+            const feedKg = biomassKg * rate;
+            const bags = feedKg / 25;
+            const cost = feedKg * pricePerKg;
+
+            document.getElementById('calcKgDay').textContent = feedKg.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' kg';
+            document.getElementById('calcBagsDay').textContent = bags.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' bao';
+            document.getElementById('calcCostDay').textContent = Math.round(cost).toLocaleString('vi-VN') + 'đ';
+        };
+        calcSpecies.addEventListener('change', recalcFeed);
+        calcCount.addEventListener('input', recalcFeed);
+        calcWeightG.addEventListener('input', recalcFeed);
+        recalcFeed();
+    }
 });
 

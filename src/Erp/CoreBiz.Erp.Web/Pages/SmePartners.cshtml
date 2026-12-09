@@ -1,0 +1,269 @@
+@page
+@model CoreBiz.Erp.Web.Pages.SmePartnersModel
+@{
+    ViewData["Title"] = "Danh mục Đối tác (NCC, Khách hàng, Vận tải)";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">3. Danh mục Đối tác: Đầu vào – Đầu ra – Vận tải</h3>
+        <div class="text-muted small">Quản lý thông tin pháp lý (MST), Số hợp đồng, Liên hệ và Công nợ VND cho 3 nhóm đối tác cốt lõi.</div>
+    </div>
+</div>
+
+<ul class="nav nav-pills mb-3 gap-2" id="tabDoiTac" role="tablist">
+    <li class="nav-item"><button class="nav-link active rounded-pill px-3" data-bs-toggle="pill" data-bs-target="#tabNhaCungCap"><i class="bi bi-building-down me-1"></i> Công ty Đầu vào (NCC) (@Model.DsNhaCungCap.Count)</button></li>
+    <li class="nav-item"><button class="nav-link rounded-pill px-3" data-bs-toggle="pill" data-bs-target="#tabKhachHang"><i class="bi bi-people me-1"></i> Công ty Đầu ra (Khách hàng) (@Model.DsKhachHang.Count)</button></li>
+    <li class="nav-item"><button class="nav-link rounded-pill px-3" data-bs-toggle="pill" data-bs-target="#tabVanTai"><i class="bi bi-truck me-1"></i> Công ty Vận tải (@Model.DsVanTai.Count)</button></li>
+</ul>
+
+<div class="tab-content">
+    <!-- TAB 1: NHÀ CUNG CẤP -->
+    <div class="tab-pane fade show active" id="tabNhaCungCap">
+        <div class="card erp-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 text-primary">Công ty Đầu vào (Nhà cung cấp)</h5>
+                <button id="nutThemNcc" class="btn btn-primary btn-sm rounded-pill px-3"><i class="bi bi-plus-lg me-1"></i> Thêm NCC</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr><th>Mã NCC</th><th>Tên công ty / MST</th><th>Số hợp đồng</th><th>Liên hệ / Địa chỉ</th><th class="text-end">Nợ phải trả (VND)</th><th class="text-end">Thao tác</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ncc in Model.DsNhaCungCap)
+                        {
+                            <tr>
+                                <td class="fw-bold font-monospace text-primary">@ncc.MaNcc</td>
+                                <td><div class="fw-semibold">@ncc.TenCongTy</div><div class="text-muted">MST: @ncc.MaSoThue</div></td>
+                                <td><span class="badge bg-primary-subtle text-primary-emphasis">@ncc.SoHopDong</span><div class="text-muted">HH: @(ncc.NgayHetHanHopDong?.ToString("dd/MM/yyyy") ?? "-")</div></td>
+                                <td><div>@ncc.NguoiLienHe • @ncc.SoDienThoai</div><div class="text-muted">@ncc.DiaChi</div></td>
+                                <td class="text-end fw-bold text-danger">@MoneyHelper.Vnd(ncc.NoPhaiTra)</td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 nut-sua-ncc"
+                                            data-ma="@ncc.MaNcc" data-ten="@ncc.TenCongTy" data-mst="@ncc.MaSoThue" data-sdt="@ncc.SoDienThoai"
+                                            data-lienhe="@ncc.NguoiLienHe" data-diachi="@ncc.DiaChi" data-hopdong="@ncc.SoHopDong"
+                                            data-no="@ncc.NoPhaiTra" data-ghichu="@ncc.GhiChu">Sửa</button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 nut-xoa-ncc" data-ma="@ncc.MaNcc" data-ten="@ncc.TenCongTy">Xóa</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: KHÁCH HÀNG ĐẦU RA -->
+    <div class="tab-pane fade" id="tabKhachHang">
+        <div class="card erp-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 text-success">Công ty Đầu ra (Khách hàng / Đại lý)</h5>
+                <button id="nutThemKhachHang" class="btn btn-success btn-sm rounded-pill px-3"><i class="bi bi-plus-lg me-1"></i> Thêm Khách hàng</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr><th>Mã KH</th><th>Tên công ty / Đại lý</th><th>Số hợp đồng / MST</th><th>SĐT / Tuyến</th><th class="text-end">Hạn mức</th><th class="text-end">Nợ phải thu</th><th class="text-end">Thao tác</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var kh in Model.DsKhachHang)
+                        {
+                            <tr>
+                                <td class="fw-bold font-monospace text-success">@kh.CustomerCode</td>
+                                <td><div class="fw-semibold">@kh.Name</div><span class="badge bg-light text-dark border">@kh.Group</span></td>
+                                <td><div>@(string.IsNullOrEmpty(kh.ContractNo) ? "HD-KH-2026" : kh.ContractNo)</div><div class="text-muted">MST: @(string.IsNullOrEmpty(kh.TaxCode) ? "-" : kh.TaxCode)</div></td>
+                                <td><div>@kh.ZaloPhone</div><div class="text-muted">@kh.Route</div></td>
+                                <td class="text-end">@MoneyHelper.Vnd(kh.CreditLimit)</td>
+                                <td class="text-end fw-bold @(kh.CurrentDebt > kh.CreditLimit ? "text-danger" : "text-primary")">@MoneyHelper.Vnd(kh.CurrentDebt)</td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 nut-sua-kh"
+                                            data-ma="@kh.CustomerCode" data-ten="@kh.Name" data-mst="@kh.TaxCode" data-hopdong="@kh.ContractNo"
+                                            data-nhom="@kh.Group" data-sdt="@kh.ZaloPhone" data-tuyen="@kh.Route"
+                                            data-hanmuc="@kh.CreditLimit" data-no="@kh.CurrentDebt">Sửa</button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 nut-xoa-kh" data-ma="@kh.CustomerCode" data-ten="@kh.Name">Xóa</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: CÔNG TY VẬN TẢI -->
+    <div class="tab-pane fade" id="tabVanTai">
+        <div class="card erp-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 text-warning-emphasis">Công ty Vận tải / Nhà xe</h5>
+                <button id="nutThemVanTai" class="btn btn-warning btn-sm rounded-pill px-3 fw-semibold"><i class="bi bi-plus-lg me-1"></i> Thêm Nhà xe</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr><th>Mã ĐVVT</th><th>Tên công ty vận tải</th><th>Số hợp đồng</th><th>Biển số &amp; Tài xế</th><th>Tuyến chính</th><th class="text-end">Cước mặc định (VND)</th><th class="text-end">Thao tác</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var vt in Model.DsVanTai)
+                        {
+                            <tr>
+                                <td class="fw-bold font-monospace">@vt.MaVanTai</td>
+                                <td><div class="fw-semibold">@vt.TenCongTy</div><div class="text-muted">MST: @vt.MaSoThue • @vt.SoDienThoai</div></td>
+                                <td><span class="badge bg-warning-subtle text-warning-emphasis">@vt.SoHopDong</span></td>
+                                <td><div class="fw-semibold">@vt.BienSoXe</div><div class="text-muted">TX: @vt.TenTaiXe</div></td>
+                                <td class="text-muted">@vt.TuyenChinh</td>
+                                <td class="text-end fw-bold text-primary">@MoneyHelper.Vnd(vt.CuocMacDinh)</td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 nut-sua-vt"
+                                            data-ma="@vt.MaVanTai" data-ten="@vt.TenCongTy" data-mst="@vt.MaSoThue" data-sdt="@vt.SoDienThoai"
+                                            data-taixe="@vt.TenTaiXe" data-bienso="@vt.BienSoXe" data-tuyen="@vt.TuyenChinh"
+                                            data-hopdong="@vt.SoHopDong" data-cuoc="@vt.CuocMacDinh">Sửa</button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 nut-xoa-vt" data-ma="@vt.MaVanTai" data-ten="@vt.TenCongTy">Xóa</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL NCC -->
+<div class="modal fade" id="hopThoaiNcc" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Thông tin Nhà cung cấp (Đầu vào)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2 small">
+                <div class="col-4"><label class="form-label fw-semibold">Mã NCC</label><input id="nccMa" class="form-control form-control-sm text-uppercase" placeholder="Tự sinh nếu trống" /></div>
+                <div class="col-8"><label class="form-label fw-semibold">Tên công ty *</label><input id="nccTen" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Mã số thuế</label><input id="nccMst" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Số hợp đồng</label><input id="nccHopDong" class="form-control form-control-sm" placeholder="HD-NCC-2026/..." /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Điện thoại</label><input id="nccSdt" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Người liên hệ</label><input id="nccLienHe" class="form-control form-control-sm" /></div>
+                <div class="col-5"><label class="form-label fw-semibold">Địa chỉ</label><input id="nccDiaChi" class="form-control form-control-sm" /></div>
+                <div class="col-3"><label class="form-label fw-semibold">Công nợ (VND)</label><input id="nccNo" class="form-control form-control-sm text-end money-input" value="0" /></div>
+            </div>
+            <div class="modal-footer"><button id="nutLuuNcc" type="button" class="btn btn-primary btn-sm px-4">Lưu NCC</button></div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL KHÁCH HÀNG -->
+<div class="modal fade" id="hopThoaiKh" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Thông tin Khách hàng (Đầu ra)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2 small">
+                <input id="khLaCapNhat" type="hidden" value="false" />
+                <div class="col-4"><label class="form-label fw-semibold">Mã KH</label><input id="khMa" class="form-control form-control-sm" /></div>
+                <div class="col-8"><label class="form-label fw-semibold">Tên công ty / Đại lý *</label><input id="khTen" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">MST</label><input id="khMst" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Số hợp đồng</label><input id="khHopDong" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">SĐT / Zalo</label><input id="khSdt" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Nhóm</label><select id="khNhom" class="form-select form-select-sm"><option>Đại lý</option><option>Trại nuôi trực tiếp</option><option>Công ty thương mại</option></select></div>
+                <div class="col-4"><label class="form-label fw-semibold">Tuyến giao</label><input id="khTuyen" class="form-control form-control-sm" /></div>
+                <div class="col-2"><label class="form-label fw-semibold">Hạn mức (VND)</label><input id="khHanMuc" class="form-control form-control-sm text-end money-input" value="0" /></div>
+                <div class="col-2"><label class="form-label fw-semibold">Nợ hiện tại</label><input id="khNo" class="form-control form-control-sm text-end money-input" value="0" /></div>
+            </div>
+            <div class="modal-footer"><button id="nutLuuKh" type="button" class="btn btn-success btn-sm px-4">Lưu Khách hàng</button></div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL VẬN TẢI -->
+<div class="modal fade" id="hopThoaiVanTai" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Thông tin Công ty Vận tải</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2 small">
+                <div class="col-4"><label class="form-label fw-semibold">Mã ĐVVT</label><input id="vtMa" class="form-control form-control-sm text-uppercase" placeholder="Tự sinh nếu trống" /></div>
+                <div class="col-8"><label class="form-label fw-semibold">Tên nhà xe / Cty VT *</label><input id="vtTen" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">MST</label><input id="vtMst" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Số hợp đồng</label><input id="vtHopDong" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">SĐT liên hệ</label><input id="vtSdt" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Tài xế</label><input id="vtTaiXe" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Biển số xe</label><input id="vtBienSo" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label fw-semibold">Cước mặc định (VND)</label><input id="vtCuoc" class="form-control form-control-sm text-end money-input" value="0" /></div>
+                <div class="col-12"><label class="form-label fw-semibold">Tuyến vận chuyển chính</label><input id="vtTuyen" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="modal-footer"><button id="nutLuuVanTai" type="button" class="btn btn-warning btn-sm px-4 fw-semibold">Lưu Vận tải</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const hopThoaiNcc = new bootstrap.Modal('#hopThoaiNcc');
+    const hopThoaiKh = new bootstrap.Modal('#hopThoaiKh');
+    const hopThoaiVanTai = new bootstrap.Modal('#hopThoaiVanTai');
+
+    // Nhà cung cấp
+    $('#nutThemNcc').on('click', function () {
+        $('#nccMa').prop('readonly', false).val(''); $('#nccTen,#nccMst,#nccHopDong,#nccSdt,#nccLienHe,#nccDiaChi').val(''); datGiaTriTien('#nccNo', 0);
+        hopThoaiNcc.show();
+    });
+    $('.nut-sua-ncc').on('click', function () {
+        const $nut = $(this);
+        $('#nccMa').prop('readonly', true).val($nut.data('ma')); $('#nccTen').val($nut.data('ten'));
+        $('#nccMst').val($nut.data('mst')); $('#nccHopDong').val($nut.data('hopdong')); $('#nccSdt').val($nut.data('sdt'));
+        $('#nccLienHe').val($nut.data('lienhe')); $('#nccDiaChi').val($nut.data('diachi')); datGiaTriTien('#nccNo', $nut.data('no'));
+        hopThoaiNcc.show();
+    });
+    $('#nutLuuNcc').on('click', function () {
+        guiDuLieuJson('/SmePartners?handler=LuuNhaCungCap', {
+            MaNcc: $('#nccMa').val(), TenCongTy: $('#nccTen').val(), MaSoThue: $('#nccMst').val(),
+            SoHopDong: $('#nccHopDong').val(), SoDienThoai: $('#nccSdt').val(), NguoiLienHe: $('#nccLienHe').val(),
+            DiaChi: $('#nccDiaChi').val(), NoPhaiTra: docSoTien($('#nccNo').val()), DangHoatDong: true
+        }, function () { baoThanhCongVaTaiLai('Đã lưu Nhà cung cấp.'); });
+    });
+    $('.nut-xoa-ncc').on('click', function () { xacNhanXoa($(this).data('ten'), '/SmePartners?handler=XoaNhaCungCap&maNcc=' + encodeURIComponent($(this).data('ma'))); });
+
+    // Khách hàng
+    $('#nutThemKhachHang').on('click', function () {
+        $('#khLaCapNhat').val('false'); $('#khMa').prop('readonly', false).val(''); $('#khTen,#khMst,#khHopDong,#khSdt,#khTuyen').val('');
+        datGiaTriTien('#khHanMuc', 0); datGiaTriTien('#khNo', 0); hopThoaiKh.show();
+    });
+    $('.nut-sua-kh').on('click', function () {
+        const $nut = $(this);
+        $('#khLaCapNhat').val('true'); $('#khMa').prop('readonly', true).val($nut.data('ma')); $('#khTen').val($nut.data('ten'));
+        $('#khMst').val($nut.data('mst')); $('#khHopDong').val($nut.data('hopdong')); $('#khNhom').val($nut.data('nhom'));
+        $('#khSdt').val($nut.data('sdt')); $('#khTuyen').val($nut.data('tuyen'));
+        datGiaTriTien('#khHanMuc', $nut.data('hanmuc')); datGiaTriTien('#khNo', $nut.data('no'));
+        hopThoaiKh.show();
+    });
+    $('#nutLuuKh').on('click', function () {
+        guiDuLieuJson('/SmePartners?handler=LuuKhachHang', {
+            LaCapNhat: $('#khLaCapNhat').val() === 'true',
+            DuLieu: {
+                CustomerCode: $('#khMa').val(), Name: $('#khTen').val(), TaxCode: $('#khMst').val(),
+                ContractNo: $('#khHopDong').val(), Group: $('#khNhom').val(), ZaloPhone: $('#khSdt').val(),
+                Route: $('#khTuyen').val(), CreditLimit: docSoTien($('#khHanMuc').val()), CurrentDebt: docSoTien($('#khNo').val())
+            }
+        }, function () { baoThanhCongVaTaiLai('Đã lưu Khách hàng.'); });
+    });
+    $('.nut-xoa-kh').on('click', function () { xacNhanXoa($(this).data('ten'), '/SmePartners?handler=XoaKhachHang&maKh=' + encodeURIComponent($(this).data('ma'))); });
+
+    // Vận tải
+    $('#nutThemVanTai').on('click', function () {
+        $('#vtMa').prop('readonly', false).val(''); $('#vtTen,#vtMst,#vtHopDong,#vtSdt,#vtTaiXe,#vtBienSo,#vtTuyen').val(''); datGiaTriTien('#vtCuoc', 0);
+        hopThoaiVanTai.show();
+    });
+    $('.nut-sua-vt').on('click', function () {
+        const $nut = $(this);
+        $('#vtMa').prop('readonly', true).val($nut.data('ma')); $('#vtTen').val($nut.data('ten'));
+        $('#vtMst').val($nut.data('mst')); $('#vtHopDong').val($nut.data('hopdong')); $('#vtSdt').val($nut.data('sdt'));
+        $('#vtTaiXe').val($nut.data('taixe')); $('#vtBienSo').val($nut.data('bienso')); $('#vtTuyen').val($nut.data('tuyen'));
+        datGiaTriTien('#vtCuoc', $nut.data('cuoc'));
+        hopThoaiVanTai.show();
+    });
+    $('#nutLuuVanTai').on('click', function () {
+        guiDuLieuJson('/SmePartners?handler=LuuVanTai', {
+            MaVanTai: $('#vtMa').val(), TenCongTy: $('#vtTen').val(), MaSoThue: $('#vtMst').val(),
+            SoHopDong: $('#vtHopDong').val(), SoDienThoai: $('#vtSdt').val(), TenTaiXe: $('#vtTaiXe').val(),
+            BienSoXe: $('#vtBienSo').val(), TuyenChinh: $('#vtTuyen').val(), CuocMacDinh: docSoTien($('#vtCuoc').val()), DangHoatDong: true
+        }, function () { baoThanhCongVaTaiLai('Đã lưu Công ty vận tải.'); });
+    });
+    $('.nut-xoa-vt').on('click', function () { xacNhanXoa($(this).data('ten'), '/SmePartners?handler=XoaVanTai&maVanTai=' + encodeURIComponent($(this).data('ma'))); });
+</script>
+}

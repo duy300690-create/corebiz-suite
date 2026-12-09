@@ -1,0 +1,240 @@
+@page
+@model CoreBiz.Erp.Web.Pages.SmeInboundModel
+@{
+    ViewData["Title"] = "Nhập hàng về kho (Đầu vào)";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">4. Nhập hàng về kho &amp; Phí vận tải đầu vào</h3>
+        <div class="text-muted small">Tính bằng <strong>VND</strong> (không phí hải quan). Tự động quy đổi ĐVT về <strong>KG</strong>, cộng tồn kho và sinh <strong>Hóa đơn Nhập</strong>.</div>
+    </div>
+    <button id="nutMoPhieuNhap" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">
+        <i class="bi bi-box-arrow-in-down me-1"></i> Tạo Phiếu Nhập Kho
+    </button>
+</div>
+
+<div class="card erp-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã PNK / Ngày</th>
+                    <th>Công ty đầu vào (NCC) &amp; HĐ</th>
+                    <th>Đơn vị vận tải</th>
+                    <th>Chi tiết quy đổi ĐVT</th>
+                    <th class="text-end">Tiền hàng (VND)</th>
+                    <th class="text-end">Phí vận tải</th>
+                    <th class="text-end">Tổng cộng</th>
+                    <th>Hóa đơn / TT</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var phieu in Model.DsPhieuNhap)
+                {
+                    <tr>
+                        <td><div class="fw-bold font-monospace text-primary">@phieu.MaPhieuNhap</div><div class="text-muted">@phieu.NgayNhap.ToString("dd/MM/yyyy")</div></td>
+                        <td><div class="fw-semibold">@phieu.TenNcc</div><span class="badge bg-light text-dark border">@phieu.SoHopDong</span></td>
+                        <td><div class="small">@phieu.TenVanTai</div><div class="text-muted">Kho: @phieu.MaKho</div></td>
+                        <td>
+                            @foreach (var dong in phieu.DanhSachHang)
+                            {
+                                <div>@dong.TenSanPham: <strong>@dong.SoLuongGiaoDich.ToString("0.##") @dong.DvtGiaoDich</strong> (= @dong.SoLuongCoSo.ToString("#,##0") @dong.DvtCoSo)</div>
+                            }
+                        </td>
+                        <td class="text-end">@MoneyHelper.Vnd(phieu.TongTienHang)</td>
+                        <td class="text-end text-warning-emphasis fw-semibold">@MoneyHelper.Vnd(phieu.PhiVanTai)</td>
+                        <td class="text-end fw-bold text-primary">@MoneyHelper.Vnd(phieu.TongThanhToan)</td>
+                        <td>
+                            <div class="font-monospace small fw-semibold">@phieu.SoHoaDon</div>
+                            <span class="badge @(phieu.TrangThaiThanhToan == "Đã thanh toán" ? "bg-success" : "bg-warning text-dark")">@phieu.TrangThaiThanhToan</span>
+                        </td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 nut-xoa-phieu" data-ma="@phieu.MaPhieuNhap"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODAL TẠO PHIẾU NHẬP KHO -->
+<div class="modal fade" id="hopThoaiPhieuNhap" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h6 class="modal-title fw-bold"><i class="bi bi-box-arrow-in-down me-1"></i> Lập Phiếu Nhập Hàng Về Kho (VND)</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body small">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Công ty đầu vào (NCC) *</label>
+                        <select id="chonNcc" class="form-select form-select-sm">
+                            @foreach (var ncc in Model.DsNhaCungCap)
+                            {
+                                <option value="@ncc.MaNcc" data-ten="@ncc.TenCongTy" data-hopdong="@ncc.SoHopDong">@ncc.MaNcc — @ncc.TenCongTy</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">Số hợp đồng</label>
+                        <input id="nhapSoHopDong" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Công ty vận tải</label>
+                        <select id="chonVanTai" class="form-select form-select-sm">
+                            @foreach (var vt in Model.DsVanTai)
+                            {
+                                <option value="@vt.MaVanTai" data-ten="@vt.TenCongTy (@vt.BienSoXe)" data-cuoc="@vt.CuocMacDinh">@vt.TenCongTy</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Phí vận tải (VND)</label>
+                        <input id="nhapPhiVanTai" class="form-control form-control-sm text-end money-input" value="0" />
+                    </div>
+                </div>
+
+                <div class="row g-2 align-items-end p-2 rounded bg-light border mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold mb-1">Sản phẩm nhập</label>
+                        <select id="chonSanPham" class="form-select form-select-sm">
+                            @foreach (var sp in Model.DsSanPham)
+                            {
+                                <option value="@sp.Sku" data-ten="@sp.Name" data-gianhap="@sp.CostPrice">@sp.Sku — @sp.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold mb-1">ĐVT giao dịch</label>
+                        <select id="chonDvt" class="form-select form-select-sm">
+                            @foreach (var dvt in Model.DsDonViTinh)
+                            {
+                                <option value="@dvt.MaDvt" data-heso="@dvt.HeSoQuyDoi" selected="@(dvt.MaDvt == "BAO25")">@dvt.MaDvt (×@dvt.HeSoQuyDoi.ToString("0.##") @dvt.MaDvtCoSo)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold mb-1">Số lượng</label>
+                        <input id="nhapSoLuong" type="number" min="1" step="1" class="form-control form-control-sm text-end" value="100" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold mb-1">Đơn giá nhập (VND)</label>
+                        <input id="nhapDonGia" class="form-control form-control-sm text-end money-input" value="580000" />
+                    </div>
+                    <div class="col-md-2">
+                        <button id="nutThemDongNhap" type="button" class="btn btn-success btn-sm w-100"><i class="bi bi-plus-circle me-1"></i> Thêm dòng</button>
+                    </div>
+                </div>
+
+                <table class="table table-bordered table-sm align-middle mb-2">
+                    <thead class="table-light">
+                        <tr><th>Sản phẩm</th><th>ĐVT GD</th><th class="text-end">SL Giao dịch</th><th class="text-end">Quy đổi (KG)</th><th class="text-end">Đơn giá (VND)</th><th class="text-end">Thành tiền</th><th></th></tr>
+                    </thead>
+                    <tbody id="thanBangDongNhap"></tbody>
+                </table>
+
+                <div class="d-flex justify-content-end gap-4 fw-bold fs-6 mt-2">
+                    <span>Tiền hàng: <span id="nhanTongTienHang" class="text-dark">0 ₫</span></span>
+                    <span>Phí vận tải: <span id="nhanPhiVanTai" class="text-warning-emphasis">0 ₫</span></span>
+                    <span>Tổng thanh toán: <span id="nhanTongThanhToan" class="text-primary">0 ₫</span></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="nutXacNhanNhapKho" type="button" class="btn btn-primary btn-sm px-4 fw-semibold">Xác nhận Nhập Kho &amp; Sinh Hóa Đơn</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const hopThoaiPhieuNhap = new bootstrap.Modal('#hopThoaiPhieuNhap');
+    let dsDongNhap = [];
+
+    function dongBoNccVaVanTai() {
+        const $ncc = $('#chonNcc option:selected');
+        $('#nhapSoHopDong').val($ncc.data('hopdong') || '');
+        const $vt = $('#chonVanTai option:selected');
+        datGiaTriTien('#nhapPhiVanTai', $vt.data('cuoc') || 0);
+        veBangDongNhap();
+    }
+
+    function veBangDongNhap() {
+        let tongTienHang = 0;
+        const html = dsDongNhap.map((dong, viTri) => {
+            const soLuongKg = dong.SoLuongGiaoDich * dong.HeSoQuyDoi;
+            const thanhTien = dong.SoLuongGiaoDich * dong.DonGiaVnd;
+            tongTienHang += thanhTien;
+            return `<tr>
+                <td>${dong.MaSanPham} — ${dong.TenSanPham}</td>
+                <td>${dong.DvtGiaoDich}</td>
+                <td class="text-end">${dong.SoLuongGiaoDich.toLocaleString('vi-VN')}</td>
+                <td class="text-end fw-semibold text-success">${soLuongKg.toLocaleString('vi-VN')} KG</td>
+                <td class="text-end">${dong.DonGiaVnd.toLocaleString('vi-VN')} ₫</td>
+                <td class="text-end fw-bold">${thanhTien.toLocaleString('vi-VN')} ₫</td>
+                <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="xoaDongNhap(${viTri})"><i class="bi bi-x-circle"></i></button></td>
+            </tr>`;
+        }).join('');
+        $('#thanBangDongNhap').html(html || '<tr><td colspan="7" class="text-center text-muted">Chưa có dòng sản phẩm nào</td></tr>');
+        const phiVanTai = docSoTien($('#nhapPhiVanTai').val());
+        $('#nhanTongTienHang').text(tongTienHang.toLocaleString('vi-VN') + ' ₫');
+        $('#nhanPhiVanTai').text(phiVanTai.toLocaleString('vi-VN') + ' ₫');
+        $('#nhanTongThanhToan').text((tongTienHang + phiVanTai).toLocaleString('vi-VN') + ' ₫');
+    }
+
+    window.xoaDongNhap = function (viTri) { dsDongNhap.splice(viTri, 1); veBangDongNhap(); };
+
+    $('#nutMoPhieuNhap').on('click', function () {
+        dsDongNhap = [];
+        dongBoNccVaVanTai();
+        datGiaTriTien('#nhapDonGia', $('#chonSanPham option:selected').data('gianhap') || 500000);
+        hopThoaiPhieuNhap.show();
+    });
+
+    $('#chonNcc, #chonVanTai').on('change', dongBoNccVaVanTai);
+    $('#nhapPhiVanTai').on('input', veBangDongNhap);
+    $('#chonSanPham').on('change', function () {
+        datGiaTriTien('#nhapDonGia', $('#chonSanPham option:selected').data('gianhap') || 500000);
+    });
+
+    $('#nutThemDongNhap').on('click', function () {
+        const $sp = $('#chonSanPham option:selected');
+        const $dvt = $('#chonDvt option:selected');
+        const soLuong = parseFloat($('#nhapSoLuong').val()) || 0;
+        if (soLuong <= 0) return;
+        dsDongNhap.push({
+            MaSanPham: $sp.val(),
+            TenSanPham: $sp.data('ten'),
+            DvtGiaoDich: $dvt.val(),
+            HeSoQuyDoi: parseFloat($dvt.data('heso')) || 1,
+            DvtCoSo: 'KG',
+            SoLuongGiaoDich: soLuong,
+            DonGiaVnd: docSoTien($('#nhapDonGia').val())
+        });
+        veBangDongNhap();
+    });
+
+    $('#nutXacNhanNhapKho').on('click', function () {
+        const $ncc = $('#chonNcc option:selected');
+        const $vt = $('#chonVanTai option:selected');
+        guiDuLieuJson('/SmeInbound?handler=TaoPhieuNhap', {
+            MaNcc: $ncc.val(),
+            TenNcc: $ncc.data('ten'),
+            SoHopDong: $('#nhapSoHopDong').val(),
+            MaVanTai: $vt.val(),
+            TenVanTai: $vt.data('ten'),
+            PhiVanTai: docSoTien($('#nhapPhiVanTai').val()),
+            MaKho: 'KHO-CHINH',
+            DanhSachHang: dsDongNhap
+        }, function () { baoThanhCongVaTaiLai('Đã nhập kho thành công và tự động tạo Hóa đơn Nhập!'); });
+    });
+
+    $('.nut-xoa-phieu').on('click', function () {
+        xacNhanXoa($(this).data('ma'), '/SmeInbound?handler=XoaPhieuNhap&maPhieu=' + encodeURIComponent($(this).data('ma')));
+    });
+</script>
+}

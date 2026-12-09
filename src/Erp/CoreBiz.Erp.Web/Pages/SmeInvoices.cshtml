@@ -1,0 +1,103 @@
+@page
+@model CoreBiz.Erp.Web.Pages.SmeInvoicesModel
+@{
+    ViewData["Title"] = "Hóa đơn Nhập / Xuất & Thanh toán";
+    var tongHdNhap = Model.DsHoaDon.Where(x => x.LoaiHoaDon.Contains("Nhập")).Sum(x => x.TongCong);
+    var tongHdXuat = Model.DsHoaDon.Where(x => x.LoaiHoaDon.Contains("Xuất")).Sum(x => x.TongCong);
+    var tongPhiVanTai = Model.DsHoaDon.Sum(x => x.PhiVanTai);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2 no-print">
+    <div>
+        <h3 class="fw-bold mb-1">7. Quản lý Hóa đơn Nhập / Xuất (VND)</h3>
+        <div class="text-muted small">Theo dõi hóa đơn đầu vào, hóa đơn đầu ra, phí vận tải và tiến độ thanh toán công nợ.</div>
+    </div>
+    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="window.print()">
+        <i class="bi bi-printer me-1"></i> In bảng kê Hóa đơn
+    </button>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="card erp-card p-3 border-start border-4 border-primary"><div class="small text-muted">Tổng Hóa đơn Nhập (Đầu vào)</div><div class="fs-5 fw-bold text-primary">@MoneyHelper.Vnd(tongHdNhap)</div></div></div>
+    <div class="col-md-4"><div class="card erp-card p-3 border-start border-4 border-success"><div class="small text-muted">Tổng Hóa đơn Xuất (Đầu ra)</div><div class="fs-5 fw-bold text-success">@MoneyHelper.Vnd(tongHdXuat)</div></div></div>
+    <div class="col-md-4"><div class="card erp-card p-3 border-start border-4 border-warning"><div class="small text-muted">Tổng Phí vận tải phát sinh</div><div class="fs-5 fw-bold text-warning-emphasis">@MoneyHelper.Vnd(tongPhiVanTai)</div></div></div>
+</div>
+
+<div class="card erp-card p-3">
+    <div class="d-flex flex-wrap gap-2 mb-3 no-print">
+        <button class="btn btn-sm btn-primary rounded-pill px-3 nut-loc-hoadon" data-loai="TAT_CA">Tất cả (@Model.DsHoaDon.Count)</button>
+        <button class="btn btn-sm btn-outline-primary rounded-pill px-3 nut-loc-hoadon" data-loai="Hóa đơn Nhập">Hóa đơn Nhập</button>
+        <button class="btn btn-sm btn-outline-success rounded-pill px-3 nut-loc-hoadon" data-loai="Hóa đơn Xuất">Hóa đơn Xuất</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Số Hóa đơn</th>
+                    <th>Loại HĐ</th>
+                    <th>Đối tác &amp; Số hợp đồng</th>
+                    <th>Vận tải</th>
+                    <th class="text-end">Tiền hàng</th>
+                    <th class="text-end">Phí vận tải</th>
+                    <th class="text-end">Tổng cộng (VND)</th>
+                    <th class="text-end">Còn nợ</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end no-print">Thanh toán</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var hd in Model.DsHoaDon)
+                {
+                    var laHdNhap = hd.LoaiHoaDon.Contains("Nhập");
+                    <tr class="dong-hoadon" data-loai="@hd.LoaiHoaDon">
+                        <td><div class="fw-bold font-monospace">@hd.SoHoaDon</div><div class="text-muted">@hd.NgayHoaDon.ToString("dd/MM/yyyy") • @hd.MaChungTuGoc</div></td>
+                        <td><span class="badge @(laHdNhap ? "bg-primary-subtle text-primary-emphasis" : "bg-success-subtle text-success-emphasis")">@hd.LoaiHoaDon</span></td>
+                        <td><div class="fw-semibold">@hd.TenDoiTac</div><div class="text-muted">HĐ: @hd.SoHopDong</div></td>
+                        <td class="text-muted">@hd.TenVanTai</td>
+                        <td class="text-end">@MoneyHelper.Vnd(hd.TienHang)</td>
+                        <td class="text-end">@MoneyHelper.Vnd(hd.PhiVanTai)</td>
+                        <td class="text-end fw-bold">@MoneyHelper.Vnd(hd.TongCong)</td>
+                        <td class="text-end fw-bold @(hd.ConNo > 0 ? "text-danger" : "text-success")">@MoneyHelper.Vnd(hd.ConNo)</td>
+                        <td>
+                            <span class="badge @(hd.ConNo == 0 ? "bg-success" : hd.DaThanhToan > 0 ? "bg-info text-dark" : "bg-warning text-dark")">
+                                @hd.TrangThaiThanhToan
+                            </span>
+                        </td>
+                        <td class="text-end no-print">
+                            @if (hd.ConNo > 0)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 nut-thanhtoan-hd"
+                                        data-sohd="@hd.SoHoaDon" data-conno="@hd.ConNo">
+                                    <i class="bi bi-cash"></i> Thu/Chi đủ
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function locHoaDon(loaiCanLoc) {
+        $('.dong-hoadon').each(function () {
+            $(this).toggle(loaiCanLoc === 'TAT_CA' || $(this).data('loai') === loaiCanLoc);
+        });
+    }
+
+    $('.nut-loc-hoadon').on('click', function () {
+        locHoaDon($(this).data('loai'));
+    });
+
+    $('.nut-thanhtoan-hd').on('click', function () {
+        const soHoaDon = $(this).data('sohd');
+        const soTienConNo = $(this).data('conno');
+        guiYeuCauPost('/SmeInvoices?handler=ThanhToan&soHoaDon=' + encodeURIComponent(soHoaDon) + '&soTien=' + soTienConNo, function () {
+            baoThanhCongVaTaiLai('Đã ghi nhận thanh toán hóa đơn ' + soHoaDon);
+        });
+    });
+</script>
+}

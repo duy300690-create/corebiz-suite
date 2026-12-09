@@ -21,6 +21,8 @@ public class HomeController(AquaStoreClientService storeApi) : Controller
         return View(vm);
     }
 
+    public IActionResult About() => View();
+
     public IActionResult Error() => View();
 }
 

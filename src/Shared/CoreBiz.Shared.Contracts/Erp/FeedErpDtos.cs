@@ -9,10 +9,14 @@ public class FeedSkuDto
 {
     public string Sku { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public string CategoryCode { get; set; } = "TA-TOM";
     public string Brand { get; set; } = "AquaPro";
     public string Species { get; set; } = "Tôm thẻ";
     public string Unit { get; set; } = "Bao";
+    public string BaseUnitCode { get; set; } = "KG";
     public decimal WeightKgPerUnit { get; set; } = 25m;
+    public string ContractNo { get; set; } = string.Empty;
+    public string DetailInfo { get; set; } = string.Empty;
     public bool IsNonFeed { get; set; }
     public string PelletSize { get; set; } = "1.5mm";
     public decimal ProteinPercent { get; set; } = 40m;
@@ -26,6 +30,9 @@ public class FeedCustomerDto
 {
     public string CustomerCode { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public string TaxCode { get; set; } = string.Empty;
+    public string ContractNo { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
     public string Group { get; set; } = "Đại lý";
     public string ZaloPhone { get; set; } = string.Empty;
     public string Route { get; set; } = string.Empty;

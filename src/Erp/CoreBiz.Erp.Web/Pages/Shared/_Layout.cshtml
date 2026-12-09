@@ -1,13 +1,5 @@
 @{
     var currentPath = Context.Request.Path.Value ?? "/";
-    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
-    var currentLang = T.CurrentCulture;
-    var langLabel = currentLang switch
-    {
-        "en" => "English",
-        "zh" => "中文",
-        _ => "Tiếng Việt"
-    };
 
     string ActiveClass(string path)
         => path == "/"
@@ -46,7 +38,7 @@
     };
 }
 <!DOCTYPE html>
-<html lang="@currentLang">
+<html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -73,34 +65,48 @@
 
             <nav class="erp-nav-scroll">
                 <a class="erp-nav-link @ActiveClass("/")" href="/">
-                    <i class="bi bi-speedometer2"></i> @T["Feed.Menu.Home"]
+                    <i class="bi bi-speedometer2"></i> Tổng quan hôm nay
                 </a>
 
-                <div class="erp-nav-group">@T["Feed.Menu.GrpSales"]</div>
-                <a class="erp-nav-link @ActiveClass("/FeedOrders")" href="/FeedOrders">
-                    <i class="bi bi-lightning-charge"></i> @T["Feed.Menu.Orders"]
+                <div class="erp-nav-group">1. CẤU HÌNH &amp; DANH MỤC</div>
+                <a class="erp-nav-link @ActiveClass("/SmeUnitsCategories")" href="/SmeUnitsCategories">
+                    <i class="bi bi-rulers"></i> Đơn vị tính &amp; Loại SP
                 </a>
-                <a class="erp-nav-link @ActiveClass("/FeedDebtCod")" href="/FeedDebtCod">
-                    <i class="bi bi-cash-coin"></i> @T["Feed.Menu.DebtCod"]
-                </a>
-
-                <div class="erp-nav-group">@T["Feed.Menu.GrpCatalog"]</div>
                 <a class="erp-nav-link @ActiveClass("/FeedMaster")" href="/FeedMaster">
-                    <i class="bi bi-box-seam"></i> @T["Feed.Menu.Master"]
+                    <i class="bi bi-box-seam"></i> Sản phẩm &amp; Giá bán
+                </a>
+                <a class="erp-nav-link @ActiveClass("/SmePartners")" href="/SmePartners">
+                    <i class="bi bi-diagram-3"></i> NCC, Khách hàng &amp; Vận tải
+                </a>
+
+                <div class="erp-nav-group">2. NHẬP HÀNG &amp; KHO BÃI</div>
+                <a class="erp-nav-link @ActiveClass("/SmeInbound")" href="/SmeInbound">
+                    <i class="bi bi-box-arrow-in-down"></i> Nhập hàng về kho
                 </a>
                 <a class="erp-nav-link @ActiveClass("/FeedInventory")" href="/FeedInventory">
-                    <i class="bi bi-boxes"></i> @T["Feed.Menu.Inventory"]
+                    <i class="bi bi-boxes"></i> Tồn kho &amp; Hạn sử dụng
                 </a>
 
-                <div class="erp-nav-group">@T["Feed.Menu.GrpOps"]</div>
-                <a class="erp-nav-link @ActiveClass("/FeedRebates")" href="/FeedRebates">
-                    <i class="bi bi-award"></i> @T["Feed.Menu.Rebates"]
+                <div class="erp-nav-group">3. BÁN HÀNG, HÓA ĐƠN &amp; VẬN TẢI</div>
+                <a class="erp-nav-link @ActiveClass("/FeedOrders")" href="/FeedOrders">
+                    <i class="bi bi-cart-check"></i> Bán hàng &amp; Xuất kho
+                </a>
+                <a class="erp-nav-link @ActiveClass("/SmeInvoices")" href="/SmeInvoices">
+                    <i class="bi bi-receipt-cutoff"></i> Hóa đơn Nhập / Xuất
                 </a>
                 <a class="erp-nav-link @ActiveClass("/FeedLogistics")" href="/FeedLogistics">
-                    <i class="bi bi-truck"></i> @T["Feed.Menu.Logistics"]
+                    <i class="bi bi-truck"></i> Điều phối &amp; Phí vận tải
+                </a>
+                <a class="erp-nav-link @ActiveClass("/FeedDebtCod")" href="/FeedDebtCod">
+                    <i class="bi bi-cash-coin"></i> Công nợ &amp; Thu hộ COD
+                </a>
+
+                <div class="erp-nav-group">4. MỞ RỘNG &amp; TIỆN ÍCH</div>
+                <a class="erp-nav-link @ActiveClass("/FeedRebates")" href="/FeedRebates">
+                    <i class="bi bi-award"></i> Chiết khấu &amp; Thưởng NCC
                 </a>
                 <a class="erp-nav-link @ActiveClass("/FeedMobile")" href="/FeedMobile">
-                    <i class="bi bi-phone"></i> @T["Feed.Menu.Mobile"]
+                    <i class="bi bi-phone"></i> Báo cáo &amp; Mobile Sales
                 </a>
             </nav>
         </aside>
@@ -122,50 +128,6 @@
                         <span class="d-none d-md-inline">@T["App.QuickSearch"]</span>
                         <kbd class="ms-1 bg-light text-dark border d-none d-lg-inline">Ctrl+K</kbd>
                     </button>
-
-                    <!-- Chọn Ngôn ngữ (Việt / Anh / Trung) -->
-                    <div class="dropdown">
-                        <button class="btn btn-light border btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" title="@T["App.Language"]">
-                            <i class="bi bi-translate me-1"></i> @langLabel
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li>
-                                <a class="dropdown-item @(currentLang == "vi" ? "active" : "")"
-                                   href="/?handler=SetLanguage&culture=vi&returnUrl=@Uri.EscapeDataString(returnUrl)">
-                                    🇻🇳 Tiếng Việt
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item @(currentLang == "en" ? "active" : "")"
-                                   href="/?handler=SetLanguage&culture=en&returnUrl=@Uri.EscapeDataString(returnUrl)">
-                                    🇺🇸 English
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item @(currentLang == "zh" ? "active" : "")"
-                                   href="/?handler=SetLanguage&culture=zh&returnUrl=@Uri.EscapeDataString(returnUrl)">
-                                    🇨🇳 中文 (简体)
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <!-- Chọn Theme màu -->
-                    <div class="dropdown">
-                        <button class="btn btn-light border btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" title="@T["App.Theme"]">
-                            <i class="bi bi-palette me-1"></i>
-                            <span class="d-none d-md-inline">@T["App.Theme"]</span>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-default"><span class="theme-dot border" style="background:#f8fafc"></span>@T["App.Theme.Default"]</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-ocean"><span class="theme-dot" style="background:#2563eb"></span>@T["App.Theme.Ocean"]</a></li>
-                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-emerald"><span class="theme-dot" style="background:#059669"></span>@T["App.Theme.Emerald"]</a></li>
-                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-indigo"><span class="theme-dot" style="background:#4f46e5"></span>@T["App.Theme.Indigo"]</a></li>
-                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-crimson"><span class="theme-dot" style="background:#dc2626"></span>@T["App.Theme.Crimson"]</a></li>
-                            <li><a class="dropdown-item btn-pick-theme" href="#" data-theme="theme-slate"><span class="theme-dot" style="background:#334155"></span>@T["App.Theme.Slate"]</a></li>
-                        </ul>
-                    </div>
 
                     <!-- Xem thử theo chức vụ (ẩn/hiện giá nhập & tiền lời) -->
                     <div class="dropdown">

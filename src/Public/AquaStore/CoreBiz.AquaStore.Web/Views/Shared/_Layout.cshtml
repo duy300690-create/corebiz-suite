@@ -40,48 +40,46 @@
     <!-- Navbar chính -->
     <nav class="navbar navbar-expand-lg sticky-top aq-navbar py-2">
         <div class="container">
-            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-navy" asp-controller="Home" asp-action="Index">
+            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-navy me-lg-4" asp-controller="Home" asp-action="Index">
                 <span class="aq-brand-icon"><i class="bi bi-water"></i></span>
-                <span class="fs-5">AquaFeed <span class="text-aqua">Pro</span></span>
+                <span class="fs-5 text-nowrap">AquaFeed <span class="text-aqua">Pro</span></span>
             </a>
 
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#aqMainNav">
+            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#aqMainNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
             <div class="collapse navbar-collapse" id="aqMainNav">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-lg-1">
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-2 align-items-lg-center">
                     <li class="nav-item">
-                        <a class="nav-link @(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">Trang chủ</a>
+                        <a class="nav-link @(currentController == "Home" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")" asp-controller="Home" asp-action="Index">Trang chủ</a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle @(currentController == "Products" ? "active" : "")" href="#" role="button" data-bs-toggle="dropdown">
+                            Sản phẩm
+                        </a>
+                        <ul class="dropdown-menu border-0 shadow-sm rounded-3 mt-lg-2">
+                            <li><a class="dropdown-item py-2 fw-semibold" asp-controller="Products" asp-action="Index">Tất cả sản phẩm (12)</a></li>
+                            <li><hr class="dropdown-divider my-1" /></li>
+                            <li><a class="dropdown-item py-2" asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Tôm">Thức ăn Tôm thẻ &amp; Tôm sú</a></li>
+                            <li><a class="dropdown-item py-2" asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Cá">Thức ăn Cá tra, Rô phi, Cá biển</a></li>
+                            <li><a class="dropdown-item py-2" asp-controller="Products" asp-action="Index" asp-route-category="Khoáng & Dinh dưỡng bổ sung">Khoáng tạt &amp; Men vi sinh</a></li>
+                        </ul>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Tôm">Thức ăn Tôm</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Cá">Thức ăn Cá</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" asp-controller="Products" asp-action="Index" asp-route-category="Khoáng & Dinh dưỡng bổ sung">Khoáng &amp; Dinh dưỡng</a>
+                        <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "About" ? "active" : "")" asp-controller="Home" asp-action="About">Giới thiệu</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link @(currentController == "Orders" ? "active" : "")" asp-controller="Orders" asp-action="Lookup">Tra cứu đơn</a>
                     </li>
                 </ul>
 
-                <!-- Thanh tìm kiếm nhanh -->
-                <form class="d-flex me-lg-3 mb-2 mb-lg-0" method="get" asp-controller="Products" asp-action="Index">
-                    <div class="input-group input-group-sm">
-                        <input type="text" name="keyword" class="form-control" placeholder="Tìm mã cám, CP, 42%..." style="min-width: 190px;" />
-                        <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
-                    </div>
-                </form>
-
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-cta-orange btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#quickQuoteModal">
+                <div class="d-flex align-items-center gap-2 ms-lg-3">
+                    <button type="button" class="btn btn-cta-orange btn-sm rounded-pill px-3 py-2 text-nowrap" data-bs-toggle="modal" data-bs-target="#quickQuoteModal">
                         <i class="bi bi-file-earmark-text me-1"></i> Bảng giá sỉ
                     </button>
 
-                    <a asp-controller="Cart" asp-action="Index" class="btn btn-navy btn-sm rounded-pill px-3 position-relative">
+                    <a asp-controller="Cart" asp-action="Index" class="btn btn-navy btn-sm rounded-pill px-3 py-2 position-relative text-nowrap">
                         <i class="bi bi-cart3 me-1"></i> Giỏ hàng
                         <span id="navCartCount" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger @(totalPacks <= 0 ? "d-none" : "")">
                             @totalPacks
@@ -115,6 +113,7 @@
                         <li><a asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Tôm">Thức ăn Tôm thẻ &amp; Tôm sú</a></li>
                         <li><a asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Cá">Thức ăn Cá tra &amp; Cá biển</a></li>
                         <li><a asp-controller="Products" asp-action="Index" asp-route-category="Khoáng & Dinh dưỡng bổ sung">Khoáng tạt &amp; Men vi sinh</a></li>
+                        <li><a asp-controller="Home" asp-action="About">Giới thiệu &amp; Chính sách giao hàng</a></li>
                         <li><a asp-controller="Orders" asp-action="Lookup">Tra cứu đơn &amp; Báo giá sỉ</a></li>
                     </ul>
                 </div>
@@ -185,6 +184,12 @@
                 </form>
             </div>
         </div>
+    </div>
+
+    <!-- Nút nổi Gọi Hotline & Nhắn Zalo góc phải -->
+    <div class="aq-floating-contact no-print">
+        <a href="https://zalo.me/0909123456" target="_blank" rel="noopener" class="aq-float-btn aq-float-zalo" title="Chat Zalo báo giá sỉ">Zalo</a>
+        <a href="tel:19008899" class="aq-float-btn aq-float-call" title="Gọi Hotline 1900 8899"><i class="bi bi-telephone-fill"></i></a>
     </div>
 
     <!-- Toast thông báo góc phải -->

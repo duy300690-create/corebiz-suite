@@ -1,109 +1,22 @@
-:root {
-    --erp-primary: #2563eb;
-    --erp-primary-hover: #1d4ed8;
-    --erp-sidebar-bg: #0f172a;
-    --erp-sidebar-text: rgba(255, 255, 255, 0.85);
-    --erp-sidebar-group: rgba(255, 255, 255, 0.5);
+:root,
+body.theme-default {
+    --erp-primary: #1d4ed8;
+    --erp-primary-hover: #1e40af;
+    --erp-sidebar-bg: #1e293b;
+    --erp-sidebar-text: rgba(248, 250, 252, 0.85);
+    --erp-sidebar-group: rgba(148, 163, 184, 0.78);
     --erp-sidebar-hover: rgba(255, 255, 255, 0.08);
     --erp-sidebar-active: #2563eb;
     --erp-sidebar-active-text: #ffffff;
-    --erp-bg: #f8fafc;
+    --erp-bg: #f1f5f9;
     --erp-surface: #ffffff;
     --erp-border: #e2e8f0;
     --erp-text: #0f172a;
     --erp-muted: #475569;
-    --erp-table-head-bg: #f1f5f9;
-    --erp-table-head-text: #0f172a;
+    --erp-table-head-bg: #f8fafc;
+    --erp-table-head-text: #334155;
     --erp-table-hover: #f8fafc;
-    --erp-card-accent: #cbd5e1;
-}
-
-/* 1. Mặc định (Chuẩn doanh nghiệp sáng sủa, dễ nhìn) */
-body.theme-default {
-    --erp-primary: #2563eb;
-    --erp-primary-hover: #1d4ed8;
-    --erp-sidebar-bg: #0f172a;
-    --erp-sidebar-text: rgba(255, 255, 255, 0.85);
-    --erp-sidebar-group: rgba(255, 255, 255, 0.5);
-    --erp-sidebar-hover: rgba(255, 255, 255, 0.08);
-    --erp-sidebar-active: #2563eb;
-    --erp-sidebar-active-text: #ffffff;
-    --erp-bg: #f8fafc;
-    --erp-border: #e2e8f0;
-    --erp-table-head-bg: #f1f5f9;
-    --erp-table-head-text: #0f172a;
-    --erp-table-hover: #f8fafc;
-    --erp-card-accent: #2563eb;
-}
-
-/* 2. Xanh Dương */
-body.theme-ocean {
-    --erp-primary: #2563eb;
-    --erp-primary-hover: #1d4ed8;
-    --erp-sidebar-bg: #0f172a;
-    --erp-sidebar-active: #2563eb;
-    --erp-bg: #eff6ff;
-    --erp-border: #bfdbfe;
-    --erp-table-head-bg: #dbeafe;
-    --erp-table-head-text: #1e3a8a;
-    --erp-table-hover: #eff6ff;
-    --erp-card-accent: #2563eb;
-}
-
-/* 4. Xanh Ngọc */
-body.theme-emerald {
-    --erp-primary: #059669;
-    --erp-primary-hover: #047857;
-    --erp-sidebar-bg: #064e3b;
-    --erp-sidebar-active: #10b981;
-    --erp-bg: #ecfdf5;
-    --erp-border: #a7f3d0;
-    --erp-table-head-bg: #d1fae5;
-    --erp-table-head-text: #065f46;
-    --erp-table-hover: #ecfdf5;
-    --erp-card-accent: #059669;
-}
-
-/* 5. Tím Indigo */
-body.theme-indigo {
-    --erp-primary: #4f46e5;
-    --erp-primary-hover: #4338ca;
-    --erp-sidebar-bg: #1e1b4b;
-    --erp-sidebar-active: #6366f1;
-    --erp-bg: #eef2ff;
-    --erp-border: #c7d2fe;
-    --erp-table-head-bg: #e0e7ff;
-    --erp-table-head-text: #312e81;
-    --erp-table-hover: #eef2ff;
-    --erp-card-accent: #4f46e5;
-}
-
-/* 6. Đỏ Đô */
-body.theme-crimson {
-    --erp-primary: #dc2626;
-    --erp-primary-hover: #b91c1c;
-    --erp-sidebar-bg: #450a0a;
-    --erp-sidebar-active: #ef4444;
-    --erp-bg: #fef2f2;
-    --erp-border: #fecaca;
-    --erp-table-head-bg: #fee2e2;
-    --erp-table-head-text: #991b1b;
-    --erp-table-hover: #fef2f2;
-    --erp-card-accent: #dc2626;
-}
-
-/* 7. Xám Than */
-body.theme-slate {
-    --erp-primary: #334155;
-    --erp-primary-hover: #1e293b;
-    --erp-sidebar-bg: #18181b;
-    --erp-sidebar-active: #52525b;
-    --erp-bg: #f1f5f9;
-    --erp-border: #cbd5e1;
-    --erp-table-head-bg: #e2e8f0;
-    --erp-table-head-text: #1e293b;
-    --erp-table-hover: #f8fafc;
-    --erp-card-accent: #334155;
+    --erp-card-accent: #1d4ed8;
 }
 
 body {

@@ -1,0 +1,237 @@
+@page
+@model CoreBiz.Erp.Web.Pages.SmeUnitsCategoriesModel
+@{
+    ViewData["Title"] = "Cấu hình Đơn vị tính & Loại sản phẩm";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1">1. Cấu hình Đơn vị tính (ĐVT) &amp; Loại sản phẩm</h3>
+        <div class="text-muted small">Thiết lập đơn vị tính cơ sở (<strong>KG</strong>) và hệ số quy đổi đồng nhất cho toàn bộ chứng từ Nhập – Xuất – Tồn kho (VND).</div>
+    </div>
+</div>
+
+<!-- MÁY TÍNH QUY ĐỔI NHANH ĐVT -->
+<div class="card erp-card p-3 mb-4 border-start border-4 border-primary">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-bold mb-1"><i class="bi bi-calculator me-1 text-primary"></i>Thử quy đổi ĐVT nhanh</label>
+            <input id="soLuongThu" type="number" step="0.01" min="0" class="form-control form-control-sm" value="40" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Từ đơn vị</label>
+            <select id="dvtNguon" class="form-select form-select-sm">
+                @foreach (var dvt in Model.DsDonViTinh)
+                {
+                    <option value="@dvt.HeSoQuyDoi" selected="@(dvt.MaDvt == "BAO25")">@dvt.MaDvt — @dvt.TenDvt (×@dvt.HeSoQuyDoi.ToString("0.###"))</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Sang đơn vị</label>
+            <select id="dvtDich" class="form-select form-select-sm">
+                @foreach (var dvt in Model.DsDonViTinh)
+                {
+                    <option value="@dvt.HeSoQuyDoi" selected="@(dvt.MaDvt == "TAN")">@dvt.MaDvt — @dvt.TenDvt (×@dvt.HeSoQuyDoi.ToString("0.###"))</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <div class="p-2 rounded bg-primary-subtle text-primary-emphasis small fw-bold text-center" id="ketQuaQuyDoi">
+                = 1.000 KG (1 Tấn)
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BẢNG 1: ĐƠN VỊ TÍNH -->
+<div class="card erp-card p-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h5 class="fw-bold mb-0"><i class="bi bi-rulers text-primary me-2"></i>Danh mục Đơn vị tính &amp; Hệ số quy đổi</h5>
+        <button id="nutThemDvt" class="btn btn-primary btn-sm rounded-pill px-3">
+            <i class="bi bi-plus-lg me-1"></i> Thêm Đơn vị tính
+        </button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã ĐVT</th>
+                    <th>Tên đơn vị tính</th>
+                    <th>ĐVT cơ sở</th>
+                    <th class="text-end">Hệ số quy đổi</th>
+                    <th>Diễn giải</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var dvt in Model.DsDonViTinh)
+                {
+                    <tr>
+                        <td class="fw-bold font-monospace text-primary">
+                            @dvt.MaDvt
+                            @if (dvt.LaDvtCoSo)
+                            {
+                                <span class="badge bg-success ms-1">ĐVT Chuẩn</span>
+                            }
+                        </td>
+                        <td class="fw-semibold">@dvt.TenDvt</td>
+                        <td><span class="badge bg-light text-dark border">@dvt.MaDvtCoSo</span></td>
+                        <td class="text-end fw-bold">1 @dvt.MaDvt = @dvt.HeSoQuyDoi.ToString("#,##0.###") @dvt.MaDvtCoSo</td>
+                        <td class="text-muted">@dvt.DienGiai</td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 nut-sua-dvt"
+                                    data-ma="@dvt.MaDvt" data-ten="@dvt.TenDvt" data-coso="@dvt.MaDvtCoSo"
+                                    data-heso="@dvt.HeSoQuyDoi" data-diengiai="@dvt.DienGiai" data-lacosao="@dvt.LaDvtCoSo.ToString().ToLower()">
+                                <i class="bi bi-pencil"></i> Sửa
+                            </button>
+                            @if (!dvt.LaDvtCoSo)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 nut-xoa-dvt" data-ma="@dvt.MaDvt" data-ten="@dvt.TenDvt">
+                                    <i class="bi bi-trash"></i> Xóa
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- BẢNG 2: LOẠI SẢN PHẨM -->
+<div class="card erp-card p-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h5 class="fw-bold mb-0"><i class="bi bi-tags text-success me-2"></i>Danh mục Loại sản phẩm</h5>
+        <button id="nutThemLoai" class="btn btn-success btn-sm rounded-pill px-3">
+            <i class="bi bi-plus-lg me-1"></i> Thêm Loại sản phẩm
+        </button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã Loại</th>
+                    <th>Tên loại sản phẩm</th>
+                    <th>ĐVT mặc định</th>
+                    <th>Mô tả chi tiết</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var loai in Model.DsLoaiSanPham)
+                {
+                    <tr>
+                        <td class="fw-bold font-monospace text-success">@loai.MaLoai</td>
+                        <td class="fw-semibold">@loai.TenLoai</td>
+                        <td><span class="badge bg-info-subtle text-info-emphasis">@loai.DvtMacDinh</span></td>
+                        <td class="text-muted">@loai.MoTa</td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 nut-sua-loai"
+                                    data-ma="@loai.MaLoai" data-ten="@loai.TenLoai" data-dvt="@loai.DvtMacDinh" data-mota="@loai.MoTa">
+                                <i class="bi bi-pencil"></i> Sửa
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 nut-xoa-loai" data-ma="@loai.MaLoai" data-ten="@loai.TenLoai">
+                                <i class="bi bi-trash"></i> Xóa
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODAL ĐƠN VỊ TÍNH -->
+<div class="modal fade" id="hopThoaiDvt" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Thông tin Đơn vị tính (ĐVT)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2 small">
+                <div class="col-4"><label class="form-label fw-semibold">Mã ĐVT *</label><input id="maDvt" class="form-control form-control-sm text-uppercase" placeholder="BAO50" /></div>
+                <div class="col-8"><label class="form-label fw-semibold">Tên ĐVT *</label><input id="tenDvt" class="form-control form-control-sm" placeholder="Bao 50 Kg" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">ĐVT cơ sở</label><input id="maDvtCoSo" class="form-control form-control-sm text-uppercase" value="KG" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">Hệ số quy đổi</label><input id="heSoQuyDoi" type="number" step="0.001" class="form-control form-control-sm" value="25" /></div>
+                <div class="col-12"><label class="form-label fw-semibold">Diễn giải</label><input id="dienGiaiDvt" class="form-control form-control-sm" /></div>
+                <div class="col-12 form-check ms-2 mt-2"><input id="laDvtCoSo" type="checkbox" class="form-check-input" /><label class="form-check-label" for="laDvtCoSo">Là đơn vị cơ sở chuẩn</label></div>
+            </div>
+            <div class="modal-footer"><button id="nutLuuDvt" type="button" class="btn btn-primary btn-sm px-4">Lưu ĐVT</button></div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL LOẠI SẢN PHẨM -->
+<div class="modal fade" id="hopThoaiLoaiSp" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Thông tin Loại sản phẩm</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-2 small">
+                <div class="col-4"><label class="form-label fw-semibold">Mã Loại *</label><input id="maLoaiSp" class="form-control form-control-sm text-uppercase" placeholder="TA-TOM" /></div>
+                <div class="col-8"><label class="form-label fw-semibold">Tên Loại SP *</label><input id="tenLoaiSp" class="form-control form-control-sm" placeholder="Thức ăn Tôm..." /></div>
+                <div class="col-4"><label class="form-label fw-semibold">ĐVT chuẩn</label><input id="dvtMacDinhLoai" class="form-control form-control-sm text-uppercase" value="KG" /></div>
+                <div class="col-8"><label class="form-label fw-semibold">Mô tả chi tiết</label><input id="moTaLoaiSp" class="form-control form-control-sm" /></div>
+            </div>
+            <div class="modal-footer"><button id="nutLuuLoai" type="button" class="btn btn-success btn-sm px-4">Lưu Loại SP</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const hopThoaiDvt = new bootstrap.Modal('#hopThoaiDvt');
+    const hopThoaiLoaiSp = new bootstrap.Modal('#hopThoaiLoaiSp');
+
+    function tinhQuyDoiNhanh() {
+        const soLuong = parseFloat($('#soLuongThu').val()) || 0;
+        const heSoNguon = parseFloat($('#dvtNguon').val()) || 1;
+        const heSoDich = parseFloat($('#dvtDich').val()) || 1;
+        const soKgCoSo = soLuong * heSoNguon;
+        const ketQuaDich = soKgCoSo / heSoDich;
+        $('#ketQuaQuyDoi').text('= ' + soKgCoSo.toLocaleString('vi-VN') + ' KG  (' + ketQuaDich.toLocaleString('vi-VN', { maximumFractionDigits: 3 }) + ' đv đích)');
+    }
+    $('#soLuongThu, #dvtNguon, #dvtDich').on('input change', tinhQuyDoiNhanh);
+    tinhQuyDoiNhanh();
+
+    $('#nutThemDvt').on('click', function () {
+        $('#maDvt').prop('readonly', false).val(''); $('#tenDvt').val(''); $('#maDvtCoSo').val('KG'); $('#heSoQuyDoi').val('25'); $('#dienGiaiDvt').val(''); $('#laDvtCoSo').prop('checked', false);
+        hopThoaiDvt.show();
+    });
+    $('.nut-sua-dvt').on('click', function () {
+        const $nut = $(this);
+        $('#maDvt').prop('readonly', true).val($nut.data('ma')); $('#tenDvt').val($nut.data('ten'));
+        $('#maDvtCoSo').val($nut.data('coso')); $('#heSoQuyDoi').val($nut.data('heso')); $('#dienGiaiDvt').val($nut.data('diengiai'));
+        $('#laDvtCoSo').prop('checked', $nut.data('lacosao') === true || $nut.data('lacosao') === 'true');
+        hopThoaiDvt.show();
+    });
+    $('#nutLuuDvt').on('click', function () {
+        guiDuLieuJson('/SmeUnitsCategories?handler=LuuDonViTinh', {
+            MaDvt: $('#maDvt').val(), TenDvt: $('#tenDvt').val(), MaDvtCoSo: $('#maDvtCoSo').val(),
+            HeSoQuyDoi: parseFloat($('#heSoQuyDoi').val()) || 1, DienGiai: $('#dienGiaiDvt').val(),
+            LaDvtCoSo: $('#laDvtCoSo').is(':checked'), DangHoatDong: true
+        }, function () { baoThanhCongVaTaiLai('Đã lưu đơn vị tính.'); });
+    });
+    $('.nut-xoa-dvt').on('click', function () {
+        xacNhanXoa($(this).data('ten'), '/SmeUnitsCategories?handler=XoaDonViTinh&maDvt=' + encodeURIComponent($(this).data('ma')));
+    });
+
+    $('#nutThemLoai').on('click', function () {
+        $('#maLoaiSp').prop('readonly', false).val(''); $('#tenLoaiSp').val(''); $('#dvtMacDinhLoai').val('KG'); $('#moTaLoaiSp').val('');
+        hopThoaiLoaiSp.show();
+    });
+    $('.nut-sua-loai').on('click', function () {
+        const $nut = $(this);
+        $('#maLoaiSp').prop('readonly', true).val($nut.data('ma')); $('#tenLoaiSp').val($nut.data('ten'));
+        $('#dvtMacDinhLoai').val($nut.data('dvt')); $('#moTaLoaiSp').val($nut.data('mota'));
+        hopThoaiLoaiSp.show();
+    });
+    $('#nutLuuLoai').on('click', function () {
+        guiDuLieuJson('/SmeUnitsCategories?handler=LuuLoaiSanPham', {
+            MaLoai: $('#maLoaiSp').val(), TenLoai: $('#tenLoaiSp').val(), DvtMacDinh: $('#dvtMacDinhLoai').val(),
+            MoTa: $('#moTaLoaiSp').val(), DangHoatDong: true
+        }, function () { baoThanhCongVaTaiLai('Đã lưu loại sản phẩm.'); });
+    });
+    $('.nut-xoa-loai').on('click', function () {
+        xacNhanXoa($(this).data('ten'), '/SmeUnitsCategories?handler=XoaLoaiSanPham&maLoai=' + encodeURIComponent($(this).data('ma')));
+    });
+</script>
+}

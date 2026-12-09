@@ -24,6 +24,7 @@ builder.Services.AddSingleton<ITradeDossierService, TradeDossierService>();
 builder.Services.AddSingleton<IInvoiceService, InvoiceService>();
 builder.Services.AddSingleton<IGlobalSearchService, GlobalSearchService>();
 builder.Services.AddSingleton<IFeedDistributionService, FeedDistributionService>();
+builder.Services.AddSingleton<ISmeTradeService, SmeTradeService>();
 
 var app = builder.Build();
 

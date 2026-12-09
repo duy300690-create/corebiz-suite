@@ -34,6 +34,7 @@ builder.Services.AddHttpClient<TradeDossierApiService>(client => client.BaseAddr
 builder.Services.AddHttpClient<InvoiceApiService>(client => client.BaseAddress = apiUri);
 builder.Services.AddHttpClient<GlobalSearchApiService>(client => client.BaseAddress = apiUri);
 builder.Services.AddHttpClient<FeedErpApiService>(client => client.BaseAddress = apiUri);
+builder.Services.AddHttpClient<SmeTradeApiService>(client => client.BaseAddress = apiUri);
 
 var app = builder.Build();
 
@@ -46,12 +47,7 @@ if (!app.Environment.IsDevelopment())
 app.UseStaticFiles();
 app.UseRouting();
 
-var supportedCultures = new[]
-{
-    new CultureInfo("vi"),
-    new CultureInfo("en"),
-    new CultureInfo("zh")
-};
+var supportedCultures = new[] { new CultureInfo("vi") };
 app.UseRequestLocalization(new RequestLocalizationOptions
 {
     DefaultRequestCulture = new RequestCulture("vi"),

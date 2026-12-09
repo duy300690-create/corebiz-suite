@@ -144,19 +144,105 @@
             </div>
         </div>
 
-        <!-- SẢN PHẨM BÁN CHẠY -->
-        <div class="d-flex justify-content-between align-items-end mb-4">
+        <!-- SẢN PHẨM CHỦ LỰC THEO TAB -->
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3">
             <div>
-                <div class="small fw-bold text-aqua text-uppercase">Sản phẩm bán chạy</div>
-                <h2 class="fw-bold text-navy mb-0">Thức ăn thủy sản được tin dùng nhất</h2>
+                <div class="small fw-bold text-aqua text-uppercase">Kho hàng sẵn có</div>
+                <h2 class="fw-bold text-navy mb-0">Sản phẩm chủ lực đang phân phối</h2>
+            </div>
+            <div class="d-flex flex-wrap gap-2" id="homeCatTabs">
+                <button type="button" class="btn btn-sm btn-navy rounded-pill px-3 aq-home-tab active" data-cat="ALL">Tất cả (@Model.AllProducts.Count)</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 aq-home-tab" data-cat="Thức ăn Tôm">Thức ăn Tôm</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 aq-home-tab" data-cat="Thức ăn Cá">Thức ăn Cá</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 aq-home-tab" data-cat="Khoáng & Dinh dưỡng bổ sung">Khoáng &amp; Vi sinh</button>
             </div>
         </div>
 
-        <div class="row g-4">
-            @foreach (var item in Model.BestSellers)
+        <div class="row g-4" id="homeProductGrid">
+            @foreach (var item in Model.AllProducts)
             {
                 <partial name="_ProductCard" model="item" />
             }
+        </div>
+    </div>
+</section>
+
+<!-- VỀ CHÚNG TÔI & KHU VỰC GIAO NHANH 24H (PHÙ HỢP CTY PHÂN PHỐI VỪA & NHỎ) -->
+<section class="py-5 bg-white border-top">
+    <div class="container">
+        <div class="row g-4 align-items-center mb-5">
+            <div class="col-lg-6">
+                <img src="/images/prod-11-mineral-pond.jpg" alt="Kho hàng và ao nuôi phân phối" class="img-fluid rounded-4 shadow-sm w-100" style="max-height:340px;object-fit:cover;" />
+            </div>
+            <div class="col-lg-6">
+                <div class="small fw-bold text-aqua text-uppercase mb-1">Về chúng tôi • Phục vụ sát ao</div>
+                <h2 class="fw-bold text-navy mb-3">Nhà phân phối thực tế — Giao nhanh 24h tại ĐBSCL</h2>
+                <p class="text-secondary">
+                    Chúng tôi chuyên cung ứng trực tiếp cám tôm thẻ, tôm sú, cá tra, cá rô phi, cá biển và khoáng vi sinh chính hãng từ <strong>CP, Grobest, Cargill, Uni-President, De Heus</strong>. Hàng luôn xuất lô Date mới nhất, hỗ trợ ghép chuyến xe tải hoặc ghe sà lan giao tận ao.
+                </p>
+                <div class="d-flex flex-wrap gap-2 mb-4 small">
+                    <span class="badge bg-light text-navy border px-3 py-2"><i class="bi bi-geo-alt-fill text-aqua me-1"></i>Cần Thơ • Hậu Giang</span>
+                    <span class="badge bg-light text-navy border px-3 py-2"><i class="bi bi-geo-alt-fill text-aqua me-1"></i>Sóc Trăng • Bạc Liêu • Cà Mau</span>
+                    <span class="badge bg-light text-navy border px-3 py-2"><i class="bi bi-geo-alt-fill text-aqua me-1"></i>Đồng Tháp • An Giang • Bến Tre</span>
+                </div>
+                <a asp-controller="Home" asp-action="About" class="btn btn-outline-primary rounded-pill px-4 fw-semibold">
+                    Xem giới thiệu &amp; chính sách giao hàng <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- TIỆN ÍCH TÍNH LƯỢNG CÁM / NGÀY CHO HỘ NUÔI -->
+        <div class="aq-calc-box p-4 p-lg-5 shadow-sm">
+            <div class="row g-4 align-items-center">
+                <div class="col-lg-5">
+                    <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold mb-2">TIỆN ÍCH KỸ THUẬT</span>
+                    <h3 class="fw-bold mb-2">Ước tính nhanh lượng cám / ngày</h3>
+                    <p class="small opacity-75 mb-0">
+                        Nhập số lượng tôm/cá thả và trọng lượng trung bình hiện tại để ước tính khẩu phần cám cần dùng mỗi ngày và số bao dự kiến cần nhập.
+                    </p>
+                </div>
+                <div class="col-lg-7">
+                    <div class="row g-2 small">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Đối tượng nuôi</label>
+                            <select id="calcSpecies" class="form-select form-select-sm">
+                                <option value="0.045|24000">Tôm thẻ (4.5%/ngày)</option>
+                                <option value="0.035|25000">Tôm sú (3.5%/ngày)</option>
+                                <option value="0.028|14000">Cá tra (2.8%/ngày)</option>
+                                <option value="0.032|15500">Cá rô phi (3.2%/ngày)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Số lượng thả (con)</label>
+                            <input id="calcCount" type="number" class="form-control form-control-sm" value="100000" min="1000" step="1000" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Trọng lượng TB (g/con)</label>
+                            <input id="calcWeightG" type="number" class="form-control form-control-sm" value="10" min="0.5" step="0.5" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mt-2 text-center">
+                        <div class="col-4">
+                            <div class="p-2 rounded-3 bg-white bg-opacity-10">
+                                <div class="small opacity-75">Lượng cám/ngày</div>
+                                <div id="calcKgDay" class="fw-bold fs-5 text-warning">45 kg</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 rounded-3 bg-white bg-opacity-10">
+                                <div class="small opacity-75">Quy đổi Bao 25kg</div>
+                                <div id="calcBagsDay" class="fw-bold fs-5 text-info">1.8 bao</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 rounded-3 bg-white bg-opacity-10">
+                                <div class="small opacity-75">Chi phí dự kiến/ngày</div>
+                                <div id="calcCostDay" class="fw-bold fs-5 text-white">1.080.000đ</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </section>

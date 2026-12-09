@@ -40,15 +40,4 @@ public class IndexModel(
             return new JsonResult(Array.Empty<GlobalCodeSearchResultDto>());
         }
     }
-
-    public IActionResult OnGetSetLanguage(string culture, string returnUrl = "/")
-    {
-        var validCulture = culture is "en" or "zh" ? culture : "vi";
-        Response.Cookies.Append(
-            CookieRequestCultureProvider.DefaultCookieName,
-            CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(validCulture)),
-            new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true });
-
-        return LocalRedirect(string.IsNullOrWhiteSpace(returnUrl) ? "/" : returnUrl);
-    }
 }

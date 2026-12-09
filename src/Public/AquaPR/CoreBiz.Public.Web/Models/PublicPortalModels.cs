@@ -8,7 +8,7 @@ namespace CoreBiz.Public.Web.Models;
 public class ProductDetailViewModel
 {
     public FeaturedProductDto Product { get; set; } = new();
-    public string ImageUrl { get; set; } = "/images/prod-cnc-5ax.jpg";
+    public string ImageUrl { get; set; } = "/images/pr-shrimp-42.jpg";
     public string MaterialKey { get; set; } = string.Empty;
     public string ToleranceKey { get; set; } = string.Empty;
     public string LeadTimeKey { get; set; } = string.Empty;
@@ -30,7 +30,7 @@ public class ProductSpecRow
 public class NewsArticleViewModel
 {
     public NewsPostDto Post { get; set; } = new();
-    public string ImageUrl { get; set; } = "/images/hero-factory.jpg";
+    public string ImageUrl { get; set; } = "/images/pr-news-1.jpg";
     public int ReadMinutes { get; set; } = 3;
     public string BodyKey { get; set; } = string.Empty;
 }

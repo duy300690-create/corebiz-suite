@@ -1,21 +1,7 @@
 // =========================================================================
-// ERP.JS — ĐIỀU KHIỂN KHUNG GIAO DIỆN CHUNG (THEME, CHỨC VỤ ẨN GIÁ, SIDEBAR, CTRL+K)
+// ERP.JS — ĐIỀU KHIỂN KHUNG GIAO DIỆN CHUNG (CHỨC VỤ ẨN GIÁ, SIDEBAR, CTRL+K)
 // (Toàn bộ hàm jQuery dùng chung đã nằm gọn trong common-jq.js)
 // =========================================================================
-
-// Áp dụng Theme màu và lưu vào trình duyệt
-function apDungTheme(tenTheme) {
-    const danhSachTheme = [
-        'theme-default', 'theme-ocean',
-        'theme-emerald', 'theme-indigo', 'theme-crimson', 'theme-slate'
-    ];
-    danhSachTheme.forEach(function (t) { $('body').removeClass(t); });
-    $('body').addClass(tenTheme);
-    localStorage.setItem('corebiz_theme', tenTheme);
-
-    $('.btn-pick-theme').removeClass('active');
-    $('.btn-pick-theme[data-theme="' + tenTheme + '"]').addClass('active');
-}
 
 // Chuyển chức vụ xem thử (ẩn/hiện giá nhập & bảng lời lỗ)
 function apDungVaiTroDemo(role) {
@@ -40,7 +26,7 @@ function apDungVaiTroDemo(role) {
 }
 
 $(document).ready(function () {
-    apDungTheme(localStorage.getItem('corebiz_theme') || 'theme-default');
+    localStorage.removeItem('corebiz_theme');
     apDungVaiTroDemo(localStorage.getItem('corebiz_demo_role') || 'director');
 
     $('.btn-pick-role').on('click', function (e) {
@@ -48,11 +34,6 @@ $(document).ready(function () {
         apDungVaiTroDemo($(this).data('role'));
         const lang = window.NgonNgu || {};
         thongBaoNhanh((lang.roleSwitched || 'Đã đổi chức vụ:') + ' ' + $('#demoRoleText').text(), 'success');
-    });
-
-    $('.btn-pick-theme').on('click', function (e) {
-        e.preventDefault();
-        apDungTheme($(this).data('theme'));
     });
 
     $('#btnToggleSidebar').on('click', function () {

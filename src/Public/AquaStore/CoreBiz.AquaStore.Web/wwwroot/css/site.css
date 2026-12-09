@@ -91,8 +91,11 @@ body {
 .aq-navbar .nav-link {
     color: #334155;
     font-weight: 600;
-    padding: 0.45rem 0.85rem;
-    border-radius: 8px;
+    font-size: 15px;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    transition: all 0.15s ease;
 }
 
 .aq-navbar .nav-link:hover,
@@ -101,11 +104,16 @@ body {
     background-color: rgba(0, 168, 204, 0.12);
 }
 
+.aq-navbar .dropdown-menu {
+    min-width: 250px;
+    font-size: 14px;
+}
+
 /* Hero Banner */
 .aq-hero {
     position: relative;
     background: linear-gradient(105deg, rgba(10, 61, 98, 0.94) 0%, rgba(10, 61, 98, 0.78) 55%, rgba(0, 168, 204, 0.55) 100%),
-                url('/images/feed-shrimp-01.jpg') center/cover no-repeat;
+                url('/images/art-01-shrimp-pond.jpg') center/cover no-repeat;
     color: #ffffff;
     padding: 4.5rem 0;
 }
@@ -235,5 +243,45 @@ body {
 
 .aq-footer a:hover {
     color: #ffffff;
+}
+
+/* Floating Quick Contact (Hotline & Zalo) */
+.aq-floating-contact {
+    position: fixed;
+    right: 20px;
+    bottom: 24px;
+    z-index: 1040;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.aq-float-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 8px 20px rgba(10, 61, 98, 0.25);
+    transition: transform 0.2s ease;
+}
+
+.aq-float-btn:hover {
+    transform: scale(1.08);
+    color: #ffffff;
+}
+
+.aq-float-zalo { background: #0068FF; font-size: 13px; letter-spacing: -0.3px; }
+.aq-float-call { background: var(--aq-orange); }
+
+.aq-calc-box {
+    background: linear-gradient(135deg, #0A3D62 0%, #0d5284 100%);
+    color: #ffffff;
+    border-radius: 20px;
 }
 
