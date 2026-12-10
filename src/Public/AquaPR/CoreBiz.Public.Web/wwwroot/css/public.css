@@ -360,7 +360,112 @@ body.aqua-brand-theme {
     border-bottom: 1px solid #bae6fd;
 }
 
+.cb-detail-img {
+    height: 340px;
+    object-fit: cover;
+}
+
+.cb-filter-input {
+    width: 240px;
+}
+
+.cb-filter-select {
+    width: 200px;
+}
+
+@media (max-width: 991.98px) {
+    .glass-nav .navbar-collapse {
+        padding-top: 0.75rem;
+        border-top: 1px solid rgba(6, 33, 55, 0.08);
+        margin-top: 0.5rem;
+    }
+
+    .glass-nav .navbar-nav .nav-link {
+        border-radius: 10px;
+        padding: 0.55rem 0.85rem;
+    }
+
+    .promo-hero-carousel .carousel-item,
+    .promo-slide-content {
+        min-height: 490px;
+    }
+
+    .promo-slide-content {
+        padding: 3rem 0 3.75rem;
+    }
+
+    .promo-slide-overlay {
+        background: linear-gradient(180deg, rgba(6, 33, 55, 0.84) 0%, rgba(6, 33, 55, 0.76) 100%);
+    }
+
+    .cb-detail-img {
+        height: 280px;
+    }
+}
+
 @media (max-width: 767.98px) {
     .promo-hero-carousel .carousel-item,
-    .promo-slide-content { min-height: 480px; }
+    .promo-slide-content {
+        min-height: auto;
+    }
+
+    .promo-slide-content {
+        padding: 2.25rem 0 3.25rem;
+    }
+
+    .promo-hero-carousel h1.display-5 {
+        font-size: 1.65rem;
+    }
+
+    .promo-hero-carousel .lead {
+        font-size: 0.98rem;
+    }
+
+    .promo-eyebrow {
+        font-size: 11px;
+        padding: 5px 12px;
+    }
+
+    .promo-metric-pill {
+        padding: 10px 12px;
+        border-radius: 12px;
+    }
+
+    .promo-metric-pill .fs-4 {
+        font-size: 1.1rem !important;
+    }
+
+    .promo-hero-carousel .carousel-control-prev,
+    .promo-hero-carousel .carousel-control-next {
+        display: none;
+    }
+
+    .cb-filter-input,
+    .cb-filter-select {
+        width: 100%;
+    }
+
+    .trust-chip {
+        font-size: 12px;
+        padding: 7px 12px;
+    }
+
+    .contact-banner {
+        border-radius: 18px;
+    }
+
+    .media-frame {
+        height: 185px;
+    }
+
+    .cb-detail-img {
+        height: 220px;
+    }
+
+    .btn-back-to-top {
+        right: 14px;
+        bottom: 14px;
+        width: 40px;
+        height: 40px;
+    }
 }

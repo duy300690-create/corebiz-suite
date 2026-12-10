@@ -6,8 +6,19 @@ namespace CoreBiz.Erp.Api.Controllers;
 
 [ApiController]
 [Route("api/feed")]
-public class FeedErpController(IFeedDistributionService feedService) : ControllerBase
+public class FeedErpController(
+    IFeedDistributionService feedService,
+    ISmeTradeService smeTradeService,
+    IAuditLogService auditLogService) : ControllerBase
 {
+    [HttpPost("reset-data")]
+    public IActionResult ResetData()
+    {
+        feedService.ResetData();
+        smeTradeService.ResetData();
+        auditLogService.ResetData();
+        return Ok(new { message = "Đã khôi phục toàn bộ dữ liệu mẫu ban đầu." });
+    }
     [HttpGet("dashboard")]
     public async Task<ActionResult<FeedDashboardDto>> GetDashboard()
         => Ok(await feedService.GetDashboardAsync());

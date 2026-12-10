@@ -15,7 +15,11 @@
         <div class="row g-4">
             <!-- SIDEBAR BỘ LỌC BÊN TRÁI -->
             <div class="col-lg-3">
-                <form method="get" asp-controller="Products" asp-action="Index" class="bg-white border rounded-4 p-3 shadow-sm">
+                <button class="btn btn-outline-primary w-100 d-lg-none mb-2 rounded-pill fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#productFilterCollapse" aria-expanded="false">
+                    <i class="bi bi-funnel me-1"></i> Hiện / Ẩn bộ lọc sản phẩm
+                </button>
+                <div id="productFilterCollapse" class="collapse d-lg-block">
+                    <form method="get" asp-controller="Products" asp-action="Index" class="bg-white border rounded-4 p-3 shadow-sm">
                     <h6 class="fw-bold text-navy mb-3"><i class="bi bi-funnel me-1 text-aqua"></i> Bộ lọc sản phẩm</h6>
 
                     <div class="mb-3">
@@ -74,6 +78,7 @@
                         <a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill">Xóa bộ lọc</a>
                     </div>
                 </form>
+                </div>
             </div>
 
             <!-- DANH SÁCH SẢN PHẨM BÊN PHẢI -->

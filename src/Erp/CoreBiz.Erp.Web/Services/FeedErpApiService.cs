@@ -167,4 +167,10 @@ public class FeedErpApiService(HttpClient httpClient)
         var res = await httpClient.PostAsync($"api/feed/dispatch/{Uri.EscapeDataString(tripCode)}/epod", null);
         res.EnsureSuccessStatusCode();
     }
+
+    public async Task ResetDataAsync()
+    {
+        var res = await httpClient.PostAsync("api/feed/reset-data", null);
+        res.EnsureSuccessStatusCode();
+    }
 }

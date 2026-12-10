@@ -10,7 +10,49 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
 {
     private readonly object _sync = new();
 
-    private PeriodLockStatusDto _periodLock = new()
+    private PeriodLockStatusDto _periodLock = CreateInitialPeriodLock();
+    private readonly List<FeedSkuDto> _skus = CreateInitialSkus();
+    private readonly List<FeedCustomerDto> _customers = CreateInitialCustomers();
+    private readonly List<FeedWarehouseLotDto> _lots = CreateInitialLots();
+    private readonly List<FeedSalesOrderDto> _orders = CreateInitialOrders();
+    private readonly List<CodCollectionDto> _cods = CreateInitialCods();
+    private readonly List<DispatchTripDto> _trips = CreateInitialTrips();
+
+    private int _nextOrderNum = 103;
+    private int _nextCodNum = 3;
+    private int _nextTripNum = 3;
+
+    public void ResetData()
+    {
+        lock (_sync)
+        {
+            _periodLock = CreateInitialPeriodLock();
+
+            _skus.Clear();
+            _skus.AddRange(CreateInitialSkus());
+
+            _customers.Clear();
+            _customers.AddRange(CreateInitialCustomers());
+
+            _lots.Clear();
+            _lots.AddRange(CreateInitialLots());
+
+            _orders.Clear();
+            _orders.AddRange(CreateInitialOrders());
+
+            _cods.Clear();
+            _cods.AddRange(CreateInitialCods());
+
+            _trips.Clear();
+            _trips.AddRange(CreateInitialTrips());
+
+            _nextOrderNum = 103;
+            _nextCodNum = 3;
+            _nextTripNum = 3;
+        }
+    }
+
+    private static PeriodLockStatusDto CreateInitialPeriodLock() => new()
     {
         IsLocked = true,
         LockedThroughPeriod = "2026-11",
@@ -18,7 +60,7 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         UpdatedAt = DateTime.Today.AddDays(-2)
     };
 
-    private readonly List<FeedSkuDto> _skus =
+    private static List<FeedSkuDto> CreateInitialSkus() =>
     [
         new() { Sku = "AQP-TOM-901-25", Name = "Cám Tôm Thẻ Số 1 Siêu Đạm 42%", Brand = "AquaPro", Species = "Tôm thẻ", Unit = "Bao", WeightKgPerUnit = 25m, IsNonFeed = false, PelletSize = "1.2mm", ProteinPercent = 42m, CostPrice = 540_000m, SalePrice = 615_000m, MinStockBags = 80 },
         new() { Sku = "AQP-TOM-902-25", Name = "Cám Tôm Thẻ Số 2 Tăng Trọng 40%", Brand = "AquaPro", Species = "Tôm thẻ", Unit = "Bao", WeightKgPerUnit = 25m, IsNonFeed = false, PelletSize = "1.8mm", ProteinPercent = 40m, CostPrice = 515_000m, SalePrice = 585_000m, MinStockBags = 100 },
@@ -27,7 +69,7 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         new() { Sku = "OCM-BIO-MEN-01", Name = "Men Vi Sinh Xử Lý Đáy Ao (Phi-cám)", Brand = "OceanMax", Species = "Thuốc/Vi sinh", Unit = "Gói", WeightKgPerUnit = 1m, IsNonFeed = true, PelletSize = "Bột hòa tan", ProteinPercent = 0m, CostPrice = 115_000m, SalePrice = 165_000m, MinStockBags = 40 }
     ];
 
-    private readonly List<FeedCustomerDto> _customers =
+    private static List<FeedCustomerDto> CreateInitialCustomers() =>
     [
         new() { CustomerCode = "DL-001", Name = "Đại lý Thủy sản Minh Phát (Demo)", Group = "Đại lý", ZaloPhone = "0900 111 001", Route = "Tuyến Ven Biển Đông", SalesRep = "Nguyễn Minh Tùng", PriceTier = "Giá Đại lý C1", CreditLimit = 450_000_000m, CurrentDebt = 385_000_000m, CreditDays = 30, OverdueDays = 0, PondCodes = [] },
         new() { CustomerCode = "TR-002", Name = "Trại Tôm Công Nghệ An Hòa (Demo)", Group = "Trại nuôi", ZaloPhone = "0900 111 002", Route = "Tuyến Kênh Xáng", SalesRep = "Trần Hoàng Nam", PriceTier = "Giá Trại Lớn", CreditLimit = 300_000_000m, CurrentDebt = 328_000_000m, CreditDays = 45, OverdueDays = 18, PondCodes = ["VU1-AO1", "VU1-AO2", "VU1-AO3"] },
@@ -35,7 +77,7 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         new() { CustomerCode = "HL-004", Name = "Hộ nuôi Thanh Bình (Demo)", Group = "Hộ lẻ", ZaloPhone = "0900 111 004", Route = "Tuyến Ven Biển Đông", SalesRep = "Lê Thị Hạnh", PriceTier = "Giá Hộ lẻ", CreditLimit = 50_000_000m, CurrentDebt = 18_500_000m, CreditDays = 15, OverdueDays = 0, PondCodes = ["AO-NHA"] }
     ];
 
-    private readonly List<FeedWarehouseLotDto> _lots =
+    private static List<FeedWarehouseLotDto> CreateInitialLots() =>
     [
         new() { LotCode = "LOT-AQP-2610A", WarehouseCode = "KHO-CHINH", Sku = "AQP-TOM-901-25", ProductName = "Cám Tôm Thẻ Số 1 Siêu Đạm 42%", WeightKgPerUnit = 25m, QuantityBags = 140, ManufactureDate = DateTime.Today.AddDays(-78), ExpiryDate = DateTime.Today.AddDays(12) },
         new() { LotCode = "LOT-AQP-2611B", WarehouseCode = "KHO-CHINH", Sku = "AQP-TOM-902-25", ProductName = "Cám Tôm Thẻ Số 2 Tăng Trọng 40%", WeightKgPerUnit = 25m, QuantityBags = 320, ManufactureDate = DateTime.Today.AddDays(-65), ExpiryDate = DateTime.Today.AddDays(25) },
@@ -45,7 +87,7 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         new() { LotCode = "LOT-LOI-RACH01", WarehouseCode = "KHO-LOI", Sku = "AQP-TOM-902-25", ProductName = "Cám Tôm Thẻ Số 2 (Dồn bao rách thanh lý)", WeightKgPerUnit = 25m, QuantityBags = 12, ManufactureDate = DateTime.Today.AddDays(-50), ExpiryDate = DateTime.Today.AddDays(40) }
     ];
 
-    private readonly List<FeedSalesOrderDto> _orders =
+    private static List<FeedSalesOrderDto> CreateInitialOrders() =>
     [
         new()
         {
@@ -106,21 +148,17 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         }
     ];
 
-    private readonly List<CodCollectionDto> _cods =
+    private static List<CodCollectionDto> CreateInitialCods() =>
     [
         new() { CodCode = "COD-2026-01", OrderCode = "DH-2026-101", CustomerName = "Đại lý Thủy sản Minh Phát (Demo)", CollectorName = "Tài xế Phạm Văn Hùng", Amount = 45_000_000m, CollectedAt = DateTime.Now.AddHours(-5), Status = "Tài xế đang giữ" },
         new() { CodCode = "COD-2026-02", OrderCode = "DH-2026-098", CustomerName = "Hộ nuôi Thanh Bình (Demo)", CollectorName = "Sale Lê Thị Hạnh", Amount = 18_500_000m, CollectedAt = DateTime.Now.AddDays(-1), Status = "Thủ quỹ đã xác nhận" }
     ];
 
-    private readonly List<DispatchTripDto> _trips =
+    private static List<DispatchTripDto> CreateInitialTrips() =>
     [
         new() { TripCode = "XE-2026-01", TripDate = DateTime.Today, VehicleType = "Xe tải 8 tấn", VehiclePlate = "65C-001.23", DriverName = "Phạm Văn Hùng", Route = "Tuyến Ven Biển Đông", CapacityTons = 8.0m, LoadedTons = 7.5m, OrderCodes = "DH-2026-101, DH-2026-104", FreightCost = 2_400_000m, StevedoreRatePerTon = 35_000m, HasEpod = true, Status = "Hoàn tất" },
         new() { TripCode = "GHE-2026-02", TripDate = DateTime.Today, VehicleType = "Ghe sà lan 25 tấn", VehiclePlate = "SG-0099-DEMO", DriverName = "Nguyễn Văn Tám", Route = "Tuyến Sông Tiền", CapacityTons = 25.0m, LoadedTons = 21.5m, OrderCodes = "GT-2026-205, DH-2026-105", FreightCost = 5_200_000m, StevedoreRatePerTon = 35_000m, HasEpod = false, Status = "Đang giao" }
     ];
-
-    private int _nextOrderNum = 103;
-    private int _nextCodNum = 3;
-    private int _nextTripNum = 3;
 
     public Task<FeedDashboardDto> GetDashboardAsync()
     {

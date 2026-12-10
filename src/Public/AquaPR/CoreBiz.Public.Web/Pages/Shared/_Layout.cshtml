@@ -64,7 +64,10 @@
                     <li class="nav-item"><a class="nav-link @NavActive("/News")" asp-page="/News/Index">Kỹ thuật nuôi</a></li>
                 </ul>
 
-                <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+                <div class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 mt-3 mt-lg-0 pt-2 pt-lg-0 border-top border-lg-0">
+                    <a href="@erpPortalUrl" target="_blank" rel="noopener" class="btn btn-outline-theme rounded-pill px-3 fw-semibold d-lg-none">
+                        <i class="bi bi-grid-1x2 me-1"></i> Cổng Quản trị ERP
+                    </a>
                     <a asp-page="/Contact" class="btn btn-theme-primary rounded-pill px-4 fw-semibold shadow-sm">
                         Đăng ký Đại lý / Báo giá <i class="bi bi-arrow-right ms-1"></i>
                     </a>
@@ -93,7 +96,7 @@
                     </span>
                 </div>
 
-                <div class="col-6 col-lg-3">
+                <div class="col-12 col-sm-6 col-lg-3">
                     <h6 class="text-white fw-bold mb-3">Danh mục sản phẩm</h6>
                     <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
                         <li><a asp-page="/Products/Index" class="footer-link">Tất cả sản phẩm</a></li>
@@ -103,7 +106,7 @@
                     </ul>
                 </div>
 
-                <div class="col-6 col-lg-4">
+                <div class="col-12 col-sm-6 col-lg-4">
                     <h6 class="text-white fw-bold mb-3">Thông tin liên hệ (Dữ liệu mẫu)</h6>
                     <ul class="list-unstyled d-flex flex-column gap-2 small text-white-50 mb-0">
                         <li><i class="bi bi-telephone-fill me-2 text-info"></i> Hotline: 1900 0000 (Demo)</li>

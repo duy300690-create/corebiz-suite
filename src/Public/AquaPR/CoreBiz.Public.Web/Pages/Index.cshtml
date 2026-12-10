@@ -29,7 +29,7 @@
                         <p class="lead text-white-50 mb-4">
                             Công thức dầu gan mực &amp; acid amin cân bằng giúp tôm lột xác đồng đều, chắc thịt, giữ nước ao sạch và tối ưu hệ số FCR xuống chỉ còn 1.05 – 1.15.
                         </p>
-                        <div class="d-flex flex-wrap gap-3 mb-4">
+                        <div class="d-flex flex-column flex-sm-row flex-wrap gap-2 gap-sm-3 mb-4">
                             <a href="#products" class="btn btn-theme-primary btn-lg rounded-pill px-4 fw-bold shadow">
                                 Xem bảng sản phẩm <i class="bi bi-arrow-right ms-1"></i>
                             </a>
@@ -37,20 +37,20 @@
                                 Nhận báo giá Đại lý
                             </a>
                         </div>
-                        <div class="row g-3 mt-1">
-                            <div class="col-4">
+                        <div class="row g-2 g-sm-3 mt-1">
+                            <div class="col-6 col-sm-4">
                                 <div class="promo-metric-pill">
                                     <div class="fs-4 fw-bold text-info">1.05–1.15</div>
                                     <div class="small text-white-50">Hệ số FCR tối ưu</div>
                                 </div>
                             </div>
-                            <div class="col-4">
+                            <div class="col-6 col-sm-4">
                                 <div class="promo-metric-pill">
                                     <div class="fs-4 fw-bold text-info">&gt; 3 Giờ</div>
                                     <div class="small text-white-50">Độ bền viên trong nước</div>
                                 </div>
                             </div>
-                            <div class="col-4">
+                            <div class="col-12 col-sm-4">
                                 <div class="promo-metric-pill">
                                     <div class="fs-4 fw-bold text-warning">42%</div>
                                     <div class="small text-white-50">Đạm thô chọn lọc</div>
@@ -78,7 +78,7 @@
                         <p class="lead text-white-50 mb-4">
                             Đầy đủ kích cỡ viên từ 1.2mm đến 6.0mm phù hợp mọi giai đoạn thả giống đến thu hoạch, kết hợp men vi sinh &amp; khoáng tạt bảo vệ đường ruột đàn nuôi.
                         </p>
-                        <div class="d-flex flex-wrap gap-3">
+                        <div class="d-flex flex-column flex-sm-row flex-wrap gap-2 gap-sm-3">
                             <a asp-page="/Products/Index" class="btn btn-theme-primary btn-lg rounded-pill px-4 fw-bold shadow">
                                 Khám phá toàn bộ danh mục <i class="bi bi-grid-3x3-gap ms-1"></i>
                             </a>
@@ -107,7 +107,7 @@
                         <p class="lead text-white-50 mb-4">
                             Kiểm soát 100% hạn sử dụng theo lô FEFO, hỗ trợ giao thẳng đơn lớn từ 10–30 tấn tận ao/trại với chính sách chiết khấu hấp dẫn cho Đại lý &amp; Trang trại.
                         </p>
-                        <div class="d-flex flex-wrap gap-3">
+                        <div class="d-flex flex-column flex-sm-row flex-wrap gap-2 gap-sm-3">
                             <a href="#contact" class="btn btn-theme-primary btn-lg rounded-pill px-4 fw-bold shadow">
                                 Đăng ký làm Đại lý <i class="bi bi-send ms-1"></i>
                             </a>
@@ -156,15 +156,14 @@
                 <p class="text-secondary small mb-0">Lọc nhanh theo dòng sản phẩm hoặc tìm theo mã hàng, độ đạm, cỡ viên.</p>
             </div>
 
-            <form method="get" action="#products" class="d-flex flex-wrap gap-2">
+            <form method="get" action="#products" class="d-flex flex-column flex-sm-row flex-wrap gap-2 w-100 w-lg-auto">
                 <input id="publicSearchInput"
                        type="text"
                        name="Search"
                        value="@Model.Search"
-                       class="form-control"
-                       style="width: 240px;"
+                       class="form-control cb-filter-input"
                        placeholder="Tìm mã hoặc tên thức ăn..." />
-                <select id="publicCategorySelect" name="Category" class="form-select" style="width: 200px;">
+                <select id="publicCategorySelect" name="Category" class="form-select cb-filter-select">
                     <option value="Tất cả">Tất cả dòng hàng</option>
                     @foreach (var cat in Model.Categories)
                     {
@@ -264,7 +263,7 @@
             {
                 var post = article.Post;
                 var dateLabel = FormatHelper.FormatDate(post.PublishedDate);
-                <div class="col-md-4">
+                <div class="col-md-6 col-lg-4">
                     <article class="news-card h-100 d-flex flex-column overflow-hidden">
                         <div class="media-frame position-relative">
                             <img src="@article.ImageUrl" alt="@post.Title" loading="lazy" />
@@ -300,7 +299,7 @@
 <!-- LIÊN HỆ ĐĂNG KÝ ĐẠI LÝ / NHẬN BÁO GIÁ -->
 <section id="contact" class="py-5">
     <div class="container">
-        <div class="contact-banner p-4 p-lg-5">
+        <div class="contact-banner p-3 p-sm-4 p-lg-5">
             <div class="row gy-4 align-items-center">
                 <div class="col-lg-5 text-white">
                     <span class="badge bg-white bg-opacity-25 rounded-pill px-3 py-2 mb-3">Tư vấn Đại lý &amp; Trang trại (Demo)</span>
@@ -310,7 +309,7 @@
                     </p>
                     <div class="d-flex flex-column gap-2 small">
                         <div><i class="bi bi-telephone-fill me-2 text-info"></i> Hotline: <strong>@Model.Profile.Hotline</strong></div>
-                        <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
                             <span><i class="bi bi-envelope-fill me-2 text-info"></i> Email: <strong>@Model.Profile.Email</strong></span>
                             <button id="btnCopyEmail" type="button" class="btn btn-sm btn-outline-light py-0 px-2 rounded-pill" data-email="@Model.Profile.Email">
                                 <i class="bi bi-clipboard"></i>
@@ -321,7 +320,7 @@
                 </div>
 
                 <div class="col-lg-7">
-                    <div class="bg-white rounded-4 p-4 shadow">
+                    <div class="bg-white rounded-4 p-3 p-sm-4 shadow">
                         @if (!string.IsNullOrEmpty(Model.ContactFeedback))
                         {
                             <div class="alert @(Model.ContactSubmitted ? "alert-success" : "alert-warning") mb-3">

@@ -7,7 +7,38 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
 {
     private readonly object _khoaDongBo = new();
 
-    private readonly List<DonViTinhDto> _dsDonViTinh =
+    private readonly List<DonViTinhDto> _dsDonViTinh = CreateInitialDonViTinh();
+    private readonly List<LoaiSanPhamDto> _dsLoaiSanPham = CreateInitialLoaiSanPham();
+    private readonly List<NhaCungCapDto> _dsNhaCungCap = CreateInitialNhaCungCap();
+    private readonly List<CongTyVanTaiDto> _dsVanTai = CreateInitialVanTai();
+    private readonly List<PhieuNhapKhoDto> _dsPhieuNhap = CreateInitialPhieuNhap();
+    private readonly List<HoaDonMuaBanDto> _dsHoaDon = CreateInitialHoaDon();
+
+    public void ResetData()
+    {
+        lock (_khoaDongBo)
+        {
+            _dsDonViTinh.Clear();
+            _dsDonViTinh.AddRange(CreateInitialDonViTinh());
+
+            _dsLoaiSanPham.Clear();
+            _dsLoaiSanPham.AddRange(CreateInitialLoaiSanPham());
+
+            _dsNhaCungCap.Clear();
+            _dsNhaCungCap.AddRange(CreateInitialNhaCungCap());
+
+            _dsVanTai.Clear();
+            _dsVanTai.AddRange(CreateInitialVanTai());
+
+            _dsPhieuNhap.Clear();
+            _dsPhieuNhap.AddRange(CreateInitialPhieuNhap());
+
+            _dsHoaDon.Clear();
+            _dsHoaDon.AddRange(CreateInitialHoaDon());
+        }
+    }
+
+    private static List<DonViTinhDto> CreateInitialDonViTinh() =>
     [
         new() { MaDvt = "KG", TenDvt = "Kilôgam (Kg)", MaDvtCoSo = "KG", HeSoQuyDoi = 1m, LaDvtCoSo = true, DienGiai = "Đơn vị cơ sở chuẩn dùng tính tồn kho & giá vốn" },
         new() { MaDvt = "BAO25", TenDvt = "Bao 25 Kg", MaDvtCoSo = "KG", HeSoQuyDoi = 25m, DienGiai = "Quy cách bao thức ăn thủy sản tiêu chuẩn" },
@@ -17,7 +48,7 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
         new() { MaDvt = "PALLET40", TenDvt = "Pallet (40 Bao 25kg)", MaDvtCoSo = "KG", HeSoQuyDoi = 1000m, DienGiai = "Đơn vị xếp kho & bốc xếp xe tải" }
     ];
 
-    private readonly List<LoaiSanPhamDto> _dsLoaiSanPham =
+    private static List<LoaiSanPhamDto> CreateInitialLoaiSanPham() =>
     [
         new() { MaLoai = "TA-TOM", TenLoai = "Thức ăn Tôm (Thẻ / Sú)", DvtMacDinh = "KG", MoTa = "Thức ăn mảnh số 0, viên nổi/chìm độ đạm 38% – 43%" },
         new() { MaLoai = "TA-CA", TenLoai = "Thức ăn Cá (Tra / Rô phi / Cá biển)", DvtMacDinh = "KG", MoTa = "Thức ăn viên nổi 28% – 42% đạm cho cá nước ngọt & biển" },
@@ -26,7 +57,7 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
         new() { MaLoai = "VAT-TU", TenLoai = "Vật tư & Dụng cụ ao nuôi", DvtMacDinh = "KG", MoTa = "Nhá/vó kiểm tra thức ăn, bộ test nước, bạt lót" }
     ];
 
-    private readonly List<NhaCungCapDto> _dsNhaCungCap =
+    private static List<NhaCungCapDto> CreateInitialNhaCungCap() =>
     [
         new() { MaNcc = "NCC-CP", TenCongTy = "Công ty CP Chăn Nuôi C.P. Việt Nam", MaSoThue = "3600224423", SoDienThoai = "0251-3836251", NguoiLienHe = "Anh Hoàng Minh (P. Kinh Doanh)", DiaChi = "KCN Biên Hòa II, Đồng Nai", SoHopDong = "HD-NCC-2026/CP-01", NgayHetHanHopDong = new DateTime(2026, 12, 31), NoPhaiTra = 185_000_000m, GhiChu = "Chiết khấu sản lượng cuối quý 3%" },
         new() { MaNcc = "NCC-GRO", TenCongTy = "Công ty TNHH Grobest Industrial Việt Nam", MaSoThue = "3600483910", SoDienThoai = "0251-3936888", NguoiLienHe = "Chị Thanh Thảo", DiaChi = "KCN Amata, TP. Biên Hòa, Đồng Nai", SoHopDong = "HD-NCC-2026/GRO-04", NgayHetHanHopDong = new DateTime(2026, 12, 31), NoPhaiTra = 92_400_000m, GhiChu = "Giao thẳng từ nhà máy Đồng Nai" },
@@ -34,7 +65,7 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
         new() { MaNcc = "NCC-UNI", TenCongTy = "Công ty TNHH Uni-President Việt Nam", MaSoThue = "3700360198", SoDienThoai = "0274-3790811", NguoiLienHe = "Anh Minh Trí", DiaChi = "KCN Sóng Thần II, Bình Dương", SoHopDong = "HD-NCC-2026/UNI-09", NgayHetHanHopDong = new DateTime(2026, 11, 30), NoPhaiTra = 0m, GhiChu = "Thanh toán ngay 100%" }
     ];
 
-    private readonly List<CongTyVanTaiDto> _dsVanTai =
+    private static List<CongTyVanTaiDto> CreateInitialVanTai() =>
     [
         new() { MaVanTai = "VT-MINHLONG", TenCongTy = "Chành Xe & Vận Tải Minh Long", MaSoThue = "1801542390", SoDienThoai = "0908-334-556", TenTaiXe = "Nguyễn Văn Hùng", BienSoXe = "65C-084.21 / 65C-112.09", TuyenChinh = "Đồng Nai / Bình Dương ↔ Cần Thơ - Sóc Trăng", SoHopDong = "HD-VT-2026/ML-01", CuocMacDinh = 3_200_000m, GhiChu = "Xe tải mui bạt 8 tấn – 15 tấn" },
         new() { MaVanTai = "VT-NAMBO", TenCongTy = "Công ty Vận Tải Thủy Bộ Nam Bộ", MaSoThue = "0312894511", SoDienThoai = "0913-778-902", TenTaiXe = "Trần Thanh Tùng", BienSoXe = "51D-449.18", TuyenChinh = "TP.HCM ↔ Bến Tre - Trà Vinh", SoHopDong = "HD-VT-2026/NB-03", CuocMacDinh = 2_500_000m, GhiChu = "Hỗ trợ bốc xếp tận ao" },
@@ -42,7 +73,7 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
         new() { MaVanTai = "VT-NOIBO", TenCongTy = "Đội Xe Nội Bộ Công Ty", MaSoThue = "N/A", SoDienThoai = "0909-111-222", TenTaiXe = "Phạm Văn Lợi", BienSoXe = "65C-019.45", TuyenChinh = "Giao nội tỉnh Cần Thơ & Hậu Giang", SoHopDong = "NOI-BO", CuocMacDinh = 850_000m, GhiChu = "Tính chi phí nhiên liệu & phụ xe" }
     ];
 
-    private readonly List<PhieuNhapKhoDto> _dsPhieuNhap =
+    private static List<PhieuNhapKhoDto> CreateInitialPhieuNhap() =>
     [
         new()
         {
@@ -75,7 +106,7 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
         }
     ];
 
-    private readonly List<HoaDonMuaBanDto> _dsHoaDon =
+    private static List<HoaDonMuaBanDto> CreateInitialHoaDon() =>
     [
         new() { SoHoaDon = "HDN-2026-001", LoaiHoaDon = "Hóa đơn Nhập", NgayHoaDon = DateTime.Today.AddDays(-5), MaChungTuGoc = "PNK-2026-001", MaDoiTac = "NCC-CP", TenDoiTac = "Công ty CP Chăn Nuôi C.P. Việt Nam", SoHopDong = "HD-NCC-2026/CP-01", TenVanTai = "Vận Tải Minh Long", TienHang = 166_000_000m, PhiVanTai = 3_200_000m, DaThanhToan = 100_000_000m, GhiChu = "Đã chuyển khoản đợt 1" },
         new() { SoHoaDon = "HDN-2026-002", LoaiHoaDon = "Hóa đơn Nhập", NgayHoaDon = DateTime.Today.AddDays(-2), MaChungTuGoc = "PNK-2026-002", MaDoiTac = "NCC-CAR", TenDoiTac = "Công ty TNHH Cargill Việt Nam", SoHopDong = "HD-NCC-2026/CAR-02", TenVanTai = "Vận Tải Nam Bộ", TienHang = 124_800_000m, PhiVanTai = 2_500_000m, DaThanhToan = 0m, GhiChu = "Công nợ 30 ngày theo hợp đồng" },

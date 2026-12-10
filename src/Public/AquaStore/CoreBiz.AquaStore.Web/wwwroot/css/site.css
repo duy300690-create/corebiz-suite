@@ -285,3 +285,110 @@ body {
     border-radius: 20px;
 }
 
+.aq-detail-img {
+    height: 360px;
+    object-fit: cover;
+}
+
+.aq-cat-tabs-scroll {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+}
+
+.aq-cat-tabs-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.aq-cat-tabs-scroll .btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Mobile & Tablet Responsive Optimizations */
+@media (max-width: 991.98px) {
+    .aq-hero {
+        padding: 3rem 0;
+    }
+
+    .aq-navbar .navbar-collapse {
+        padding-top: 0.75rem;
+        border-top: 1px solid #e2e8f0;
+        margin-top: 0.5rem;
+    }
+
+    .aq-navbar .nav-link {
+        border-radius: 10px;
+        padding: 0.55rem 0.85rem;
+    }
+
+    .aq-detail-img {
+        height: 300px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .aq-hero {
+        padding: 2.25rem 0;
+    }
+
+    .aq-hero h1.display-5 {
+        font-size: 1.7rem;
+    }
+
+    .aq-hero .lead {
+        font-size: 1rem;
+    }
+
+    .aq-hero-card {
+        padding: 1rem !important;
+        border-radius: 14px;
+    }
+
+    .aq-trust-item {
+        padding: 8px 10px;
+        gap: 10px;
+    }
+
+    .aq-trust-icon {
+        width: 38px;
+        height: 38px;
+        font-size: 17px;
+        border-radius: 10px;
+    }
+
+    .aq-product-img-wrap {
+        height: 170px;
+    }
+
+    .aq-detail-img {
+        height: 230px;
+    }
+
+    .aq-category-card {
+        padding: 1rem;
+    }
+
+    .aq-calc-box {
+        border-radius: 14px;
+    }
+
+    .aq-floating-contact {
+        right: 12px;
+        bottom: 14px;
+        gap: 8px;
+    }
+
+    .aq-float-btn {
+        width: 42px;
+        height: 42px;
+        font-size: 17px;
+    }
+
+    .aq-float-zalo {
+        font-size: 11px;
+    }
+}
+

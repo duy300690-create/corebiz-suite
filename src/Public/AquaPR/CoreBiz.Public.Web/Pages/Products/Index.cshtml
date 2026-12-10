@@ -22,8 +22,8 @@
                     <button type="button" class="category-pill-btn @(Model.Category == cat ? "active" : "")" data-category="@cat">@cat</button>
                 }
             </div>
-            <div class="d-flex gap-2">
-                <input id="publicSearchInput" type="text" value="@Model.Search" class="form-control" style="width:240px;" placeholder="Tìm mã hoặc tên sản phẩm..." />
+            <div class="d-flex gap-2 w-100 w-lg-auto">
+                <input id="publicSearchInput" type="text" value="@Model.Search" class="form-control cb-filter-input" placeholder="Tìm mã hoặc tên sản phẩm..." />
                 <select id="publicCategorySelect" class="form-select d-none">
                     <option value="Tất cả">Tất cả</option>
                     @foreach (var cat in Model.Categories)

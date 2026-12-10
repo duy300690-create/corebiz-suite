@@ -1,39 +1,40 @@
 // =========================================================================
-// ERP.JS — ĐIỀU KHIỂN KHUNG GIAO DIỆN CHUNG (CHỨC VỤ ẨN GIÁ, SIDEBAR, CTRL+K)
+// ERP.JS — ĐIỀU KHIỂN KHUNG GIAO DIỆN CHUNG (LÀM MỚI DATA, SIDEBAR, CTRL+K)
 // (Toàn bộ hàm jQuery dùng chung đã nằm gọn trong common-jq.js)
 // =========================================================================
 
-// Chuyển chức vụ xem thử (ẩn/hiện giá nhập & bảng lời lỗ)
-function apDungVaiTroDemo(role) {
-    const lang = window.NgonNgu || {};
-    const labels = {
-        director: lang.roleDirector || 'Giám đốc',
-        chief: lang.roleChief || 'Kế toán trưởng',
-        sales_acc: lang.roleSalesAcc || 'Kế toán bán hàng (Ẩn giá nhập)',
-        warehouse: lang.roleWarehouse || 'Thủ kho (Ẩn giá nhập)',
-        sales: lang.roleSales || 'Nhân viên bán hàng (Ẩn giá nhập)'
-    };
-    if (!labels[role]) role = 'director';
-    localStorage.setItem('corebiz_demo_role', role);
-
-    const duocXemGiaVon = (role === 'director' || role === 'chief');
-    $('#demoRoleText').text(labels[role]);
-    $('.btn-pick-role').removeClass('active');
-    $('.btn-pick-role[data-role="' + role + '"]').addClass('active');
-
-    anHien('.cost-sensitive', !duocXemGiaVon);
-    anHien('.cost-hidden-notice', duocXemGiaVon);
-}
-
 $(document).ready(function () {
     localStorage.removeItem('corebiz_theme');
-    apDungVaiTroDemo(localStorage.getItem('corebiz_demo_role') || 'director');
+    localStorage.removeItem('corebiz_demo_role');
+    anHien('.cost-sensitive', false);
+    anHien('.cost-hidden-notice', true);
 
-    $('.btn-pick-role').on('click', function (e) {
-        e.preventDefault();
-        apDungVaiTroDemo($(this).data('role'));
-        const lang = window.NgonNgu || {};
-        thongBaoNhanh((lang.roleSwitched || 'Đã đổi chức vụ:') + ' ' + $('#demoRoleText').text(), 'success');
+    $('#btnResetDemoData').on('click', function () {
+        const $btn = $(this);
+        const executeReset = function () {
+            $btn.prop('disabled', true);
+            goiPost('/?handler=ResetData', function () {
+                thongBaoVaTaiLai('Đã khôi phục toàn bộ dữ liệu mẫu ban đầu!');
+            });
+            setTimeout(function () { $btn.prop('disabled', false); }, 3000);
+        };
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: 'Làm mới dữ liệu?',
+                text: 'Toàn bộ thay đổi vừa thao tác sẽ được reset về dữ liệu mẫu ban đầu.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Làm mới ngay',
+                cancelButtonText: (window.NgonNgu && window.NgonNgu.cancel) || 'Hủy'
+            }).then(function (result) {
+                if (result.isConfirmed) {
+                    executeReset();
+                }
+            });
+        } else if (confirm('Bạn có chắc muốn reset toàn bộ dữ liệu về mặc định?')) {
+            executeReset();
+        }
     });
 
     $('#btnToggleSidebar').on('click', function () {

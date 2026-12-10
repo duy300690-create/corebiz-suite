@@ -129,21 +129,11 @@
                         <kbd class="ms-1 bg-light text-dark border d-none d-lg-inline">Ctrl+K</kbd>
                     </button>
 
-                    <!-- Xem thử theo chức vụ (ẩn/hiện giá nhập & tiền lời) -->
-                    <div class="dropdown">
-                        <button id="btnDemoRoleLabel" class="btn btn-dark btn-sm rounded-pill px-3 dropdown-toggle" type="button" data-bs-toggle="dropdown" title="@T["Feed.Role.Header"]">
-                            <i class="bi bi-person-badge me-1"></i> <span id="demoRoleText">@T["Feed.Role.Director"]</span>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li class="dropdown-header small">@T["Feed.Role.Header"]</li>
-                            <li><a class="dropdown-item btn-pick-role" href="#" data-role="director"><i class="bi bi-unlock text-success me-2"></i>@T["Feed.Role.DirectorDesc"]</a></li>
-                            <li><a class="dropdown-item btn-pick-role" href="#" data-role="chief"><i class="bi bi-unlock text-primary me-2"></i>@T["Feed.Role.ChiefDesc"]</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item btn-pick-role" href="#" data-role="sales_acc"><i class="bi bi-eye-slash text-danger me-2"></i>@T["Feed.Role.SalesAcc"]</a></li>
-                            <li><a class="dropdown-item btn-pick-role" href="#" data-role="warehouse"><i class="bi bi-eye-slash text-danger me-2"></i>@T["Feed.Role.Warehouse"]</a></li>
-                            <li><a class="dropdown-item btn-pick-role" href="#" data-role="sales"><i class="bi bi-eye-slash text-danger me-2"></i>@T["Feed.Role.Sales"]</a></li>
-                        </ul>
-                    </div>
+                    <!-- Nút Làm mới data (khôi phục dữ liệu mẫu ban đầu) -->
+                    <button id="btnResetDemoData" type="button" class="btn btn-outline-warning text-dark btn-sm rounded-pill px-3 fw-semibold" title="Khôi phục lại toàn bộ dữ liệu mẫu ban đầu">
+                        <i class="bi bi-arrow-clockwise me-1"></i>
+                        <span>Làm mới data</span>
+                    </button>
                 </div>
             </header>
 

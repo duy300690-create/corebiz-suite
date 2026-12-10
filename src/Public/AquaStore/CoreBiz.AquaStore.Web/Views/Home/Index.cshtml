@@ -17,7 +17,7 @@
                 <p class="lead opacity-75 mb-4">
                     Cung ứng trực tiếp thức ăn tôm thẻ, tôm sú, cá tra, cá biển &amp; khoáng vi sinh từ các thương hiệu hàng đầu (CP, Cargill, Grobest, Uni-President, De Heus) với giá sỉ tận ao.
                 </p>
-                <div class="d-flex flex-wrap gap-3">
+                <div class="d-flex flex-column flex-sm-row flex-wrap gap-2 gap-sm-3">
                     <a asp-controller="Products" asp-action="Index" class="btn btn-cta-orange btn-lg rounded-pill px-4 shadow">
                         <i class="bi bi-grid-3x3-gap me-1"></i> Khám phá sản phẩm
                     </a>
@@ -54,8 +54,8 @@
 <!-- TRUST BADGES -->
 <section class="aq-trust-strip py-4">
     <div class="container">
-        <div class="row g-3">
-            <div class="col-6 col-lg-3">
+        <div class="row g-2 g-sm-3">
+            <div class="col-12 col-sm-6 col-lg-3">
                 <div class="aq-trust-item">
                     <div class="aq-trust-icon"><i class="bi bi-truck"></i></div>
                     <div>
@@ -64,7 +64,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-6 col-lg-3">
+            <div class="col-12 col-sm-6 col-lg-3">
                 <div class="aq-trust-item">
                     <div class="aq-trust-icon"><i class="bi bi-patch-check-fill"></i></div>
                     <div>
@@ -73,7 +73,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-6 col-lg-3">
+            <div class="col-12 col-sm-6 col-lg-3">
                 <div class="aq-trust-item">
                     <div class="aq-trust-icon"><i class="bi bi-percent"></i></div>
                     <div>
@@ -82,7 +82,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-6 col-lg-3">
+            <div class="col-12 col-sm-6 col-lg-3">
                 <div class="aq-trust-item">
                     <div class="aq-trust-icon"><i class="bi bi-headset"></i></div>
                     <div>
@@ -98,7 +98,7 @@
 <!-- DANH MỤC NỔI BẬT -->
 <section class="py-5">
     <div class="container">
-        <div class="d-flex justify-content-between align-items-end mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
             <div>
                 <div class="small fw-bold text-aqua text-uppercase">Danh mục ngành hàng</div>
                 <h2 class="fw-bold text-navy mb-0">Chọn nhanh theo đối tượng nuôi</h2>
@@ -109,7 +109,7 @@
         </div>
 
         <div class="row g-3 mb-5">
-            <div class="col-md-4">
+            <div class="col-12 col-md-6 col-lg-4">
                 <a asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Tôm" class="aq-category-card">
                     <div class="d-flex align-items-center gap-3">
                         <div class="aq-trust-icon" style="width:54px;height:54px;font-size:24px;"><i class="bi bi-water"></i></div>
@@ -120,7 +120,7 @@
                     </div>
                 </a>
             </div>
-            <div class="col-md-4">
+            <div class="col-12 col-md-6 col-lg-4">
                 <a asp-controller="Products" asp-action="Index" asp-route-category="Thức ăn Cá" class="aq-category-card">
                     <div class="d-flex align-items-center gap-3">
                         <div class="aq-trust-icon" style="width:54px;height:54px;font-size:24px;"><i class="bi bi-tsunami"></i></div>
@@ -131,7 +131,7 @@
                     </div>
                 </a>
             </div>
-            <div class="col-md-4">
+            <div class="col-12 col-md-12 col-lg-4">
                 <a asp-controller="Products" asp-action="Index" asp-route-category="Khoáng & Dinh dưỡng bổ sung" class="aq-category-card">
                     <div class="d-flex align-items-center gap-3">
                         <div class="aq-trust-icon" style="width:54px;height:54px;font-size:24px;"><i class="bi bi-droplet-half"></i></div>
@@ -150,7 +150,7 @@
                 <div class="small fw-bold text-aqua text-uppercase">Kho hàng sẵn có</div>
                 <h2 class="fw-bold text-navy mb-0">Sản phẩm chủ lực đang phân phối</h2>
             </div>
-            <div class="d-flex flex-wrap gap-2" id="homeCatTabs">
+            <div class="d-flex gap-2 aq-cat-tabs-scroll w-100 w-lg-auto" id="homeCatTabs">
                 <button type="button" class="btn btn-sm btn-navy rounded-pill px-3 aq-home-tab active" data-cat="ALL">Tất cả (@Model.AllProducts.Count)</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 aq-home-tab" data-cat="Thức ăn Tôm">Thức ăn Tôm</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 aq-home-tab" data-cat="Thức ăn Cá">Thức ăn Cá</button>
@@ -203,7 +203,7 @@
                 </div>
                 <div class="col-lg-7">
                     <div class="row g-2 small">
-                        <div class="col-md-4">
+                        <div class="col-md-6 col-lg-4">
                             <label class="form-label fw-semibold">Đối tượng nuôi</label>
                             <select id="calcSpecies" class="form-select form-select-sm">
                                 <option value="0.045|24000">Tôm thẻ (4.5%/ngày)</option>
@@ -212,32 +212,32 @@
                                 <option value="0.032|15500">Cá rô phi (3.2%/ngày)</option>
                             </select>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6 col-lg-4">
                             <label class="form-label fw-semibold">Số lượng thả (con)</label>
                             <input id="calcCount" type="number" class="form-control form-control-sm" value="100000" min="1000" step="1000" />
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6 col-lg-4">
                             <label class="form-label fw-semibold">Trọng lượng TB (g/con)</label>
                             <input id="calcWeightG" type="number" class="form-control form-control-sm" value="10" min="0.5" step="0.5" />
                         </div>
                     </div>
                     <div class="row g-2 mt-2 text-center">
-                        <div class="col-4">
+                        <div class="col-6 col-sm-4">
                             <div class="p-2 rounded-3 bg-white bg-opacity-10">
                                 <div class="small opacity-75">Lượng cám/ngày</div>
-                                <div id="calcKgDay" class="fw-bold fs-5 text-warning">45 kg</div>
+                                <div id="calcKgDay" class="fw-bold fs-6 fs-sm-5 text-warning">45 kg</div>
                             </div>
                         </div>
-                        <div class="col-4">
+                        <div class="col-6 col-sm-4">
                             <div class="p-2 rounded-3 bg-white bg-opacity-10">
                                 <div class="small opacity-75">Quy đổi Bao 25kg</div>
-                                <div id="calcBagsDay" class="fw-bold fs-5 text-info">1.8 bao</div>
+                                <div id="calcBagsDay" class="fw-bold fs-6 fs-sm-5 text-info">1.8 bao</div>
                             </div>
                         </div>
-                        <div class="col-4">
+                        <div class="col-12 col-sm-4">
                             <div class="p-2 rounded-3 bg-white bg-opacity-10">
                                 <div class="small opacity-75">Chi phí dự kiến/ngày</div>
-                                <div id="calcCostDay" class="fw-bold fs-5 text-white">1.080.000đ</div>
+                                <div id="calcCostDay" class="fw-bold fs-6 fs-sm-5 text-white">1.080.000đ</div>
                             </div>
                         </div>
                     </div>
@@ -258,7 +258,7 @@
         <div class="row g-4">
             @foreach (var art in Model.Articles)
             {
-                <div class="col-md-4">
+                <div class="col-md-6 col-lg-4">
                     <div class="aq-product-card h-100 d-flex flex-column justify-content-between">
                         <div>
                             <div class="aq-product-img-wrap" style="height:180px;">

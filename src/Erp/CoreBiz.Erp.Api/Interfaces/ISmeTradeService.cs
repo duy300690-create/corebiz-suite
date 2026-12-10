@@ -33,4 +33,6 @@ public interface ISmeTradeService
     Task<IReadOnlyList<HoaDonMuaBanDto>> LayDanhSachHoaDonAsync();
     Task<HoaDonMuaBanDto> TaoHoaDonAsync(HoaDonMuaBanDto duLieu);
     Task<HoaDonMuaBanDto?> GhiNhanThanhToanHoaDonAsync(string soHoaDon, decimal soTien);
+
+    void ResetData();
 }

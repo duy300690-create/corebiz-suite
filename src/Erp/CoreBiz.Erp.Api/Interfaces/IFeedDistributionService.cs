@@ -40,4 +40,6 @@ public interface IFeedDistributionService
     Task<DispatchTripDto?> UpdateDispatchTripAsync(string tripCode, DispatchTripDto dto);
     Task<bool> DeleteDispatchTripAsync(string tripCode);
     Task<DispatchTripDto?> ConfirmEpodAsync(string tripCode);
+
+    void ResetData();
 }

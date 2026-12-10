@@ -5,12 +5,23 @@ namespace CoreBiz.Erp.Api.Services;
 
 public class AuditLogService : IAuditLogService
 {
-    private readonly List<AuditLogDto> _logs =
+    private readonly List<AuditLogDto> _logs = CreateInitialLogs();
+
+    private static List<AuditLogDto> CreateInitialLogs() =>
     [
         new() { Timestamp = DateTime.Now.AddHours(-3), Actor = "Admin", Module = "Phân quyền", Action = "Cập nhật quyền", Detail = "Cấp quyền duyệt chứng từ cho vai trò Kế toán trưởng" },
         new() { Timestamp = DateTime.Now.AddHours(-2), Actor = "Thủ kho", Module = "Kho vận", Action = "Nhập kho", Detail = "NK-2026-001: Nhập 200 cái Linh kiện nhôm CNC A1" },
         new() { Timestamp = DateTime.Now.AddMinutes(-45), Actor = "Kế toán", Module = "Kế toán", Action = "Lập phiếu thu", Detail = "PT-2026-001: Thu 125.000.000đ đơn hàng #DH-2026-001" }
     ];
+
+    public void ResetData()
+    {
+        lock (_logs)
+        {
+            _logs.Clear();
+            _logs.AddRange(CreateInitialLogs());
+        }
+    }
 
     public Task<IReadOnlyList<AuditLogDto>> GetRecentAsync()
     {

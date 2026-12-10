@@ -184,11 +184,6 @@ function dinhDangVnd(so) {
     return Math.round(Number(so) || 0).toLocaleString('vi-VN') + ' VND';
 }
 
-// Định dạng số có dấu chấm phân tách (VD: 615000 -> "615.000")
-function dinhDangSo(so) {
-    return Math.round(Number(so) || 0).toLocaleString('vi-VN');
-}
-
 // Đọc chuỗi tiền tệ có dấu chấm/phẩy về số chuẩn để tính toán (hỗ trợ số âm)
 // VD: docSoTien('615.000 VND') -> 615000 | docSoTien('-600.000') -> -600000
 function docSoTien(giaTri) {

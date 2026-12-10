@@ -18,9 +18,7 @@ var erpApiBaseUrl = builder.Configuration["ErpApi:BaseUrl"] ?? "http://localhost
 var apiUri = new Uri(erpApiBaseUrl);
 
 // Đăng ký từng API Service rõ ràng để dev dễ đọc và dễ kiểm tra
-builder.Services.AddHttpClient<DashboardApiService>(client => client.BaseAddress = apiUri);
 builder.Services.AddHttpClient<ProductApiService>(client => client.BaseAddress = apiUri);
-builder.Services.AddHttpClient<InventoryApiService>(client => client.BaseAddress = apiUri);
 builder.Services.AddHttpClient<ProductionApiService>(client => client.BaseAddress = apiUri);
 builder.Services.AddHttpClient<SalesOrderApiService>(client => client.BaseAddress = apiUri);
 builder.Services.AddHttpClient<CustomerApiService>(client => client.BaseAddress = apiUri);
@@ -28,8 +26,6 @@ builder.Services.AddHttpClient<PurchasingApiService>(client => client.BaseAddres
 builder.Services.AddHttpClient<AccountingApiService>(client => client.BaseAddress = apiUri);
 builder.Services.AddHttpClient<HrApiService>(client => client.BaseAddress = apiUri);
 builder.Services.AddHttpClient<PayrollApiService>(client => client.BaseAddress = apiUri);
-builder.Services.AddHttpClient<AccessControlApiService>(client => client.BaseAddress = apiUri);
-builder.Services.AddHttpClient<AuditLogApiService>(client => client.BaseAddress = apiUri);
 builder.Services.AddHttpClient<TradeDossierApiService>(client => client.BaseAddress = apiUri);
 builder.Services.AddHttpClient<InvoiceApiService>(client => client.BaseAddress = apiUri);
 builder.Services.AddHttpClient<GlobalSearchApiService>(client => client.BaseAddress = apiUri);

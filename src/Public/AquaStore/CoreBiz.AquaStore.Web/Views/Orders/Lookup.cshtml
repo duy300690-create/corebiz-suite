@@ -17,9 +17,9 @@
             <div class="col-lg-7">
                 <div class="bg-white border rounded-4 p-4 shadow-sm h-100">
                     <h5 class="fw-bold text-navy mb-3"><i class="bi bi-search text-aqua me-2"></i>Tra cứu đơn hàng</h5>
-                    <form method="get" asp-controller="Orders" asp-action="Lookup" class="d-flex gap-2 mb-4">
+                    <form method="get" asp-controller="Orders" asp-action="Lookup" class="d-flex flex-column flex-sm-row gap-2 mb-4">
                         <input type="text" name="q" value="@Model.SearchKeyword" class="form-control" placeholder="Nhập Mã đơn (VD: ORD-2026-001) hoặc SĐT..." />
-                        <button type="submit" class="btn btn-navy px-4">Tra cứu</button>
+                        <button type="submit" class="btn btn-navy px-4 text-nowrap">Tra cứu</button>
                     </form>
 
                     @if (Model.Orders.Count == 0)
@@ -72,19 +72,19 @@
                             <label class="form-label fw-semibold">Tên Đại lý / Chủ trại *</label>
                             <input asp-for="QuoteForm.ContactName" class="form-control" placeholder="VD: Đại lý Thủy sản Minh Phát" required />
                         </div>
-                        <div class="col-6">
+                        <div class="col-12 col-sm-6">
                             <label class="form-label fw-semibold">Số điện thoại / Zalo *</label>
                             <input asp-for="QuoteForm.Phone" class="form-control" placeholder="0900..." required />
                         </div>
-                        <div class="col-6">
+                        <div class="col-12 col-sm-6">
                             <label class="form-label fw-semibold">Khu vực / Tỉnh</label>
                             <input asp-for="QuoteForm.Province" class="form-control" placeholder="Cà Mau / Bến Tre..." />
                         </div>
-                        <div class="col-6">
+                        <div class="col-12 col-sm-6">
                             <label class="form-label fw-semibold">Diện tích ao nuôi</label>
                             <input asp-for="QuoteForm.PondArea" class="form-control" placeholder="VD: 5 ha (8 ao)" />
                         </div>
-                        <div class="col-6">
+                        <div class="col-12 col-sm-6">
                             <label class="form-label fw-semibold">Sản lượng (Tấn/tháng)</label>
                             <input asp-for="QuoteForm.ExpectedTonsPerMonth" type="number" class="form-control" value="15" />
                         </div>
