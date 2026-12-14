@@ -4,11 +4,11 @@ namespace CoreBiz.Erp.Api.Interfaces;
 
 public interface IProductService
 {
-    Task<IReadOnlyList<ProductDto>> GetAllAsync();
-    Task<ProductDto?> GetBySkuAsync(string sku);
-    Task<ProductDto> CreateAsync(ProductDto dto);
-    Task<ProductDto?> UpdateAsync(string sku, ProductDto dto);
-    Task<bool> DeleteAsync(string sku);
-    Task<int> ImportAsync(IReadOnlyList<ProductDto> items);
+    Task<IReadOnlyList<ProductDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<ProductDto?> GetBySkuAsync(string sku, CancellationToken cancellationToken = default);
+    Task<ProductDto> CreateAsync(ProductDto dto, CancellationToken cancellationToken = default);
+    Task<ProductDto?> UpdateAsync(string sku, ProductDto dto, CancellationToken cancellationToken = default);
+    Task<bool> DeleteAsync(string sku, CancellationToken cancellationToken = default);
+    Task<int> ImportAsync(IReadOnlyList<ProductDto> items, CancellationToken cancellationToken = default);
 }
 

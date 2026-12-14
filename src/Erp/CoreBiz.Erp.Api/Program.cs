@@ -4,6 +4,7 @@ using CoreBiz.Erp.Api.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -24,6 +25,8 @@ builder.Services.AddSingleton<IFeedDistributionService, FeedDistributionService>
 builder.Services.AddSingleton<ISmeTradeService, SmeTradeService>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {

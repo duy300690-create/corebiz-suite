@@ -6,7 +6,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace CoreBiz.Erp.Web.Pages;
 
-public class ProductsModel(ProductApiService productService, AppLocalizer localizer) : PageModel
+public class ProductsModel(
+    ProductApiService productService,
+    AppLocalizer localizer,
+    ILogger<ProductsModel> logger) : PageModel
 {
     public List<ProductDto> Items { get; set; } = [];
     public string? QueryCode { get; set; }
@@ -16,10 +19,11 @@ public class ProductsModel(ProductApiService productService, AppLocalizer locali
         QueryCode = code;
         try
         {
-            Items = await productService.GetAllAsync();
+            Items = await productService.GetAllAsync(HttpContext.RequestAborted);
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            logger.LogError(ex, "Không thể tải danh sách sản phẩm.");
             Items = [];
         }
     }
@@ -31,11 +35,11 @@ public class ProductsModel(ProductApiService productService, AppLocalizer locali
 
         if (request.IsEdit)
         {
-            await productService.UpdateAsync(request.Data.Sku, request.Data);
+            await productService.UpdateAsync(request.Data.Sku, request.Data, HttpContext.RequestAborted);
         }
         else
         {
-            await productService.CreateAsync(request.Data);
+            await productService.CreateAsync(request.Data, HttpContext.RequestAborted);
         }
 
         return new OkResult();
@@ -43,13 +47,13 @@ public class ProductsModel(ProductApiService productService, AppLocalizer locali
 
     public async Task<IActionResult> OnPostDeleteAsync(string sku)
     {
-        await productService.DeleteAsync(sku);
+        await productService.DeleteAsync(sku, HttpContext.RequestAborted);
         return new OkResult();
     }
 
     public async Task<IActionResult> OnGetExportCsvAsync()
     {
-        var items = await productService.GetAllAsync();
+        var items = await productService.GetAllAsync(HttpContext.RequestAborted);
         var headers = new[] { "Sku", "Name", "Category", "Unit", "CostPrice", "SalePrice", "MinStockLevel", "IsActive", "Description" };
         var rows = items.Select(x => new[]
         {
@@ -101,7 +105,7 @@ public class ProductsModel(ProductApiService productService, AppLocalizer locali
             });
         }
 
-        var count = await productService.ImportAsync(items);
+        var count = await productService.ImportAsync(items, HttpContext.RequestAborted);
         return new JsonResult(new { count });
     }
 

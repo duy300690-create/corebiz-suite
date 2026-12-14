@@ -9,25 +9,25 @@ namespace CoreBiz.Erp.Api.Controllers;
 public class HrController(IHrService hrService) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<EmployeeDto>>> GetAll()
-        => Ok(await hrService.GetAllAsync());
+    public async Task<ActionResult<IReadOnlyList<EmployeeDto>>> GetAllAsync(CancellationToken cancellationToken)
+        => Ok(await hrService.GetAllAsync(cancellationToken));
 
     [HttpPost]
-    public async Task<ActionResult<EmployeeDto>> Create([FromBody] EmployeeDto dto)
-        => Ok(await hrService.CreateAsync(dto));
+    public async Task<ActionResult<EmployeeDto>> CreateAsync([FromBody] EmployeeDto dto, CancellationToken cancellationToken)
+        => Ok(await hrService.CreateAsync(dto, cancellationToken));
 
     [HttpPut("{employeeCode}")]
-    public async Task<ActionResult<EmployeeDto>> Update(string employeeCode, [FromBody] EmployeeDto dto)
+    public async Task<ActionResult<EmployeeDto>> UpdateAsync(string employeeCode, [FromBody] EmployeeDto dto, CancellationToken cancellationToken)
     {
-        var updated = await hrService.UpdateAsync(employeeCode, dto);
+        var updated = await hrService.UpdateAsync(employeeCode, dto, cancellationToken);
         return updated is null ? NotFound() : Ok(updated);
     }
 
     [HttpDelete("{employeeCode}")]
-    public async Task<IActionResult> Delete(string employeeCode)
-        => await hrService.DeleteAsync(employeeCode) ? NoContent() : NotFound();
+    public async Task<IActionResult> DeleteAsync(string employeeCode, CancellationToken cancellationToken)
+        => await hrService.DeleteAsync(employeeCode, cancellationToken) ? NoContent() : NotFound();
 
     [HttpPost("import")]
-    public async Task<ActionResult<int>> Import([FromBody] List<EmployeeDto> items)
-        => Ok(await hrService.ImportAsync(items));
+    public async Task<ActionResult<int>> ImportAsync([FromBody] List<EmployeeDto> items, CancellationToken cancellationToken)
+        => Ok(await hrService.ImportAsync(items, cancellationToken));
 }

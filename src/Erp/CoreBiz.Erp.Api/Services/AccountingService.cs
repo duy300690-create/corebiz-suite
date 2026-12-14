@@ -42,13 +42,15 @@ public class AccountingService(IAuditLogService auditLog) : IAccountingService
 
     private int _nextVoucherNumber = 4;
 
-    public Task<IReadOnlyList<AccountingVoucherDto>> GetAllAsync()
+    public Task<IReadOnlyList<AccountingVoucherDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult<IReadOnlyList<AccountingVoucherDto>>(_vouchers.ToList()); }
     }
 
-    public Task<AccountingVoucherDto> CreateAsync(AccountingVoucherDto dto)
+    public Task<AccountingVoucherDto> CreateAsync(AccountingVoucherDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(dto.VoucherCode))
@@ -64,8 +66,9 @@ public class AccountingService(IAuditLogService auditLog) : IAccountingService
         return Task.FromResult(dto);
     }
 
-    public Task<AccountingVoucherDto?> UpdateAsync(string voucherCode, AccountingVoucherDto dto)
+    public Task<AccountingVoucherDto?> UpdateAsync(string voucherCode, AccountingVoucherDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         AccountingVoucherDto? existing;
         lock (_sync)
         {
@@ -84,8 +87,9 @@ public class AccountingService(IAuditLogService auditLog) : IAccountingService
         return Task.FromResult<AccountingVoucherDto?>(existing);
     }
 
-    public Task<bool> DeleteAsync(string voucherCode)
+    public Task<bool> DeleteAsync(string voucherCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         AccountingVoucherDto? existing;
         lock (_sync)
         {
@@ -99,8 +103,9 @@ public class AccountingService(IAuditLogService auditLog) : IAccountingService
         return Task.FromResult(true);
     }
 
-    public Task<int> ImportAsync(IReadOnlyList<AccountingVoucherDto> items)
+    public Task<int> ImportAsync(IReadOnlyList<AccountingVoucherDto> items, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var importedCount = 0;
         lock (_sync)
         {

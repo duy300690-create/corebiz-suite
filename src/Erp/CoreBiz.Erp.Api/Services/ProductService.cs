@@ -3,7 +3,11 @@ using CoreBiz.Shared.Contracts.Erp;
 
 namespace CoreBiz.Erp.Api.Services;
 
-public class ProductService(IAuditLogService auditLog) : IProductService
+public class ProductService(
+    IAuditLogService auditLog,
+    IProductionService productionService,
+    ITradeDossierService tradeDossierService,
+    IInvoiceService invoiceService) : IProductService
 {
     private readonly object _sync = new();
     private readonly List<ProductDto> _products =
@@ -60,16 +64,18 @@ public class ProductService(IAuditLogService auditLog) : IProductService
 
     private int _nextCode = 5;
 
-    public Task<IReadOnlyList<ProductDto>> GetAllAsync()
+    public Task<IReadOnlyList<ProductDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             return Task.FromResult<IReadOnlyList<ProductDto>>(_products.ToList());
         }
     }
 
-    public Task<ProductDto?> GetBySkuAsync(string sku)
+    public Task<ProductDto?> GetBySkuAsync(string sku, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var item = _products.FirstOrDefault(p => p.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
@@ -77,8 +83,9 @@ public class ProductService(IAuditLogService auditLog) : IProductService
         }
     }
 
-    public Task<ProductDto> CreateAsync(ProductDto dto)
+    public Task<ProductDto> CreateAsync(ProductDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(dto.Sku))
@@ -93,8 +100,9 @@ public class ProductService(IAuditLogService auditLog) : IProductService
         return Task.FromResult(dto);
     }
 
-    public Task<ProductDto?> UpdateAsync(string sku, ProductDto dto)
+    public Task<ProductDto?> UpdateAsync(string sku, ProductDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         ProductDto? existing;
         lock (_sync)
         {
@@ -115,23 +123,29 @@ public class ProductService(IAuditLogService auditLog) : IProductService
         return Task.FromResult<ProductDto?>(existing);
     }
 
-    public Task<bool> DeleteAsync(string sku)
+    public async Task<bool> DeleteAsync(string sku, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         ProductDto? existing;
         lock (_sync)
         {
             existing = _products.FirstOrDefault(p => p.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return Task.FromResult(false);
+            if (existing is null) return false;
 
             _products.Remove(existing);
         }
 
+        await productionService.DeleteByProductNameAsync(existing.Name, cancellationToken);
+        await tradeDossierService.RemoveItemsBySkuAsync(existing.Sku, cancellationToken);
+        await invoiceService.RemoveItemsBySkuAsync(existing.Sku, cancellationToken);
+
         auditLog.Record("Admin", "Sản phẩm", "Xóa sản phẩm", $"{existing.Sku} - {existing.Name}");
-        return Task.FromResult(true);
+        return true;
     }
 
-    public Task<int> ImportAsync(IReadOnlyList<ProductDto> items)
+    public Task<int> ImportAsync(IReadOnlyList<ProductDto> items, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var importedCount = 0;
         lock (_sync)
         {

@@ -6,7 +6,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace CoreBiz.Erp.Web.Pages;
 
-public class AccountingModel(AccountingApiService accountingService, AppLocalizer localizer) : PageModel
+public class AccountingModel(
+    AccountingApiService accountingService,
+    AppLocalizer localizer,
+    ILogger<AccountingModel> logger) : PageModel
 {
     public List<AccountingVoucherDto> Items { get; set; } = [];
     public string? QueryCode { get; set; }
@@ -24,7 +27,7 @@ public class AccountingModel(AccountingApiService accountingService, AppLocalize
 
         try
         {
-            var all = await accountingService.GetAllAsync();
+            var all = await accountingService.GetAllAsync(HttpContext.RequestAborted);
             IEnumerable<AccountingVoucherDto> query = all;
 
             if (fromDate.HasValue)
@@ -34,8 +37,9 @@ public class AccountingModel(AccountingApiService accountingService, AppLocalize
 
             Items = query.ToList();
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            logger.LogError(ex, "Không thể tải danh sách chứng từ thu chi.");
             Items = [];
         }
     }
@@ -46,22 +50,22 @@ public class AccountingModel(AccountingApiService accountingService, AppLocalize
             return BadRequest(localizer["Msg.RequiredAmount"]);
 
         if (request.IsEdit)
-            await accountingService.UpdateAsync(request.Data.VoucherCode, request.Data);
+            await accountingService.UpdateAsync(request.Data.VoucherCode, request.Data, HttpContext.RequestAborted);
         else
-            await accountingService.CreateAsync(request.Data);
+            await accountingService.CreateAsync(request.Data, HttpContext.RequestAborted);
 
         return new OkResult();
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(string voucherCode)
     {
-        await accountingService.DeleteAsync(voucherCode);
+        await accountingService.DeleteAsync(voucherCode, HttpContext.RequestAborted);
         return new OkResult();
     }
 
     public async Task<IActionResult> OnGetExportCsvAsync(DateTime? fromDate, DateTime? toDate)
     {
-        var all = await accountingService.GetAllAsync();
+        var all = await accountingService.GetAllAsync(HttpContext.RequestAborted);
         IEnumerable<AccountingVoucherDto> query = all;
         if (fromDate.HasValue) query = query.Where(x => x.VoucherDate.HasValue && x.VoucherDate.Value.Date >= fromDate.Value.Date);
         if (toDate.HasValue) query = query.Where(x => x.VoucherDate.HasValue && x.VoucherDate.Value.Date <= toDate.Value.Date);
@@ -110,7 +114,7 @@ public class AccountingModel(AccountingApiService accountingService, AppLocalize
             });
         }
 
-        var count = await accountingService.ImportAsync(items);
+        var count = await accountingService.ImportAsync(items, HttpContext.RequestAborted);
         return new JsonResult(new { count });
     }
 

@@ -6,7 +6,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace CoreBiz.Erp.Web.Pages;
 
-public class PurchasingModel(PurchasingApiService purchasingService, AppLocalizer localizer) : PageModel
+public class PurchasingModel(
+    PurchasingApiService purchasingService,
+    AppLocalizer localizer,
+    ILogger<PurchasingModel> logger) : PageModel
 {
     public List<SupplierDto> Suppliers { get; set; } = [];
     public List<PurchaseOrderDto> Orders { get; set; } = [];
@@ -17,11 +20,13 @@ public class PurchasingModel(PurchasingApiService purchasingService, AppLocalize
         QueryCode = code;
         try
         {
-            Suppliers = await purchasingService.GetSuppliersAsync();
-            Orders = await purchasingService.GetOrdersAsync();
+            var ct = HttpContext.RequestAborted;
+            Suppliers = await purchasingService.GetSuppliersAsync(ct);
+            Orders = await purchasingService.GetOrdersAsync(ct);
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            logger.LogError(ex, "Không thể tải dữ liệu mua hàng.");
             Suppliers = [];
             Orders = [];
         }
@@ -33,16 +38,16 @@ public class PurchasingModel(PurchasingApiService purchasingService, AppLocalize
             return BadRequest(localizer["Msg.RequiredMaterial"]);
 
         if (request.IsEdit)
-            await purchasingService.UpdateOrderAsync(request.Data.PoCode, request.Data);
+            await purchasingService.UpdateOrderAsync(request.Data.PoCode, request.Data, HttpContext.RequestAborted);
         else
-            await purchasingService.CreateOrderAsync(request.Data);
+            await purchasingService.CreateOrderAsync(request.Data, HttpContext.RequestAborted);
 
         return new OkResult();
     }
 
     public async Task<IActionResult> OnPostDeletePoAsync(string poCode)
     {
-        await purchasingService.DeleteOrderAsync(poCode);
+        await purchasingService.DeleteOrderAsync(poCode, HttpContext.RequestAborted);
         return new OkResult();
     }
 
@@ -52,22 +57,22 @@ public class PurchasingModel(PurchasingApiService purchasingService, AppLocalize
             return BadRequest(localizer["Msg.RequiredSupplierName"]);
 
         if (request.IsEdit)
-            await purchasingService.UpdateSupplierAsync(request.Data.SupplierCode, request.Data);
+            await purchasingService.UpdateSupplierAsync(request.Data.SupplierCode, request.Data, HttpContext.RequestAborted);
         else
-            await purchasingService.CreateSupplierAsync(request.Data);
+            await purchasingService.CreateSupplierAsync(request.Data, HttpContext.RequestAborted);
 
         return new OkResult();
     }
 
     public async Task<IActionResult> OnPostDeleteSupplierAsync(string supplierCode)
     {
-        await purchasingService.DeleteSupplierAsync(supplierCode);
+        await purchasingService.DeleteSupplierAsync(supplierCode, HttpContext.RequestAborted);
         return new OkResult();
     }
 
     public async Task<IActionResult> OnGetExportOrdersCsvAsync()
     {
-        var orders = await purchasingService.GetOrdersAsync();
+        var orders = await purchasingService.GetOrdersAsync(HttpContext.RequestAborted);
         var headers = new[] { "Mã PO", "Nhà cung cấp", "Vật tư", "Ngày dự kiến", "Tổng tiền", "Trạng thái" };
         var rows = orders.Select(x => new[]
         {

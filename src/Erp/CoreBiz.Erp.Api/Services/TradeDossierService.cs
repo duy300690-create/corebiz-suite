@@ -51,13 +51,15 @@ public class TradeDossierService(IAuditLogService auditLog) : ITradeDossierServi
 
     private int _nextNumber = 3;
 
-    public Task<IReadOnlyList<TradeDossierDto>> GetAllAsync()
+    public Task<IReadOnlyList<TradeDossierDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult<IReadOnlyList<TradeDossierDto>>(_dossiers.ToList()); }
     }
 
-    public Task<TradeDossierDto> CreateAsync(TradeDossierDto dto)
+    public Task<TradeDossierDto> CreateAsync(TradeDossierDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(dto.DossierCode))
@@ -72,8 +74,9 @@ public class TradeDossierService(IAuditLogService auditLog) : ITradeDossierServi
         return Task.FromResult(dto);
     }
 
-    public Task<TradeDossierDto?> UpdateAsync(string dossierCode, TradeDossierDto dto)
+    public Task<TradeDossierDto?> UpdateAsync(string dossierCode, TradeDossierDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         TradeDossierDto? existing;
         lock (_sync)
         {
@@ -98,8 +101,9 @@ public class TradeDossierService(IAuditLogService auditLog) : ITradeDossierServi
         return Task.FromResult<TradeDossierDto?>(existing);
     }
 
-    public Task<bool> DeleteAsync(string dossierCode)
+    public Task<bool> DeleteAsync(string dossierCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         TradeDossierDto? existing;
         lock (_sync)
         {
@@ -111,6 +115,50 @@ public class TradeDossierService(IAuditLogService auditLog) : ITradeDossierServi
 
         auditLog.Record("Kinh doanh", "Hồ sơ mua bán", "Xóa hồ sơ", $"{existing.DossierCode} - {existing.Title}");
         return Task.FromResult(true);
+    }
+
+    public Task<int> DeleteByPartnerAsync(string partnerCode, string partnerName, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        int removed;
+        lock (_sync)
+        {
+            removed = _dossiers.RemoveAll(x =>
+                (!string.IsNullOrWhiteSpace(partnerCode) && x.PartnerCode.Equals(partnerCode, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrWhiteSpace(partnerName) && x.PartnerName.Equals(partnerName, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        if (removed > 0)
+        {
+            auditLog.Record("Kinh doanh", "Hồ sơ mua bán", "Xóa đồng bộ theo đối tác", $"Đã xóa {removed} hồ sơ của {partnerCode} - {partnerName}");
+        }
+
+        return Task.FromResult(removed);
+    }
+
+    public Task<int> RemoveItemsBySkuAsync(string sku, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(sku)) return Task.FromResult(0);
+
+        var removedLines = 0;
+        var removedDossiers = 0;
+        lock (_sync)
+        {
+            foreach (var dossier in _dossiers)
+            {
+                removedLines += dossier.Items.RemoveAll(i => i.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
+            }
+
+            removedDossiers = _dossiers.RemoveAll(d => d.Items.Count == 0);
+        }
+
+        if (removedLines > 0 || removedDossiers > 0)
+        {
+            auditLog.Record("Kinh doanh", "Hồ sơ mua bán", "Xóa đồng bộ theo sản phẩm", $"SKU {sku}: đã gỡ {removedLines} dòng hàng và xóa {removedDossiers} hồ sơ trống");
+        }
+
+        return Task.FromResult(removedLines);
     }
 }
 

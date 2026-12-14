@@ -6,7 +6,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace CoreBiz.Erp.Web.Pages;
 
-public class PayrollModel(PayrollApiService payrollService, AppLocalizer localizer) : PageModel
+public class PayrollModel(
+    PayrollApiService payrollService,
+    AppLocalizer localizer,
+    ILogger<PayrollModel> logger) : PageModel
 {
     public List<PayrollEntryDto> Items { get; set; } = [];
     public string? QueryCode { get; set; }
@@ -14,8 +17,12 @@ public class PayrollModel(PayrollApiService payrollService, AppLocalizer localiz
     public async Task OnGetAsync(string? code)
     {
         QueryCode = code;
-        try { Items = await payrollService.GetAllAsync(); }
-        catch { Items = []; }
+        try { Items = await payrollService.GetAllAsync(HttpContext.RequestAborted); }
+        catch (HttpRequestException ex)
+        {
+            logger.LogError(ex, "Không thể tải danh sách bảng lương.");
+            Items = [];
+        }
     }
 
     public async Task<IActionResult> OnPostSaveAsync([FromBody] SavePayrollRequest request)
@@ -24,22 +31,22 @@ public class PayrollModel(PayrollApiService payrollService, AppLocalizer localiz
             return BadRequest(localizer["Msg.RequiredEmployeeName"]);
 
         if (request.IsEdit)
-            await payrollService.UpdateAsync(request.Data.PayrollCode, request.Data);
+            await payrollService.UpdateAsync(request.Data.PayrollCode, request.Data, HttpContext.RequestAborted);
         else
-            await payrollService.CreateAsync(request.Data);
+            await payrollService.CreateAsync(request.Data, HttpContext.RequestAborted);
 
         return new OkResult();
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(string payrollCode)
     {
-        await payrollService.DeleteAsync(payrollCode);
+        await payrollService.DeleteAsync(payrollCode, HttpContext.RequestAborted);
         return new OkResult();
     }
 
     public async Task<IActionResult> OnGetExportCsvAsync()
     {
-        var items = await payrollService.GetAllAsync();
+        var items = await payrollService.GetAllAsync(HttpContext.RequestAborted);
         var headers = new[] { "Mã BL", "Mã NV", "Họ tên", "Kỳ", "Lương CB", "Phụ cấp", "Thưởng", "Khấu trừ", "Thực lĩnh", "Trạng thái" };
         var rows = items.Select(x => new[]
         {

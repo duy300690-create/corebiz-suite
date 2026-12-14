@@ -48,13 +48,15 @@ public class ProductionService(IAuditLogService auditLog) : IProductionService
 
     private int _nextOrderNumber = 4;
 
-    public Task<IReadOnlyList<ProductionOrderDto>> GetAllAsync()
+    public Task<IReadOnlyList<ProductionOrderDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult<IReadOnlyList<ProductionOrderDto>>(_orders.ToList()); }
     }
 
-    public Task<ProductionOrderDto> CreateAsync(ProductionOrderDto dto)
+    public Task<ProductionOrderDto> CreateAsync(ProductionOrderDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(dto.OrderCode))
@@ -69,8 +71,9 @@ public class ProductionService(IAuditLogService auditLog) : IProductionService
         return Task.FromResult(dto);
     }
 
-    public Task<ProductionOrderDto?> UpdateAsync(string orderCode, ProductionOrderDto dto)
+    public Task<ProductionOrderDto?> UpdateAsync(string orderCode, ProductionOrderDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         ProductionOrderDto? existing;
         lock (_sync)
         {
@@ -91,8 +94,9 @@ public class ProductionService(IAuditLogService auditLog) : IProductionService
         return Task.FromResult<ProductionOrderDto?>(existing);
     }
 
-    public Task<bool> DeleteAsync(string orderCode)
+    public Task<bool> DeleteAsync(string orderCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         ProductionOrderDto? existing;
         lock (_sync)
         {
@@ -104,5 +108,24 @@ public class ProductionService(IAuditLogService auditLog) : IProductionService
 
         auditLog.Record("Quản đốc", "Sản xuất", "Xóa lệnh sản xuất", $"{existing.OrderCode}: {existing.ProductName}");
         return Task.FromResult(true);
+    }
+
+    public Task<int> DeleteByProductNameAsync(string productName, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(productName)) return Task.FromResult(0);
+
+        int removed;
+        lock (_sync)
+        {
+            removed = _orders.RemoveAll(o => o.ProductName.Equals(productName, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (removed > 0)
+        {
+            auditLog.Record("Quản đốc", "Sản xuất", "Xóa đồng bộ theo sản phẩm", $"Đã xóa {removed} lệnh sản xuất của sản phẩm {productName}");
+        }
+
+        return Task.FromResult(removed);
     }
 }

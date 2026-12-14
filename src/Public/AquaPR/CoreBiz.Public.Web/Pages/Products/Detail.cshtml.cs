@@ -16,14 +16,15 @@ public class DetailModel(PublicApiService publicApi) : PageModel
 
     public async Task<IActionResult> OnGetAsync()
     {
-        var all = await publicApi.GetProductsAsync();
+        var ct = HttpContext.RequestAborted;
+        var all = await publicApi.GetProductsAsync(ct);
         if (string.IsNullOrWhiteSpace(Code))
         {
-            Item = await publicApi.GetProductByCodeAsync(all.FirstOrDefault()?.Code);
+            Item = await publicApi.GetProductByCodeAsync(all.FirstOrDefault()?.Code, ct);
         }
         else
         {
-            Item = await publicApi.GetProductByCodeAsync(Code);
+            Item = await publicApi.GetProductByCodeAsync(Code, ct);
         }
 
         if (Item is null)

@@ -4,9 +4,9 @@ namespace CoreBiz.Erp.Api.Interfaces;
 
 public interface IAccountingService
 {
-    Task<IReadOnlyList<AccountingVoucherDto>> GetAllAsync();
-    Task<AccountingVoucherDto> CreateAsync(AccountingVoucherDto dto);
-    Task<AccountingVoucherDto?> UpdateAsync(string voucherCode, AccountingVoucherDto dto);
-    Task<bool> DeleteAsync(string voucherCode);
-    Task<int> ImportAsync(IReadOnlyList<AccountingVoucherDto> items);
+    Task<IReadOnlyList<AccountingVoucherDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<AccountingVoucherDto> CreateAsync(AccountingVoucherDto dto, CancellationToken cancellationToken = default);
+    Task<AccountingVoucherDto?> UpdateAsync(string voucherCode, AccountingVoucherDto dto, CancellationToken cancellationToken = default);
+    Task<bool> DeleteAsync(string voucherCode, CancellationToken cancellationToken = default);
+    Task<int> ImportAsync(IReadOnlyList<AccountingVoucherDto> items, CancellationToken cancellationToken = default);
 }

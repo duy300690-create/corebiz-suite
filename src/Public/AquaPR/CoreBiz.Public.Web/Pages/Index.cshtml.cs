@@ -40,7 +40,7 @@ public class IndexModel(PublicApiService publicApi) : PageModel
             return Page();
         }
 
-        var sent = await publicApi.SubmitContactAsync(Inquiry);
+        var sent = await publicApi.SubmitContactAsync(Inquiry, HttpContext.RequestAborted);
         ContactSubmitted = true;
         ContactFeedback = sent
             ? "Cảm ơn bạn! Yêu cầu báo giá đại lý đã được ghi nhận trên hệ thống Demo."
@@ -57,7 +57,7 @@ public class IndexModel(PublicApiService publicApi) : PageModel
             return new JsonResult(new { ok = false, message = "Vui lòng nhập Họ tên và Số điện thoại." });
         }
 
-        var sent = await publicApi.SubmitContactAsync(dto);
+        var sent = await publicApi.SubmitContactAsync(dto, HttpContext.RequestAborted);
         return new JsonResult(new
         {
             ok = true,
@@ -69,10 +69,11 @@ public class IndexModel(PublicApiService publicApi) : PageModel
 
     private async Task LoadContentAsync()
     {
-        Profile = await publicApi.GetProfileAsync();
-        News = await publicApi.GetNewsArticlesAsync();
+        var ct = HttpContext.RequestAborted;
+        Profile = await publicApi.GetProfileAsync(ct);
+        News = await publicApi.GetNewsArticlesAsync(ct);
 
-        var allProducts = await publicApi.GetProductsAsync();
+        var allProducts = await publicApi.GetProductsAsync(ct);
         Categories = allProducts
             .Select(p => p.Category)
             .Where(c => !string.IsNullOrWhiteSpace(c))

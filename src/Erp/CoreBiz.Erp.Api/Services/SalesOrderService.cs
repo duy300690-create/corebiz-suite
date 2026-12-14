@@ -3,7 +3,7 @@ using CoreBiz.Shared.Contracts.Erp;
 
 namespace CoreBiz.Erp.Api.Services;
 
-public class SalesOrderService(IAuditLogService auditLog) : ISalesOrderService
+public class SalesOrderService(IAuditLogService auditLog, IInvoiceService invoiceService) : ISalesOrderService
 {
     private readonly object _sync = new();
     private readonly List<SalesOrderDto> _orders =
@@ -45,16 +45,18 @@ public class SalesOrderService(IAuditLogService auditLog) : ISalesOrderService
 
     private int _nextOrderNumber = 4;
 
-    public Task<IReadOnlyList<SalesOrderDto>> GetAllAsync()
+    public Task<IReadOnlyList<SalesOrderDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             return Task.FromResult<IReadOnlyList<SalesOrderDto>>(_orders.ToList());
         }
     }
 
-    public Task<SalesOrderDto> CreateAsync(SalesOrderDto dto)
+    public Task<SalesOrderDto> CreateAsync(SalesOrderDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(dto.OrderCode))
@@ -69,8 +71,9 @@ public class SalesOrderService(IAuditLogService auditLog) : ISalesOrderService
         return Task.FromResult(dto);
     }
 
-    public Task<SalesOrderDto?> UpdateAsync(string orderCode, SalesOrderDto dto)
+    public Task<SalesOrderDto?> UpdateAsync(string orderCode, SalesOrderDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         SalesOrderDto? existing;
         lock (_sync)
         {
@@ -90,19 +93,52 @@ public class SalesOrderService(IAuditLogService auditLog) : ISalesOrderService
         return Task.FromResult<SalesOrderDto?>(existing);
     }
 
-    public Task<bool> DeleteAsync(string orderCode)
+    public async Task<bool> DeleteAsync(string orderCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         SalesOrderDto? existing;
         lock (_sync)
         {
             existing = _orders.FirstOrDefault(o => o.OrderCode.Equals(orderCode, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return Task.FromResult(false);
+            if (existing is null) return false;
 
             _orders.Remove(existing);
         }
 
+        await invoiceService.DeleteByOrderCodeAsync(existing.OrderCode, cancellationToken);
         auditLog.Record("Kinh doanh", "Bán hàng", "Xóa đơn bán hàng", $"{existing.OrderCode}: {existing.CustomerName}");
-        return Task.FromResult(true);
+        return true;
+    }
+
+    public async Task<int> DeleteByCustomerNameAsync(string customerName, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(customerName)) return 0;
+
+        List<string> removedOrderCodes;
+        lock (_sync)
+        {
+            var matched = _orders
+                .Where(o => o.CustomerName.Equals(customerName, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            removedOrderCodes = matched.Select(o => o.OrderCode).ToList();
+            foreach (var order in matched)
+            {
+                _orders.Remove(order);
+            }
+        }
+
+        foreach (var code in removedOrderCodes)
+        {
+            await invoiceService.DeleteByOrderCodeAsync(code, cancellationToken);
+        }
+
+        if (removedOrderCodes.Count > 0)
+        {
+            auditLog.Record("Kinh doanh", "Bán hàng", "Xóa đồng bộ theo khách hàng", $"Đã xóa {removedOrderCodes.Count} đơn bán hàng của {customerName}");
+        }
+
+        return removedOrderCodes.Count;
     }
 }
 

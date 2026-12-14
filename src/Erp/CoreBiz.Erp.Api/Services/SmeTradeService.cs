@@ -3,7 +3,9 @@ using CoreBiz.Shared.Contracts.Erp;
 
 namespace CoreBiz.Erp.Api.Services;
 
-public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeTradeService
+public class SmeTradeService(
+    IFeedDistributionService dichVuKhoPhanPhoi,
+    ILogger<SmeTradeService> logger) : ISmeTradeService
 {
     private readonly object _khoaDongBo = new();
 
@@ -114,13 +116,15 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
         new() { SoHoaDon = "HDX-2026-002", LoaiHoaDon = "Hóa đơn Xuất", NgayHoaDon = DateTime.Today.AddDays(-1), MaChungTuGoc = "DH-2026-102", MaDoiTac = "TR-HOANGHAI", TenDoiTac = "Trang Trại Tôm Hoàng Hải", SoHopDong = "HD-KH-2026/HH-08", TenVanTai = "Nhà Xe Phước Thành", TienHang = 54_000_000m, PhiVanTai = 1_500_000m, DaThanhToan = 20_000_000m, GhiChu = "Khách hẹn tất toán cuối tuần" }
     ];
 
-    public Task<IReadOnlyList<DonViTinhDto>> LayDanhSachDonViTinhAsync()
+    public Task<IReadOnlyList<DonViTinhDto>> LayDanhSachDonViTinhAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo) return Task.FromResult<IReadOnlyList<DonViTinhDto>>(_dsDonViTinh.ToList());
     }
 
-    public Task<DonViTinhDto> LuuDonViTinhAsync(DonViTinhDto duLieu)
+    public Task<DonViTinhDto> LuuDonViTinhAsync(DonViTinhDto duLieu, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo)
         {
             var ma = duLieu.MaDvt.Trim().ToUpperInvariant();
@@ -141,24 +145,36 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
         }
     }
 
-    public Task<bool> XoaDonViTinhAsync(string maDvt)
+    public Task<bool> XoaDonViTinhAsync(string maDvt, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo)
         {
             var muc = _dsDonViTinh.FirstOrDefault(x => x.MaDvt.Equals(maDvt, StringComparison.OrdinalIgnoreCase));
             if (muc is null || muc.LaDvtCoSo) return Task.FromResult(false);
+
             _dsDonViTinh.Remove(muc);
+
+            // Chuyển các Loại sản phẩm đang tham chiếu về ĐVT cơ sở để tránh dữ liệu mồ côi
+            foreach (var loai in _dsLoaiSanPham.Where(l => l.DvtMacDinh.Equals(muc.MaDvt, StringComparison.OrdinalIgnoreCase)))
+            {
+                loai.DvtMacDinh = muc.MaDvtCoSo;
+            }
+
+            logger.LogInformation("Đã xóa ĐVT {MaDvt} và cập nhật tham chiếu về {MaDvtCoSo}.", muc.MaDvt, muc.MaDvtCoSo);
             return Task.FromResult(true);
         }
     }
 
-    public Task<IReadOnlyList<LoaiSanPhamDto>> LayDanhSachLoaiSanPhamAsync()
+    public Task<IReadOnlyList<LoaiSanPhamDto>> LayDanhSachLoaiSanPhamAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo) return Task.FromResult<IReadOnlyList<LoaiSanPhamDto>>(_dsLoaiSanPham.ToList());
     }
 
-    public Task<LoaiSanPhamDto> LuuLoaiSanPhamAsync(LoaiSanPhamDto duLieu)
+    public Task<LoaiSanPhamDto> LuuLoaiSanPhamAsync(LoaiSanPhamDto duLieu, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo)
         {
             var ma = duLieu.MaLoai.Trim().ToUpperInvariant();
@@ -177,8 +193,9 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
         }
     }
 
-    public Task<bool> XoaLoaiSanPhamAsync(string maLoai)
+    public Task<bool> XoaLoaiSanPhamAsync(string maLoai, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo)
         {
             var muc = _dsLoaiSanPham.FirstOrDefault(x => x.MaLoai.Equals(maLoai, StringComparison.OrdinalIgnoreCase));
@@ -188,13 +205,15 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
         }
     }
 
-    public Task<IReadOnlyList<NhaCungCapDto>> LayDanhSachNhaCungCapAsync()
+    public Task<IReadOnlyList<NhaCungCapDto>> LayDanhSachNhaCungCapAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo) return Task.FromResult<IReadOnlyList<NhaCungCapDto>>(_dsNhaCungCap.ToList());
     }
 
-    public Task<NhaCungCapDto> LuuNhaCungCapAsync(NhaCungCapDto duLieu)
+    public Task<NhaCungCapDto> LuuNhaCungCapAsync(NhaCungCapDto duLieu, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo)
         {
             var ma = string.IsNullOrWhiteSpace(duLieu.MaNcc)
@@ -220,24 +239,52 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
         }
     }
 
-    public Task<bool> XoaNhaCungCapAsync(string maNcc)
+    public async Task<bool> XoaNhaCungCapAsync(string maNcc, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        NhaCungCapDto? muc;
+        List<string> dsMaPhieuNhap;
+        int soHoaDonDaXoa;
+
         lock (_khoaDongBo)
         {
-            var muc = _dsNhaCungCap.FirstOrDefault(x => x.MaNcc.Equals(maNcc, StringComparison.OrdinalIgnoreCase));
-            if (muc is null) return Task.FromResult(false);
+            muc = _dsNhaCungCap.FirstOrDefault(x => x.MaNcc.Equals(maNcc, StringComparison.OrdinalIgnoreCase));
+            if (muc is null) return false;
+
             _dsNhaCungCap.Remove(muc);
-            return Task.FromResult(true);
+
+            var phieuCuaNcc = _dsPhieuNhap
+                .Where(p => p.MaNcc.Equals(muc.MaNcc, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            dsMaPhieuNhap = phieuCuaNcc.Select(p => p.MaPhieuNhap).ToList();
+            foreach (var p in phieuCuaNcc)
+            {
+                _dsPhieuNhap.Remove(p);
+            }
+
+            soHoaDonDaXoa = _dsHoaDon.RemoveAll(h =>
+                h.MaDoiTac.Equals(muc.MaNcc, StringComparison.OrdinalIgnoreCase) ||
+                dsMaPhieuNhap.Contains(h.MaChungTuGoc, StringComparer.OrdinalIgnoreCase));
         }
+
+        foreach (var maPhieu in dsMaPhieuNhap)
+        {
+            await dichVuKhoPhanPhoi.DeleteLotsByPrefixAsync($"LOT-{maPhieu}-", cancellationToken);
+        }
+
+        logger.LogInformation("Đã xóa NCC {MaNcc} và cascade {PhieuCount} phiếu nhập, {HoaDonCount} hóa đơn.", muc.MaNcc, dsMaPhieuNhap.Count, soHoaDonDaXoa);
+        return true;
     }
 
-    public Task<IReadOnlyList<CongTyVanTaiDto>> LayDanhSachVanTaiAsync()
+    public Task<IReadOnlyList<CongTyVanTaiDto>> LayDanhSachVanTaiAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo) return Task.FromResult<IReadOnlyList<CongTyVanTaiDto>>(_dsVanTai.ToList());
     }
 
-    public Task<CongTyVanTaiDto> LuuVanTaiAsync(CongTyVanTaiDto duLieu)
+    public Task<CongTyVanTaiDto> LuuVanTaiAsync(CongTyVanTaiDto duLieu, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo)
         {
             var ma = string.IsNullOrWhiteSpace(duLieu.MaVanTai)
@@ -263,24 +310,34 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
         }
     }
 
-    public Task<bool> XoaVanTaiAsync(string maVanTai)
+    public Task<bool> XoaVanTaiAsync(string maVanTai, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo)
         {
             var muc = _dsVanTai.FirstOrDefault(x => x.MaVanTai.Equals(maVanTai, StringComparison.OrdinalIgnoreCase));
             if (muc is null) return Task.FromResult(false);
+
             _dsVanTai.Remove(muc);
+            foreach (var phieu in _dsPhieuNhap.Where(p => p.MaVanTai.Equals(muc.MaVanTai, StringComparison.OrdinalIgnoreCase)))
+            {
+                phieu.MaVanTai = string.Empty;
+                phieu.TenVanTai = "(Đã xóa đơn vị vận tải)";
+            }
+
             return Task.FromResult(true);
         }
     }
 
-    public Task<IReadOnlyList<PhieuNhapKhoDto>> LayDanhSachPhieuNhapAsync()
+    public Task<IReadOnlyList<PhieuNhapKhoDto>> LayDanhSachPhieuNhapAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo) return Task.FromResult<IReadOnlyList<PhieuNhapKhoDto>>(_dsPhieuNhap.OrderByDescending(x => x.NgayNhap).ToList());
     }
 
-    public async Task<PhieuNhapKhoDto> TaoPhieuNhapKhoAsync(PhieuNhapKhoDto duLieu)
+    public async Task<PhieuNhapKhoDto> TaoPhieuNhapKhoAsync(PhieuNhapKhoDto duLieu, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo)
         {
             var soThuTu = _dsPhieuNhap.Count + 1;
@@ -325,30 +382,52 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
                 QuantityBags = soBao,
                 ManufactureDate = duLieu.NgayNhap,
                 ExpiryDate = duLieu.NgayNhap.AddDays(90)
-            });
+            }, cancellationToken);
         }
 
         return duLieu;
     }
 
-    public Task<bool> XoaPhieuNhapKhoAsync(string maPhieuNhap)
+    public async Task<bool> XoaPhieuNhapKhoAsync(string maPhieuNhap, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        PhieuNhapKhoDto? muc;
+        int soHoaDonDaXoa;
+
         lock (_khoaDongBo)
         {
-            var muc = _dsPhieuNhap.FirstOrDefault(x => x.MaPhieuNhap.Equals(maPhieuNhap, StringComparison.OrdinalIgnoreCase));
-            if (muc is null) return Task.FromResult(false);
+            muc = _dsPhieuNhap.FirstOrDefault(x => x.MaPhieuNhap.Equals(maPhieuNhap, StringComparison.OrdinalIgnoreCase));
+            if (muc is null) return false;
+
             _dsPhieuNhap.Remove(muc);
-            return Task.FromResult(true);
+
+            // Xóa đồng bộ hóa đơn nhập gắn với phiếu nhập này
+            soHoaDonDaXoa = _dsHoaDon.RemoveAll(h =>
+                h.MaChungTuGoc.Equals(muc.MaPhieuNhap, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(muc.SoHoaDon) && h.SoHoaDon.Equals(muc.SoHoaDon, StringComparison.OrdinalIgnoreCase)));
+
+            // Hoàn trừ công nợ phải trả nhà cung cấp
+            var nhaCungCap = _dsNhaCungCap.FirstOrDefault(s => s.MaNcc.Equals(muc.MaNcc, StringComparison.OrdinalIgnoreCase));
+            if (nhaCungCap is not null)
+            {
+                nhaCungCap.NoPhaiTra = Math.Max(0m, nhaCungCap.NoPhaiTra - muc.TongTienHang);
+            }
         }
+
+        var soLoDaXoa = await dichVuKhoPhanPhoi.DeleteLotsByPrefixAsync($"LOT-{muc.MaPhieuNhap}-", cancellationToken);
+        logger.LogInformation("Đã xóa phiếu nhập {MaPhieuNhap} và cascade {HoaDonCount} hóa đơn, {LotCount} lô kho.", muc.MaPhieuNhap, soHoaDonDaXoa, soLoDaXoa);
+        return true;
     }
 
-    public Task<IReadOnlyList<HoaDonMuaBanDto>> LayDanhSachHoaDonAsync()
+    public Task<IReadOnlyList<HoaDonMuaBanDto>> LayDanhSachHoaDonAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo) return Task.FromResult<IReadOnlyList<HoaDonMuaBanDto>>(_dsHoaDon.OrderByDescending(x => x.NgayHoaDon).ToList());
     }
 
-    public Task<HoaDonMuaBanDto> TaoHoaDonAsync(HoaDonMuaBanDto duLieu)
+    public Task<HoaDonMuaBanDto> TaoHoaDonAsync(HoaDonMuaBanDto duLieu, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo)
         {
             var tienTo = duLieu.LoaiHoaDon.Contains("Nhập") ? "HDN" : "HDX";
@@ -361,8 +440,9 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
         }
     }
 
-    public Task<HoaDonMuaBanDto?> GhiNhanThanhToanHoaDonAsync(string soHoaDon, decimal soTien)
+    public Task<HoaDonMuaBanDto?> GhiNhanThanhToanHoaDonAsync(string soHoaDon, decimal soTien, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_khoaDongBo)
         {
             var hoaDon = _dsHoaDon.FirstOrDefault(x => x.SoHoaDon.Equals(soHoaDon, StringComparison.OrdinalIgnoreCase));
@@ -374,6 +454,19 @@ public class SmeTradeService(IFeedDistributionService dichVuKhoPhanPhoi) : ISmeT
                 phieuNhap.TrangThaiThanhToan = hoaDon.TrangThaiThanhToan;
 
             return Task.FromResult<HoaDonMuaBanDto?>(hoaDon);
+        }
+    }
+
+    public Task<int> XoaHoaDonTheoChungTuHoacDoiTacAsync(string? maChungTuGoc, string? maDoiTac, string? tenDoiTac, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_khoaDongBo)
+        {
+            var removed = _dsHoaDon.RemoveAll(h =>
+                (!string.IsNullOrWhiteSpace(maChungTuGoc) && h.MaChungTuGoc.Equals(maChungTuGoc, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrWhiteSpace(maDoiTac) && h.MaDoiTac.Equals(maDoiTac, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrWhiteSpace(tenDoiTac) && h.TenDoiTac.Equals(tenDoiTac, StringComparison.OrdinalIgnoreCase)));
+            return Task.FromResult(removed);
         }
     }
 }

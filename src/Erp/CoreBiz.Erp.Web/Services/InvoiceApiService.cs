@@ -6,7 +6,7 @@ namespace CoreBiz.Erp.Web.Services;
 public class InvoiceApiService(HttpClient httpClient)
     : BaseCrudApiService<InvoiceDto>(httpClient, "api/invoices")
 {
-    public async Task<List<InvoiceDto>> GetAllAsync(DateTime? fromDate = null, DateTime? toDate = null)
+    public async Task<List<InvoiceDto>> GetAllAsync(DateTime? fromDate = null, DateTime? toDate = null, CancellationToken cancellationToken = default)
     {
         var queryParts = new List<string>();
         if (fromDate.HasValue) queryParts.Add($"fromDate={fromDate.Value:yyyy-MM-dd}");
@@ -16,7 +16,7 @@ public class InvoiceApiService(HttpClient httpClient)
             ? Endpoint
             : $"{Endpoint}?{string.Join("&", queryParts)}";
 
-        var items = await HttpClient.GetFromJsonAsync<List<InvoiceDto>>(url);
+        var items = await HttpClient.GetFromJsonAsync<List<InvoiceDto>>(url, cancellationToken);
         return items ?? [];
     }
 }

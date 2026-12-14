@@ -4,42 +4,43 @@ namespace CoreBiz.Erp.Api.Interfaces;
 
 public interface IFeedDistributionService
 {
-    Task<FeedDashboardDto> GetDashboardAsync();
-    Task<PeriodLockStatusDto> TogglePeriodLockAsync(string actor);
+    Task<FeedDashboardDto> GetDashboardAsync(CancellationToken cancellationToken = default);
+    Task<PeriodLockStatusDto> TogglePeriodLockAsync(string actor, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<FeedSkuDto>> GetSkusAsync();
-    Task<FeedSkuDto> CreateSkuAsync(FeedSkuDto dto);
-    Task<FeedSkuDto?> UpdateSkuAsync(string sku, FeedSkuDto dto);
-    Task<bool> DeleteSkuAsync(string sku);
+    Task<IReadOnlyList<FeedSkuDto>> GetSkusAsync(CancellationToken cancellationToken = default);
+    Task<FeedSkuDto> CreateSkuAsync(FeedSkuDto dto, CancellationToken cancellationToken = default);
+    Task<FeedSkuDto?> UpdateSkuAsync(string sku, FeedSkuDto dto, CancellationToken cancellationToken = default);
+    Task<bool> DeleteSkuAsync(string sku, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<FeedCustomerDto>> GetCustomersAsync();
-    Task<FeedCustomerDto> CreateCustomerAsync(FeedCustomerDto dto);
-    Task<FeedCustomerDto?> UpdateCustomerAsync(string customerCode, FeedCustomerDto dto);
-    Task<bool> DeleteCustomerAsync(string customerCode);
+    Task<IReadOnlyList<FeedCustomerDto>> GetCustomersAsync(CancellationToken cancellationToken = default);
+    Task<FeedCustomerDto> CreateCustomerAsync(FeedCustomerDto dto, CancellationToken cancellationToken = default);
+    Task<FeedCustomerDto?> UpdateCustomerAsync(string customerCode, FeedCustomerDto dto, CancellationToken cancellationToken = default);
+    Task<bool> DeleteCustomerAsync(string customerCode, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<FeedWarehouseLotDto>> GetWarehouseLotsAsync();
-    Task<FeedWarehouseLotDto> CreateLotAsync(FeedWarehouseLotDto dto);
-    Task<FeedWarehouseLotDto?> UpdateLotAsync(string lotCode, FeedWarehouseLotDto dto);
-    Task<bool> DeleteLotAsync(string lotCode);
-    Task<bool> RepackDamagedBagsAsync(RepackDamagedRequest req);
+    Task<IReadOnlyList<FeedWarehouseLotDto>> GetWarehouseLotsAsync(CancellationToken cancellationToken = default);
+    Task<FeedWarehouseLotDto> CreateLotAsync(FeedWarehouseLotDto dto, CancellationToken cancellationToken = default);
+    Task<FeedWarehouseLotDto?> UpdateLotAsync(string lotCode, FeedWarehouseLotDto dto, CancellationToken cancellationToken = default);
+    Task<bool> DeleteLotAsync(string lotCode, CancellationToken cancellationToken = default);
+    Task<int> DeleteLotsByPrefixAsync(string lotCodePrefix, CancellationToken cancellationToken = default);
+    Task<bool> RepackDamagedBagsAsync(RepackDamagedRequest req, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<FeedSalesOrderDto>> GetOrdersAsync();
-    Task<FeedSalesOrderDto> CreateOrderAsync(FeedSalesOrderDto dto);
-    Task<FeedSalesOrderDto?> UpdateOrderAsync(string orderCode, FeedSalesOrderDto dto);
-    Task<bool> DeleteOrderAsync(string orderCode);
-    Task<FeedSalesOrderDto?> ApproveOrderAsync(string orderCode, bool approved, string note);
+    Task<IReadOnlyList<FeedSalesOrderDto>> GetOrdersAsync(CancellationToken cancellationToken = default);
+    Task<FeedSalesOrderDto> CreateOrderAsync(FeedSalesOrderDto dto, CancellationToken cancellationToken = default);
+    Task<FeedSalesOrderDto?> UpdateOrderAsync(string orderCode, FeedSalesOrderDto dto, CancellationToken cancellationToken = default);
+    Task<bool> DeleteOrderAsync(string orderCode, CancellationToken cancellationToken = default);
+    Task<FeedSalesOrderDto?> ApproveOrderAsync(string orderCode, bool approved, string note, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<CodCollectionDto>> GetCodCollectionsAsync();
-    Task<CodCollectionDto> CreateCodAsync(CodCollectionDto dto);
-    Task<CodCollectionDto?> UpdateCodAsync(string codCode, CodCollectionDto dto);
-    Task<bool> DeleteCodAsync(string codCode);
-    Task<CodCollectionDto?> ConfirmCodReceiptAsync(string codCode);
+    Task<IReadOnlyList<CodCollectionDto>> GetCodCollectionsAsync(CancellationToken cancellationToken = default);
+    Task<CodCollectionDto> CreateCodAsync(CodCollectionDto dto, CancellationToken cancellationToken = default);
+    Task<CodCollectionDto?> UpdateCodAsync(string codCode, CodCollectionDto dto, CancellationToken cancellationToken = default);
+    Task<bool> DeleteCodAsync(string codCode, CancellationToken cancellationToken = default);
+    Task<CodCollectionDto?> ConfirmCodReceiptAsync(string codCode, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<DispatchTripDto>> GetDispatchTripsAsync();
-    Task<DispatchTripDto> CreateDispatchTripAsync(DispatchTripDto dto);
-    Task<DispatchTripDto?> UpdateDispatchTripAsync(string tripCode, DispatchTripDto dto);
-    Task<bool> DeleteDispatchTripAsync(string tripCode);
-    Task<DispatchTripDto?> ConfirmEpodAsync(string tripCode);
+    Task<IReadOnlyList<DispatchTripDto>> GetDispatchTripsAsync(CancellationToken cancellationToken = default);
+    Task<DispatchTripDto> CreateDispatchTripAsync(DispatchTripDto dto, CancellationToken cancellationToken = default);
+    Task<DispatchTripDto?> UpdateDispatchTripAsync(string tripCode, DispatchTripDto dto, CancellationToken cancellationToken = default);
+    Task<bool> DeleteDispatchTripAsync(string tripCode, CancellationToken cancellationToken = default);
+    Task<DispatchTripDto?> ConfirmEpodAsync(string tripCode, CancellationToken cancellationToken = default);
 
     void ResetData();
 }

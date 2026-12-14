@@ -9,41 +9,41 @@ namespace CoreBiz.Erp.Api.Controllers;
 public class PurchasingController(IPurchasingService purchasingService) : ControllerBase
 {
     [HttpGet("suppliers")]
-    public async Task<ActionResult<IReadOnlyList<SupplierDto>>> GetSuppliers()
-        => Ok(await purchasingService.GetSuppliersAsync());
+    public async Task<ActionResult<IReadOnlyList<SupplierDto>>> GetSuppliersAsync(CancellationToken cancellationToken)
+        => Ok(await purchasingService.GetSuppliersAsync(cancellationToken));
 
     [HttpPost("suppliers")]
-    public async Task<ActionResult<SupplierDto>> CreateSupplier([FromBody] SupplierDto dto)
-        => Ok(await purchasingService.CreateSupplierAsync(dto));
+    public async Task<ActionResult<SupplierDto>> CreateSupplierAsync([FromBody] SupplierDto dto, CancellationToken cancellationToken)
+        => Ok(await purchasingService.CreateSupplierAsync(dto, cancellationToken));
 
     [HttpPut("suppliers/{supplierCode}")]
-    public async Task<ActionResult<SupplierDto>> UpdateSupplier(string supplierCode, [FromBody] SupplierDto dto)
+    public async Task<ActionResult<SupplierDto>> UpdateSupplierAsync(string supplierCode, [FromBody] SupplierDto dto, CancellationToken cancellationToken)
     {
-        var updated = await purchasingService.UpdateSupplierAsync(supplierCode, dto);
+        var updated = await purchasingService.UpdateSupplierAsync(supplierCode, dto, cancellationToken);
         return updated is null ? NotFound() : Ok(updated);
     }
 
     [HttpDelete("suppliers/{supplierCode}")]
-    public async Task<IActionResult> DeleteSupplier(string supplierCode)
-        => await purchasingService.DeleteSupplierAsync(supplierCode) ? NoContent() : NotFound();
+    public async Task<IActionResult> DeleteSupplierAsync(string supplierCode, CancellationToken cancellationToken)
+        => await purchasingService.DeleteSupplierAsync(supplierCode, cancellationToken) ? NoContent() : NotFound();
 
     [HttpGet("orders")]
-    public async Task<ActionResult<IReadOnlyList<PurchaseOrderDto>>> GetOrders()
-        => Ok(await purchasingService.GetOrdersAsync());
+    public async Task<ActionResult<IReadOnlyList<PurchaseOrderDto>>> GetOrdersAsync(CancellationToken cancellationToken)
+        => Ok(await purchasingService.GetOrdersAsync(cancellationToken));
 
     [HttpPost("orders")]
-    public async Task<ActionResult<PurchaseOrderDto>> CreateOrder([FromBody] PurchaseOrderDto dto)
-        => Ok(await purchasingService.CreateOrderAsync(dto));
+    public async Task<ActionResult<PurchaseOrderDto>> CreateOrderAsync([FromBody] PurchaseOrderDto dto, CancellationToken cancellationToken)
+        => Ok(await purchasingService.CreateOrderAsync(dto, cancellationToken));
 
     [HttpPut("orders/{poCode}")]
-    public async Task<ActionResult<PurchaseOrderDto>> UpdateOrder(string poCode, [FromBody] PurchaseOrderDto dto)
+    public async Task<ActionResult<PurchaseOrderDto>> UpdateOrderAsync(string poCode, [FromBody] PurchaseOrderDto dto, CancellationToken cancellationToken)
     {
-        var updated = await purchasingService.UpdateOrderAsync(poCode, dto);
+        var updated = await purchasingService.UpdateOrderAsync(poCode, dto, cancellationToken);
         return updated is null ? NotFound() : Ok(updated);
     }
 
     [HttpDelete("orders/{poCode}")]
-    public async Task<IActionResult> DeleteOrder(string poCode)
-        => await purchasingService.DeleteOrderAsync(poCode) ? NoContent() : NotFound();
+    public async Task<IActionResult> DeleteOrderAsync(string poCode, CancellationToken cancellationToken)
+        => await purchasingService.DeleteOrderAsync(poCode, cancellationToken) ? NoContent() : NotFound();
 }
 

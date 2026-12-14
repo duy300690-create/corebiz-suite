@@ -9,31 +9,40 @@ namespace CoreBiz.AquaStore.Api.Controllers;
 public class AquaStoreApiController(IAquaStoreService storeService) : ControllerBase
 {
     [HttpGet("products")]
-    public async Task<ActionResult<IReadOnlyList<AquaProductDto>>> GetProducts()
-        => Ok(await storeService.GetProductsAsync());
+    public async Task<ActionResult<IReadOnlyList<AquaProductDto>>> GetProductsAsync(CancellationToken cancellationToken)
+        => Ok(await storeService.GetProductsAsync(cancellationToken));
 
     [HttpGet("products/{id:int}")]
-    public async Task<ActionResult<AquaProductDto>> GetProduct(int id)
-        => await storeService.GetProductByIdAsync(id) is { } p ? Ok(p) : NotFound();
+    public async Task<ActionResult<AquaProductDto>> GetProductAsync(int id, CancellationToken cancellationToken)
+        => await storeService.GetProductByIdAsync(id, cancellationToken) is { } p ? Ok(p) : NotFound();
 
     [HttpGet("articles")]
-    public async Task<ActionResult<IReadOnlyList<AquaArticleDto>>> GetArticles()
-        => Ok(await storeService.GetArticlesAsync());
+    public async Task<ActionResult<IReadOnlyList<AquaArticleDto>>> GetArticlesAsync(CancellationToken cancellationToken)
+        => Ok(await storeService.GetArticlesAsync(cancellationToken));
 
     [HttpGet("orders")]
-    public async Task<ActionResult<IReadOnlyList<AquaOrderDto>>> SearchOrders([FromQuery] string? q = null)
-        => Ok(await storeService.SearchOrdersAsync(q));
+    public async Task<ActionResult<IReadOnlyList<AquaOrderDto>>> SearchOrdersAsync([FromQuery] string? q = null, CancellationToken cancellationToken = default)
+        => Ok(await storeService.SearchOrdersAsync(q, cancellationToken));
 
     [HttpPost("orders")]
-    public async Task<ActionResult<AquaOrderDto>> CreateOrder([FromBody] AquaOrderDto order)
-        => Ok(await storeService.CreateOrderAsync(order));
+    public async Task<ActionResult<AquaOrderDto>> CreateOrderAsync([FromBody] AquaOrderDto order, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(await storeService.CreateOrderAsync(order, cancellationToken));
+        }
+        catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException)
+        {
+            return Problem(detail: ex.Message, statusCode: StatusCodes.Status400BadRequest, title: "Dữ liệu đơn hàng không hợp lệ");
+        }
+    }
 
     [HttpPost("quotes")]
-    public async Task<ActionResult<WholesaleQuoteRequestDto>> CreateQuote([FromBody] WholesaleQuoteRequestDto quote)
-        => Ok(await storeService.CreateQuoteAsync(quote));
+    public async Task<ActionResult<WholesaleQuoteRequestDto>> CreateQuoteAsync([FromBody] WholesaleQuoteRequestDto quote, CancellationToken cancellationToken)
+        => Ok(await storeService.CreateQuoteAsync(quote, cancellationToken));
 
     [HttpGet("quotes")]
-    public async Task<ActionResult<IReadOnlyList<WholesaleQuoteRequestDto>>> GetQuotes()
-        => Ok(await storeService.GetQuotesAsync());
+    public async Task<ActionResult<IReadOnlyList<WholesaleQuoteRequestDto>>> GetQuotesAsync(CancellationToken cancellationToken)
+        => Ok(await storeService.GetQuotesAsync(cancellationToken));
 }
 

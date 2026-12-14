@@ -6,63 +6,71 @@ namespace CoreBiz.AquaStore.Web.Services;
 /// <summary>
 /// Kết nối CoreBiz.AquaStore.Api (kèm dữ liệu mẫu dự phòng trong RAM để bấm F5 là chạy được ngay).
 /// </summary>
-public class AquaStoreClientService(HttpClient httpClient)
+public class AquaStoreClientService(HttpClient httpClient, ILogger<AquaStoreClientService> logger)
 {
     private static readonly object _fallbackLock = new();
     private static readonly List<AquaOrderDto> _localOrders = [];
     private static readonly List<WholesaleQuoteRequestDto> _localQuotes = [];
 
-    public async Task<List<AquaProductDto>> GetProductsAsync()
+    public async Task<List<AquaProductDto>> GetProductsAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonAsync<List<AquaProductDto>>("api/aquastore/products")
+            return await httpClient.GetFromJsonAsync<List<AquaProductDto>>("api/aquastore/products", cancellationToken)
                 ?? FallbackProducts();
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            logger.LogWarning(ex, "AquaStore API không phản hồi khi tải danh sách sản phẩm, dùng dữ liệu dự phòng.");
             return FallbackProducts();
         }
     }
 
-    public async Task<AquaProductDto?> GetProductByIdAsync(int id)
+    public async Task<AquaProductDto?> GetProductByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         try
         {
-            var res = await httpClient.GetAsync($"api/aquastore/products/{id}");
+            var res = await httpClient.GetAsync($"api/aquastore/products/{id}", cancellationToken);
             if (res.IsSuccessStatusCode)
-                return await res.Content.ReadFromJsonAsync<AquaProductDto>();
+                return await res.Content.ReadFromJsonAsync<AquaProductDto>(cancellationToken);
         }
-        catch { }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "AquaStore API không phản hồi khi tải sản phẩm #{ProductId}, dùng dữ liệu dự phòng.", id);
+        }
 
         return FallbackProducts().FirstOrDefault(p => p.Id == id);
     }
 
-    public async Task<List<AquaArticleDto>> GetArticlesAsync()
+    public async Task<List<AquaArticleDto>> GetArticlesAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonAsync<List<AquaArticleDto>>("api/aquastore/articles")
+            return await httpClient.GetFromJsonAsync<List<AquaArticleDto>>("api/aquastore/articles", cancellationToken)
                 ?? FallbackArticles();
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            logger.LogWarning(ex, "AquaStore API không phản hồi khi tải bài viết, dùng dữ liệu dự phòng.");
             return FallbackArticles();
         }
     }
 
-    public async Task<AquaOrderDto> CreateOrderAsync(AquaOrderDto order)
+    public async Task<AquaOrderDto> CreateOrderAsync(AquaOrderDto order, CancellationToken cancellationToken = default)
     {
         try
         {
-            var res = await httpClient.PostAsJsonAsync("api/aquastore/orders", order);
+            var res = await httpClient.PostAsJsonAsync("api/aquastore/orders", order, cancellationToken);
             if (res.IsSuccessStatusCode)
             {
-                var created = await res.Content.ReadFromJsonAsync<AquaOrderDto>();
+                var created = await res.Content.ReadFromJsonAsync<AquaOrderDto>(cancellationToken);
                 if (created is not null) return created;
             }
         }
-        catch { }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "AquaStore API không phản hồi khi tạo đơn hàng, lưu tạm vào bộ nhớ cục bộ.");
+        }
 
         lock (_fallbackLock)
         {
@@ -74,17 +82,20 @@ public class AquaStoreClientService(HttpClient httpClient)
         }
     }
 
-    public async Task<List<AquaOrderDto>> SearchOrdersAsync(string? keyword)
+    public async Task<List<AquaOrderDto>> SearchOrdersAsync(string? keyword, CancellationToken cancellationToken = default)
     {
         try
         {
             var url = string.IsNullOrWhiteSpace(keyword)
                 ? "api/aquastore/orders"
                 : $"api/aquastore/orders?q={Uri.EscapeDataString(keyword.Trim())}";
-            var list = await httpClient.GetFromJsonAsync<List<AquaOrderDto>>(url);
+            var list = await httpClient.GetFromJsonAsync<List<AquaOrderDto>>(url, cancellationToken);
             if (list is not null) return list;
         }
-        catch { }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "AquaStore API không phản hồi khi tra cứu đơn hàng, tìm trong bộ nhớ cục bộ.");
+        }
 
         lock (_fallbackLock)
         {
@@ -97,18 +108,21 @@ public class AquaStoreClientService(HttpClient httpClient)
         }
     }
 
-    public async Task<WholesaleQuoteRequestDto> CreateQuoteAsync(WholesaleQuoteRequestDto quote)
+    public async Task<WholesaleQuoteRequestDto> CreateQuoteAsync(WholesaleQuoteRequestDto quote, CancellationToken cancellationToken = default)
     {
         try
         {
-            var res = await httpClient.PostAsJsonAsync("api/aquastore/quotes", quote);
+            var res = await httpClient.PostAsJsonAsync("api/aquastore/quotes", quote, cancellationToken);
             if (res.IsSuccessStatusCode)
             {
-                var created = await res.Content.ReadFromJsonAsync<WholesaleQuoteRequestDto>();
+                var created = await res.Content.ReadFromJsonAsync<WholesaleQuoteRequestDto>(cancellationToken);
                 if (created is not null) return created;
             }
         }
-        catch { }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "AquaStore API không phản hồi khi gửi yêu cầu báo giá, lưu tạm cục bộ.");
+        }
 
         lock (_fallbackLock)
         {

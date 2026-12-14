@@ -9,7 +9,7 @@ namespace CoreBiz.Erp.Api.Controllers;
 public class SearchController(IGlobalSearchService globalSearchService) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<GlobalCodeSearchResultDto>>> Search([FromQuery] string code)
-        => Ok(await globalSearchService.SearchByCodeAsync(code));
+    public async Task<ActionResult<IReadOnlyList<GlobalCodeSearchResultDto>>> SearchAsync([FromQuery] string code, CancellationToken cancellationToken)
+        => Ok(await globalSearchService.SearchByCodeAsync(code, cancellationToken));
 }
 

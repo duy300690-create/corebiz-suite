@@ -9,22 +9,22 @@ namespace CoreBiz.Erp.Api.Controllers;
 public class InvoicesController(IInvoiceService invoiceService) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<InvoiceDto>>> GetAll([FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null)
-        => Ok(await invoiceService.GetAllAsync(fromDate, toDate));
+    public async Task<ActionResult<IReadOnlyList<InvoiceDto>>> GetAllAsync([FromQuery] DateTime? fromDate = null, [FromQuery] DateTime? toDate = null, CancellationToken cancellationToken = default)
+        => Ok(await invoiceService.GetAllAsync(fromDate, toDate, cancellationToken));
 
     [HttpPost]
-    public async Task<ActionResult<InvoiceDto>> Create([FromBody] InvoiceDto dto)
-        => Ok(await invoiceService.CreateAsync(dto));
+    public async Task<ActionResult<InvoiceDto>> CreateAsync([FromBody] InvoiceDto dto, CancellationToken cancellationToken)
+        => Ok(await invoiceService.CreateAsync(dto, cancellationToken));
 
     [HttpPut("{invoiceCode}")]
-    public async Task<ActionResult<InvoiceDto>> Update(string invoiceCode, [FromBody] InvoiceDto dto)
+    public async Task<ActionResult<InvoiceDto>> UpdateAsync(string invoiceCode, [FromBody] InvoiceDto dto, CancellationToken cancellationToken)
     {
-        var updated = await invoiceService.UpdateAsync(invoiceCode, dto);
+        var updated = await invoiceService.UpdateAsync(invoiceCode, dto, cancellationToken);
         return updated is null ? NotFound() : Ok(updated);
     }
 
     [HttpDelete("{invoiceCode}")]
-    public async Task<IActionResult> Delete(string invoiceCode)
-        => await invoiceService.DeleteAsync(invoiceCode) ? NoContent() : NotFound();
+    public async Task<IActionResult> DeleteAsync(string invoiceCode, CancellationToken cancellationToken)
+        => await invoiceService.DeleteAsync(invoiceCode, cancellationToken) ? NoContent() : NotFound();
 }
 

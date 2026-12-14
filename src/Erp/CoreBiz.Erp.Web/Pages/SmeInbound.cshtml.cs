@@ -5,7 +5,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace CoreBiz.Erp.Web.Pages;
 
-public class SmeInboundModel(SmeTradeApiService dichVuThuongMai, FeedErpApiService dichVuPhanPhoi) : PageModel
+public class SmeInboundModel(
+    SmeTradeApiService dichVuThuongMai,
+    FeedErpApiService dichVuPhanPhoi,
+    ILogger<SmeInboundModel> logger) : PageModel
 {
     public List<PhieuNhapKhoDto> DsPhieuNhap { get; set; } = [];
     public List<NhaCungCapDto> DsNhaCungCap { get; set; } = [];
@@ -17,13 +20,17 @@ public class SmeInboundModel(SmeTradeApiService dichVuThuongMai, FeedErpApiServi
     {
         try
         {
-            DsPhieuNhap = await dichVuThuongMai.LayDanhSachPhieuNhapAsync();
-            DsNhaCungCap = await dichVuThuongMai.LayDanhSachNhaCungCapAsync();
-            DsVanTai = await dichVuThuongMai.LayDanhSachVanTaiAsync();
-            DsDonViTinh = await dichVuThuongMai.LayDanhSachDonViTinhAsync();
-            DsSanPham = await dichVuPhanPhoi.GetSkusAsync();
+            var ct = HttpContext.RequestAborted;
+            DsPhieuNhap = await dichVuThuongMai.LayDanhSachPhieuNhapAsync(ct);
+            DsNhaCungCap = await dichVuThuongMai.LayDanhSachNhaCungCapAsync(ct);
+            DsVanTai = await dichVuThuongMai.LayDanhSachVanTaiAsync(ct);
+            DsDonViTinh = await dichVuThuongMai.LayDanhSachDonViTinhAsync(ct);
+            DsSanPham = await dichVuPhanPhoi.GetSkusAsync(ct);
         }
-        catch { }
+        catch (HttpRequestException ex)
+        {
+            logger.LogError(ex, "Không thể tải dữ liệu nhập kho SME.");
+        }
     }
 
     public async Task<IActionResult> OnPostTaoPhieuNhapAsync([FromBody] PhieuNhapKhoDto duLieu)
@@ -31,13 +38,13 @@ public class SmeInboundModel(SmeTradeApiService dichVuThuongMai, FeedErpApiServi
         if (string.IsNullOrWhiteSpace(duLieu.MaNcc) || duLieu.DanhSachHang.Count == 0)
             return BadRequest("Vui lòng chọn Nhà cung cấp và ít nhất 1 sản phẩm nhập kho.");
 
-        var phieuMoi = await dichVuThuongMai.TaoPhieuNhapKhoAsync(duLieu);
+        var phieuMoi = await dichVuThuongMai.TaoPhieuNhapKhoAsync(duLieu, HttpContext.RequestAborted);
         return new JsonResult(phieuMoi);
     }
 
     public async Task<IActionResult> OnPostXoaPhieuNhapAsync(string maPhieu)
     {
-        await dichVuThuongMai.XoaPhieuNhapKhoAsync(maPhieu);
+        await dichVuThuongMai.XoaPhieuNhapKhoAsync(maPhieu, HttpContext.RequestAborted);
         return new OkResult();
     }
 }

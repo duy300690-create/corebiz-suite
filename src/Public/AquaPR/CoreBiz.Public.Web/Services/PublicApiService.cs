@@ -8,58 +8,61 @@ namespace CoreBiz.Public.Web.Services;
 /// <summary>
 /// Kết nối Public API lấy dữ liệu quảng bá sản phẩm Thức ăn Thủy sản (kèm dữ liệu mẫu dự phòng khi API offline).
 /// </summary>
-public class PublicApiService(HttpClient httpClient)
+public class PublicApiService(HttpClient httpClient, ILogger<PublicApiService> logger)
 {
-    public async Task<CompanyProfileDto> GetProfileAsync()
+    public async Task<CompanyProfileDto> GetProfileAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonAsync<CompanyProfileDto>("api/public/profile")
+            return await httpClient.GetFromJsonAsync<CompanyProfileDto>("api/public/profile", cancellationToken)
                 ?? new CompanyProfileDto();
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            logger.LogWarning(ex, "Public API không phản hồi khi tải hồ sơ công ty, dùng dữ liệu dự phòng.");
             return new CompanyProfileDto();
         }
     }
 
-    public async Task<IReadOnlyList<FeaturedProductDto>> GetProductsAsync()
+    public async Task<IReadOnlyList<FeaturedProductDto>> GetProductsAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonAsync<List<FeaturedProductDto>>("api/public/products")
+            return await httpClient.GetFromJsonAsync<List<FeaturedProductDto>>("api/public/products", cancellationToken)
                 ?? FallbackProducts();
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            logger.LogWarning(ex, "Public API không phản hồi khi tải sản phẩm nổi bật, dùng dữ liệu dự phòng.");
             return FallbackProducts();
         }
     }
 
-    public async Task<ProductDetailViewModel?> GetProductByCodeAsync(string? code)
+    public async Task<ProductDetailViewModel?> GetProductByCodeAsync(string? code, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(code)) return null;
-        var products = await GetProductsAsync();
+        var products = await GetProductsAsync(cancellationToken);
         var match = products.FirstOrDefault(p => p.Code.Equals(code.Trim(), StringComparison.OrdinalIgnoreCase));
         return match is null ? null : BuildProductDetail(match);
     }
 
-    public async Task<IReadOnlyList<NewsPostDto>> GetNewsAsync()
+    public async Task<IReadOnlyList<NewsPostDto>> GetNewsAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            return await httpClient.GetFromJsonAsync<List<NewsPostDto>>("api/public/news")
+            return await httpClient.GetFromJsonAsync<List<NewsPostDto>>("api/public/news", cancellationToken)
                 ?? FallbackNews();
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            logger.LogWarning(ex, "Public API không phản hồi khi tải tin tức, dùng dữ liệu dự phòng.");
             return FallbackNews();
         }
     }
 
-    public async Task<IReadOnlyList<NewsArticleViewModel>> GetNewsArticlesAsync()
+    public async Task<IReadOnlyList<NewsArticleViewModel>> GetNewsArticlesAsync(CancellationToken cancellationToken = default)
     {
-        var posts = await GetNewsAsync();
+        var posts = await GetNewsAsync(cancellationToken);
         return posts.Select((post, idx) => new NewsArticleViewModel
         {
             Post = post,
@@ -69,15 +72,16 @@ public class PublicApiService(HttpClient httpClient)
         }).ToList();
     }
 
-    public async Task<bool> SubmitContactAsync(ContactInquiryDto dto)
+    public async Task<bool> SubmitContactAsync(ContactInquiryDto dto, CancellationToken cancellationToken = default)
     {
         try
         {
-            var res = await httpClient.PostAsJsonAsync("api/public/contact", dto);
+            var res = await httpClient.PostAsJsonAsync("api/public/contact", dto, cancellationToken);
             return res.IsSuccessStatusCode;
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            logger.LogError(ex, "Lỗi gửi yêu cầu liên hệ tới Public API.");
             return false;
         }
     }

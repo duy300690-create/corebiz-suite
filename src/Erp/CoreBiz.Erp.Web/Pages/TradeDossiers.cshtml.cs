@@ -11,7 +11,8 @@ public class TradeDossiersModel(
     ProductApiService productService,
     CustomerApiService customerService,
     PurchasingApiService purchasingService,
-    AppLocalizer localizer) : PageModel
+    AppLocalizer localizer,
+    ILogger<TradeDossiersModel> logger) : PageModel
 {
     public List<TradeDossierDto> Items { get; set; } = [];
     public List<ProductDto> Products { get; set; } = [];
@@ -24,13 +25,15 @@ public class TradeDossiersModel(
         QueryCode = code;
         try
         {
-            Items = await dossierService.GetAllAsync();
-            Products = await productService.GetAllAsync();
-            Customers = await customerService.GetAllAsync();
-            Suppliers = await purchasingService.GetSuppliersAsync();
+            var ct = HttpContext.RequestAborted;
+            Items = await dossierService.GetAllAsync(ct);
+            Products = await productService.GetAllAsync(ct);
+            Customers = await customerService.GetAllAsync(ct);
+            Suppliers = await purchasingService.GetSuppliersAsync(ct);
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            logger.LogError(ex, "Không thể tải danh sách hồ sơ mua bán.");
             Items = [];
         }
     }
@@ -41,22 +44,22 @@ public class TradeDossiersModel(
             return BadRequest(localizer["Msg.RequiredDossier"]);
 
         if (request.IsEdit)
-            await dossierService.UpdateAsync(request.Data.DossierCode, request.Data);
+            await dossierService.UpdateAsync(request.Data.DossierCode, request.Data, HttpContext.RequestAborted);
         else
-            await dossierService.CreateAsync(request.Data);
+            await dossierService.CreateAsync(request.Data, HttpContext.RequestAborted);
 
         return new OkResult();
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(string dossierCode)
     {
-        await dossierService.DeleteAsync(dossierCode);
+        await dossierService.DeleteAsync(dossierCode, HttpContext.RequestAborted);
         return new OkResult();
     }
 
     public async Task<IActionResult> OnGetExportCsvAsync()
     {
-        var items = await dossierService.GetAllAsync();
+        var items = await dossierService.GetAllAsync(HttpContext.RequestAborted);
         var headers = new[] { "Mã HS", "Loại", "Tiêu đề", "Đối tác", "Ngày lập", "Tạm tính", "VAT", "Tổng cộng", "Trạng thái" };
         var rows = items.Select(x => new[]
         {

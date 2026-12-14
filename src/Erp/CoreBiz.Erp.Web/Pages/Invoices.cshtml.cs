@@ -10,7 +10,8 @@ public class InvoicesModel(
     InvoiceApiService invoiceService,
     SalesOrderApiService salesOrderService,
     ProductApiService productService,
-    AppLocalizer localizer) : PageModel
+    AppLocalizer localizer,
+    ILogger<InvoicesModel> logger) : PageModel
 {
     public List<InvoiceDto> Items { get; set; } = [];
     public List<SalesOrderDto> SalesOrders { get; set; } = [];
@@ -34,12 +35,14 @@ public class InvoicesModel(
 
         try
         {
-            Items = await invoiceService.GetAllAsync(fromDate, toDate);
-            SalesOrders = await salesOrderService.GetAllAsync();
-            Products = await productService.GetAllAsync();
+            var ct = HttpContext.RequestAborted;
+            Items = await invoiceService.GetAllAsync(fromDate, toDate, ct);
+            SalesOrders = await salesOrderService.GetAllAsync(ct);
+            Products = await productService.GetAllAsync(ct);
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            logger.LogError(ex, "Không thể tải dữ liệu hóa đơn.");
             Items = [];
         }
     }
@@ -50,22 +53,22 @@ public class InvoicesModel(
             return BadRequest(localizer["Msg.RequiredCustomerName"]);
 
         if (request.IsEdit)
-            await invoiceService.UpdateAsync(request.Data.InvoiceCode, request.Data);
+            await invoiceService.UpdateAsync(request.Data.InvoiceCode, request.Data, HttpContext.RequestAborted);
         else
-            await invoiceService.CreateAsync(request.Data);
+            await invoiceService.CreateAsync(request.Data, HttpContext.RequestAborted);
 
         return new OkResult();
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(string invoiceCode)
     {
-        await invoiceService.DeleteAsync(invoiceCode);
+        await invoiceService.DeleteAsync(invoiceCode, HttpContext.RequestAborted);
         return new OkResult();
     }
 
     public async Task<IActionResult> OnGetExportDailyCsvAsync(DateTime? fromDate, DateTime? toDate)
     {
-        var items = await invoiceService.GetAllAsync(fromDate, toDate);
+        var items = await invoiceService.GetAllAsync(fromDate, toDate, HttpContext.RequestAborted);
         var headers = new[] { "Số HĐ", "Ngày xuất", "Mã ĐH", "Khách hàng", "MST", "Trước thuế", "VAT (%)", "Tiền VAT", "Tổng cộng", "Trạng thái" };
         var rows = items.Select(x => new[]
         {

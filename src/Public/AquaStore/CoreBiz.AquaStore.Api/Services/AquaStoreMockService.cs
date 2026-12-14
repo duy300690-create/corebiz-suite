@@ -256,25 +256,42 @@ public class AquaStoreMockService : IAquaStoreService
 
     private readonly List<WholesaleQuoteRequestDto> _quotes = [];
 
-    public Task<IReadOnlyList<AquaProductDto>> GetProductsAsync()
+    public Task<IReadOnlyList<AquaProductDto>> GetProductsAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult<IReadOnlyList<AquaProductDto>>(_products.ToList()); }
     }
 
-    public Task<AquaProductDto?> GetProductByIdAsync(int id)
+    public Task<AquaProductDto?> GetProductByIdAsync(int id, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult(_products.FirstOrDefault(p => p.Id == id)); }
     }
 
-    public Task<IReadOnlyList<AquaArticleDto>> GetArticlesAsync()
+    public Task<IReadOnlyList<AquaArticleDto>> GetArticlesAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult<IReadOnlyList<AquaArticleDto>>(_articles.ToList()); }
     }
 
-    public Task<AquaOrderDto> CreateOrderAsync(AquaOrderDto order)
+    public Task<AquaOrderDto> CreateOrderAsync(AquaOrderDto order, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
+            if (order.Items.Count == 0)
+            {
+                throw new InvalidOperationException("Đơn hàng phải có ít nhất một sản phẩm.");
+            }
+
+            foreach (var item in order.Items)
+            {
+                if (!_products.Any(p => p.Id == item.ProductId))
+                {
+                    throw new KeyNotFoundException($"Không tìm thấy sản phẩm có mã #{item.ProductId} trong danh mục.");
+                }
+            }
+
             order.OrderCode = $"ORD-2026-{_orders.Count + 1:D3}";
             order.CreatedAt = DateTime.Now;
             order.Status = "Đã tiếp nhận đơn hàng";
@@ -283,8 +300,9 @@ public class AquaStoreMockService : IAquaStoreService
         }
     }
 
-    public Task<IReadOnlyList<AquaOrderDto>> SearchOrdersAsync(string? keyword)
+    public Task<IReadOnlyList<AquaOrderDto>> SearchOrdersAsync(string? keyword, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(keyword))
@@ -299,8 +317,9 @@ public class AquaStoreMockService : IAquaStoreService
         }
     }
 
-    public Task<WholesaleQuoteRequestDto> CreateQuoteAsync(WholesaleQuoteRequestDto quote)
+    public Task<WholesaleQuoteRequestDto> CreateQuoteAsync(WholesaleQuoteRequestDto quote, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             quote.QuoteCode = $"BG-2026-{_quotes.Count + 1:D3}";
@@ -310,8 +329,9 @@ public class AquaStoreMockService : IAquaStoreService
         }
     }
 
-    public Task<IReadOnlyList<WholesaleQuoteRequestDto>> GetQuotesAsync()
+    public Task<IReadOnlyList<WholesaleQuoteRequestDto>> GetQuotesAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult<IReadOnlyList<WholesaleQuoteRequestDto>>(_quotes.ToList()); }
     }
 }

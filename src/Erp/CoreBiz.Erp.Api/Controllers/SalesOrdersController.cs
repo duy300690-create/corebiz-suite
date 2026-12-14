@@ -9,22 +9,22 @@ namespace CoreBiz.Erp.Api.Controllers;
 public class SalesOrdersController(ISalesOrderService salesOrderService) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<SalesOrderDto>>> GetAll()
-        => Ok(await salesOrderService.GetAllAsync());
+    public async Task<ActionResult<IReadOnlyList<SalesOrderDto>>> GetAllAsync(CancellationToken cancellationToken)
+        => Ok(await salesOrderService.GetAllAsync(cancellationToken));
 
     [HttpPost]
-    public async Task<ActionResult<SalesOrderDto>> Create([FromBody] SalesOrderDto dto)
-        => Ok(await salesOrderService.CreateAsync(dto));
+    public async Task<ActionResult<SalesOrderDto>> CreateAsync([FromBody] SalesOrderDto dto, CancellationToken cancellationToken)
+        => Ok(await salesOrderService.CreateAsync(dto, cancellationToken));
 
     [HttpPut("{orderCode}")]
-    public async Task<ActionResult<SalesOrderDto>> Update(string orderCode, [FromBody] SalesOrderDto dto)
+    public async Task<ActionResult<SalesOrderDto>> UpdateAsync(string orderCode, [FromBody] SalesOrderDto dto, CancellationToken cancellationToken)
     {
-        var updated = await salesOrderService.UpdateAsync(orderCode, dto);
+        var updated = await salesOrderService.UpdateAsync(orderCode, dto, cancellationToken);
         return updated is null ? NotFound() : Ok(updated);
     }
 
     [HttpDelete("{orderCode}")]
-    public async Task<IActionResult> Delete(string orderCode)
-        => await salesOrderService.DeleteAsync(orderCode) ? NoContent() : NotFound();
+    public async Task<IActionResult> DeleteAsync(string orderCode, CancellationToken cancellationToken)
+        => await salesOrderService.DeleteAsync(orderCode, cancellationToken) ? NoContent() : NotFound();
 }
 

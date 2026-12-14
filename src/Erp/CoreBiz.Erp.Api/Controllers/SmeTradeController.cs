@@ -9,74 +9,74 @@ namespace CoreBiz.Erp.Api.Controllers;
 public class SmeTradeController(ISmeTradeService dichVuThuongMai) : ControllerBase
 {
     [HttpGet("units")]
-    public async Task<ActionResult<IReadOnlyList<DonViTinhDto>>> LayDanhSachDonViTinh()
-        => Ok(await dichVuThuongMai.LayDanhSachDonViTinhAsync());
+    public async Task<ActionResult<IReadOnlyList<DonViTinhDto>>> LayDanhSachDonViTinhAsync(CancellationToken cancellationToken)
+        => Ok(await dichVuThuongMai.LayDanhSachDonViTinhAsync(cancellationToken));
 
     [HttpPost("units")]
-    public async Task<ActionResult<DonViTinhDto>> LuuDonViTinh([FromBody] DonViTinhDto duLieu)
-        => Ok(await dichVuThuongMai.LuuDonViTinhAsync(duLieu));
+    public async Task<ActionResult<DonViTinhDto>> LuuDonViTinhAsync([FromBody] DonViTinhDto duLieu, CancellationToken cancellationToken)
+        => Ok(await dichVuThuongMai.LuuDonViTinhAsync(duLieu, cancellationToken));
 
     [HttpDelete("units/{maDvt}")]
-    public async Task<IActionResult> XoaDonViTinh(string maDvt)
-        => await dichVuThuongMai.XoaDonViTinhAsync(maDvt) ? NoContent() : BadRequest("Không thể xóa đơn vị tính cơ sở hoặc không tìm thấy.");
+    public async Task<IActionResult> XoaDonViTinhAsync(string maDvt, CancellationToken cancellationToken)
+        => await dichVuThuongMai.XoaDonViTinhAsync(maDvt, cancellationToken) ? NoContent() : BadRequest("Không thể xóa đơn vị tính cơ sở hoặc không tìm thấy.");
 
     [HttpGet("categories")]
-    public async Task<ActionResult<IReadOnlyList<LoaiSanPhamDto>>> LayDanhSachLoaiSanPham()
-        => Ok(await dichVuThuongMai.LayDanhSachLoaiSanPhamAsync());
+    public async Task<ActionResult<IReadOnlyList<LoaiSanPhamDto>>> LayDanhSachLoaiSanPhamAsync(CancellationToken cancellationToken)
+        => Ok(await dichVuThuongMai.LayDanhSachLoaiSanPhamAsync(cancellationToken));
 
     [HttpPost("categories")]
-    public async Task<ActionResult<LoaiSanPhamDto>> LuuLoaiSanPham([FromBody] LoaiSanPhamDto duLieu)
-        => Ok(await dichVuThuongMai.LuuLoaiSanPhamAsync(duLieu));
+    public async Task<ActionResult<LoaiSanPhamDto>> LuuLoaiSanPhamAsync([FromBody] LoaiSanPhamDto duLieu, CancellationToken cancellationToken)
+        => Ok(await dichVuThuongMai.LuuLoaiSanPhamAsync(duLieu, cancellationToken));
 
     [HttpDelete("categories/{maLoai}")]
-    public async Task<IActionResult> XoaLoaiSanPham(string maLoai)
-        => await dichVuThuongMai.XoaLoaiSanPhamAsync(maLoai) ? NoContent() : NotFound();
+    public async Task<IActionResult> XoaLoaiSanPhamAsync(string maLoai, CancellationToken cancellationToken)
+        => await dichVuThuongMai.XoaLoaiSanPhamAsync(maLoai, cancellationToken) ? NoContent() : NotFound();
 
     [HttpGet("suppliers")]
-    public async Task<ActionResult<IReadOnlyList<NhaCungCapDto>>> LayDanhSachNhaCungCap()
-        => Ok(await dichVuThuongMai.LayDanhSachNhaCungCapAsync());
+    public async Task<ActionResult<IReadOnlyList<NhaCungCapDto>>> LayDanhSachNhaCungCapAsync(CancellationToken cancellationToken)
+        => Ok(await dichVuThuongMai.LayDanhSachNhaCungCapAsync(cancellationToken));
 
     [HttpPost("suppliers")]
-    public async Task<ActionResult<NhaCungCapDto>> LuuNhaCungCap([FromBody] NhaCungCapDto duLieu)
-        => Ok(await dichVuThuongMai.LuuNhaCungCapAsync(duLieu));
+    public async Task<ActionResult<NhaCungCapDto>> LuuNhaCungCapAsync([FromBody] NhaCungCapDto duLieu, CancellationToken cancellationToken)
+        => Ok(await dichVuThuongMai.LuuNhaCungCapAsync(duLieu, cancellationToken));
 
     [HttpDelete("suppliers/{maNcc}")]
-    public async Task<IActionResult> XoaNhaCungCap(string maNcc)
-        => await dichVuThuongMai.XoaNhaCungCapAsync(maNcc) ? NoContent() : NotFound();
+    public async Task<IActionResult> XoaNhaCungCapAsync(string maNcc, CancellationToken cancellationToken)
+        => await dichVuThuongMai.XoaNhaCungCapAsync(maNcc, cancellationToken) ? NoContent() : NotFound();
 
     [HttpGet("transports")]
-    public async Task<ActionResult<IReadOnlyList<CongTyVanTaiDto>>> LayDanhSachVanTai()
-        => Ok(await dichVuThuongMai.LayDanhSachVanTaiAsync());
+    public async Task<ActionResult<IReadOnlyList<CongTyVanTaiDto>>> LayDanhSachVanTaiAsync(CancellationToken cancellationToken)
+        => Ok(await dichVuThuongMai.LayDanhSachVanTaiAsync(cancellationToken));
 
     [HttpPost("transports")]
-    public async Task<ActionResult<CongTyVanTaiDto>> LuuVanTai([FromBody] CongTyVanTaiDto duLieu)
-        => Ok(await dichVuThuongMai.LuuVanTaiAsync(duLieu));
+    public async Task<ActionResult<CongTyVanTaiDto>> LuuVanTaiAsync([FromBody] CongTyVanTaiDto duLieu, CancellationToken cancellationToken)
+        => Ok(await dichVuThuongMai.LuuVanTaiAsync(duLieu, cancellationToken));
 
     [HttpDelete("transports/{maVanTai}")]
-    public async Task<IActionResult> XoaVanTai(string maVanTai)
-        => await dichVuThuongMai.XoaVanTaiAsync(maVanTai) ? NoContent() : NotFound();
+    public async Task<IActionResult> XoaVanTaiAsync(string maVanTai, CancellationToken cancellationToken)
+        => await dichVuThuongMai.XoaVanTaiAsync(maVanTai, cancellationToken) ? NoContent() : NotFound();
 
     [HttpGet("inbound")]
-    public async Task<ActionResult<IReadOnlyList<PhieuNhapKhoDto>>> LayDanhSachPhieuNhap()
-        => Ok(await dichVuThuongMai.LayDanhSachPhieuNhapAsync());
+    public async Task<ActionResult<IReadOnlyList<PhieuNhapKhoDto>>> LayDanhSachPhieuNhapAsync(CancellationToken cancellationToken)
+        => Ok(await dichVuThuongMai.LayDanhSachPhieuNhapAsync(cancellationToken));
 
     [HttpPost("inbound")]
-    public async Task<ActionResult<PhieuNhapKhoDto>> TaoPhieuNhapKho([FromBody] PhieuNhapKhoDto duLieu)
-        => Ok(await dichVuThuongMai.TaoPhieuNhapKhoAsync(duLieu));
+    public async Task<ActionResult<PhieuNhapKhoDto>> TaoPhieuNhapKhoAsync([FromBody] PhieuNhapKhoDto duLieu, CancellationToken cancellationToken)
+        => Ok(await dichVuThuongMai.TaoPhieuNhapKhoAsync(duLieu, cancellationToken));
 
     [HttpDelete("inbound/{maPhieuNhap}")]
-    public async Task<IActionResult> XoaPhieuNhapKho(string maPhieuNhap)
-        => await dichVuThuongMai.XoaPhieuNhapKhoAsync(maPhieuNhap) ? NoContent() : NotFound();
+    public async Task<IActionResult> XoaPhieuNhapKhoAsync(string maPhieuNhap, CancellationToken cancellationToken)
+        => await dichVuThuongMai.XoaPhieuNhapKhoAsync(maPhieuNhap, cancellationToken) ? NoContent() : NotFound();
 
     [HttpGet("invoices")]
-    public async Task<ActionResult<IReadOnlyList<HoaDonMuaBanDto>>> LayDanhSachHoaDon()
-        => Ok(await dichVuThuongMai.LayDanhSachHoaDonAsync());
+    public async Task<ActionResult<IReadOnlyList<HoaDonMuaBanDto>>> LayDanhSachHoaDonAsync(CancellationToken cancellationToken)
+        => Ok(await dichVuThuongMai.LayDanhSachHoaDonAsync(cancellationToken));
 
     [HttpPost("invoices")]
-    public async Task<ActionResult<HoaDonMuaBanDto>> TaoHoaDon([FromBody] HoaDonMuaBanDto duLieu)
-        => Ok(await dichVuThuongMai.TaoHoaDonAsync(duLieu));
+    public async Task<ActionResult<HoaDonMuaBanDto>> TaoHoaDonAsync([FromBody] HoaDonMuaBanDto duLieu, CancellationToken cancellationToken)
+        => Ok(await dichVuThuongMai.TaoHoaDonAsync(duLieu, cancellationToken));
 
     [HttpPost("invoices/{soHoaDon}/pay")]
-    public async Task<ActionResult<HoaDonMuaBanDto>> GhiNhanThanhToan(string soHoaDon, [FromQuery] decimal amount)
-        => await dichVuThuongMai.GhiNhanThanhToanHoaDonAsync(soHoaDon, amount) is { } daCapNhat ? Ok(daCapNhat) : NotFound();
+    public async Task<ActionResult<HoaDonMuaBanDto>> GhiNhanThanhToanAsync(string soHoaDon, [FromQuery] decimal amount, CancellationToken cancellationToken)
+        => await dichVuThuongMai.GhiNhanThanhToanHoaDonAsync(soHoaDon, amount, cancellationToken) is { } daCapNhat ? Ok(daCapNhat) : NotFound();
 }

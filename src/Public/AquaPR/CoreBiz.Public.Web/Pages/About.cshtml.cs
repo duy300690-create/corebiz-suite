@@ -13,7 +13,7 @@ public class AboutModel(PublicApiService publicApi) : PageModel
 
     public async Task OnGetAsync()
     {
-        Profile = await publicApi.GetProfileAsync();
+        Profile = await publicApi.GetProfileAsync(HttpContext.RequestAborted);
         Milestones = publicApi.GetMilestones();
         Equipments = publicApi.GetEquipments();
     }

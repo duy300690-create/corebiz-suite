@@ -96,16 +96,27 @@ public class PublicContentService : IPublicContentService
 
     private readonly List<ContactInquiryDto> _inquiries = [];
 
-    public Task<CompanyProfileDto> GetProfileAsync() => Task.FromResult(_profile);
-
-    public Task<IReadOnlyList<FeaturedProductDto>> GetFeaturedProductsAsync()
-        => Task.FromResult<IReadOnlyList<FeaturedProductDto>>(_products.ToList());
-
-    public Task<IReadOnlyList<NewsPostDto>> GetNewsAsync()
-        => Task.FromResult<IReadOnlyList<NewsPostDto>>(_news.ToList());
-
-    public Task<ContactInquiryDto> SubmitInquiryAsync(ContactInquiryDto dto)
+    public Task<CompanyProfileDto> GetProfileAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_profile);
+    }
+
+    public Task<IReadOnlyList<FeaturedProductDto>> GetFeaturedProductsAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<IReadOnlyList<FeaturedProductDto>>(_products.ToList());
+    }
+
+    public Task<IReadOnlyList<NewsPostDto>> GetNewsAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<IReadOnlyList<NewsPostDto>>(_news.ToList());
+    }
+
+    public Task<ContactInquiryDto> SubmitInquiryAsync(ContactInquiryDto dto, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         dto.SubmittedAt = DateTime.Now;
         lock (_sync)
         {
@@ -115,8 +126,9 @@ public class PublicContentService : IPublicContentService
         return Task.FromResult(dto);
     }
 
-    public Task<IReadOnlyList<ContactInquiryDto>> GetInquiriesAsync()
+    public Task<IReadOnlyList<ContactInquiryDto>> GetInquiriesAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             return Task.FromResult<IReadOnlyList<ContactInquiryDto>>(_inquiries.ToList());

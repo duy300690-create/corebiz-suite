@@ -3,7 +3,7 @@ using CoreBiz.Shared.Contracts.Erp;
 
 namespace CoreBiz.Erp.Api.Services;
 
-public class PurchasingService(IAuditLogService auditLog) : IPurchasingService
+public class PurchasingService(IAuditLogService auditLog, ITradeDossierService tradeDossierService) : IPurchasingService
 {
     private readonly object _sync = new();
     private readonly List<SupplierDto> _suppliers =
@@ -55,16 +55,18 @@ public class PurchasingService(IAuditLogService auditLog) : IPurchasingService
     private int _nextSupplierNumber = 3;
     private int _nextPoNumber = 3;
 
-    public Task<IReadOnlyList<SupplierDto>> GetSuppliersAsync()
+    public Task<IReadOnlyList<SupplierDto>> GetSuppliersAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             return Task.FromResult<IReadOnlyList<SupplierDto>>(_suppliers.ToList());
         }
     }
 
-    public Task<SupplierDto> CreateSupplierAsync(SupplierDto dto)
+    public Task<SupplierDto> CreateSupplierAsync(SupplierDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(dto.SupplierCode))
@@ -79,8 +81,9 @@ public class PurchasingService(IAuditLogService auditLog) : IPurchasingService
         return Task.FromResult(dto);
     }
 
-    public Task<SupplierDto?> UpdateSupplierAsync(string supplierCode, SupplierDto dto)
+    public Task<SupplierDto?> UpdateSupplierAsync(string supplierCode, SupplierDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         SupplierDto? existing;
         lock (_sync)
         {
@@ -98,31 +101,37 @@ public class PurchasingService(IAuditLogService auditLog) : IPurchasingService
         return Task.FromResult<SupplierDto?>(existing);
     }
 
-    public Task<bool> DeleteSupplierAsync(string supplierCode)
+    public async Task<bool> DeleteSupplierAsync(string supplierCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         SupplierDto? existing;
+        int removedOrders;
         lock (_sync)
         {
             existing = _suppliers.FirstOrDefault(s => s.SupplierCode.Equals(supplierCode, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return Task.FromResult(false);
+            if (existing is null) return false;
 
             _suppliers.Remove(existing);
+            removedOrders = _orders.RemoveAll(o => o.SupplierName.Equals(existing.Name, StringComparison.OrdinalIgnoreCase));
         }
 
-        auditLog.Record("Mua hàng", "Nhà cung cấp", "Xóa NCC", $"{existing.SupplierCode} - {existing.Name}");
-        return Task.FromResult(true);
+        await tradeDossierService.DeleteByPartnerAsync(existing.SupplierCode, existing.Name, cancellationToken);
+        auditLog.Record("Mua hàng", "Nhà cung cấp", "Xóa NCC", $"{existing.SupplierCode} - {existing.Name} (đã xóa đồng bộ {removedOrders} PO)");
+        return true;
     }
 
-    public Task<IReadOnlyList<PurchaseOrderDto>> GetOrdersAsync()
+    public Task<IReadOnlyList<PurchaseOrderDto>> GetOrdersAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             return Task.FromResult<IReadOnlyList<PurchaseOrderDto>>(_orders.ToList());
         }
     }
 
-    public Task<PurchaseOrderDto> CreateOrderAsync(PurchaseOrderDto dto)
+    public Task<PurchaseOrderDto> CreateOrderAsync(PurchaseOrderDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(dto.PoCode))
@@ -137,8 +146,9 @@ public class PurchasingService(IAuditLogService auditLog) : IPurchasingService
         return Task.FromResult(dto);
     }
 
-    public Task<PurchaseOrderDto?> UpdateOrderAsync(string poCode, PurchaseOrderDto dto)
+    public Task<PurchaseOrderDto?> UpdateOrderAsync(string poCode, PurchaseOrderDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         PurchaseOrderDto? existing;
         lock (_sync)
         {
@@ -157,8 +167,9 @@ public class PurchasingService(IAuditLogService auditLog) : IPurchasingService
         return Task.FromResult<PurchaseOrderDto?>(existing);
     }
 
-    public Task<bool> DeleteOrderAsync(string poCode)
+    public Task<bool> DeleteOrderAsync(string poCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         PurchaseOrderDto? existing;
         lock (_sync)
         {

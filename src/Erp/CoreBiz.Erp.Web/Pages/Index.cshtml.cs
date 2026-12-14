@@ -7,7 +7,8 @@ namespace CoreBiz.Erp.Web.Pages;
 
 public class IndexModel(
     FeedErpApiService feedApi,
-    GlobalSearchApiService globalSearchService) : PageModel
+    GlobalSearchApiService globalSearchService,
+    ILogger<IndexModel> logger) : PageModel
 {
     public FeedDashboardDto Dash { get; set; } = new();
     public bool ApiDisconnected { get; set; }
@@ -16,10 +17,11 @@ public class IndexModel(
     {
         try
         {
-            Dash = await feedApi.GetDashboardAsync();
+            Dash = await feedApi.GetDashboardAsync(HttpContext.RequestAborted);
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            logger.LogError(ex, "Không thể kết nối ERP API để tải Dashboard.");
             ApiDisconnected = true;
         }
     }
@@ -28,18 +30,19 @@ public class IndexModel(
     {
         try
         {
-            var results = await globalSearchService.SearchByCodeAsync(code);
+            var results = await globalSearchService.SearchByCodeAsync(code, HttpContext.RequestAborted);
             return new JsonResult(results);
         }
-        catch
+        catch (HttpRequestException ex)
         {
+            logger.LogError(ex, "Lỗi tìm kiếm toàn hệ thống với mã {Code}.", code);
             return new JsonResult(Array.Empty<GlobalCodeSearchResultDto>());
         }
     }
 
     public async Task<IActionResult> OnPostResetDataAsync()
     {
-        await feedApi.ResetDataAsync();
+        await feedApi.ResetDataAsync(HttpContext.RequestAborted);
         return new JsonResult(new { success = true });
     }
 }

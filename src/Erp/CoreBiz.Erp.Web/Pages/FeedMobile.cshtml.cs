@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace CoreBiz.Erp.Web.Pages;
 
-public class FeedMobileModel(FeedErpApiService feedApi) : PageModel
+public class FeedMobileModel(FeedErpApiService feedApi, ILogger<FeedMobileModel> logger) : PageModel
 {
     public List<FeedSalesOrderDto> PendingOrders { get; set; } = [];
     public List<PondDiaryAlertDto> PondAlerts { get; set; } = [];
@@ -16,18 +16,22 @@ public class FeedMobileModel(FeedErpApiService feedApi) : PageModel
     {
         try
         {
-            var dash = await feedApi.GetDashboardAsync();
+            var ct = HttpContext.RequestAborted;
+            var dash = await feedApi.GetDashboardAsync(ct);
             PondAlerts = dash.PondAlerts;
-            PendingOrders = (await feedApi.GetOrdersAsync()).Where(o => o.Status == "Chờ duyệt vượt hạn mức").ToList();
-            Customers = await feedApi.GetCustomersAsync();
-            Skus = await feedApi.GetSkusAsync();
+            PendingOrders = (await feedApi.GetOrdersAsync(ct)).Where(o => o.Status == "Chờ duyệt vượt hạn mức").ToList();
+            Customers = await feedApi.GetCustomersAsync(ct);
+            Skus = await feedApi.GetSkusAsync(ct);
         }
-        catch { }
+        catch (HttpRequestException ex)
+        {
+            logger.LogError(ex, "Không thể tải dữ liệu phê duyệt di động.");
+        }
     }
 
     public async Task<IActionResult> OnPostApproveAsync(string orderCode, bool approved, string note)
     {
-        await feedApi.ApproveOrderAsync(orderCode, approved, note ?? "");
+        await feedApi.ApproveOrderAsync(orderCode, approved, note ?? "", HttpContext.RequestAborted);
         return new OkResult();
     }
 }

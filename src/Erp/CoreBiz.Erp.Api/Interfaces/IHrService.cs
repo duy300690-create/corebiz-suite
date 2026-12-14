@@ -4,9 +4,9 @@ namespace CoreBiz.Erp.Api.Interfaces;
 
 public interface IHrService
 {
-    Task<IReadOnlyList<EmployeeDto>> GetAllAsync();
-    Task<EmployeeDto> CreateAsync(EmployeeDto dto);
-    Task<EmployeeDto?> UpdateAsync(string employeeCode, EmployeeDto dto);
-    Task<bool> DeleteAsync(string employeeCode);
-    Task<int> ImportAsync(IReadOnlyList<EmployeeDto> items);
+    Task<IReadOnlyList<EmployeeDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<EmployeeDto> CreateAsync(EmployeeDto dto, CancellationToken cancellationToken = default);
+    Task<EmployeeDto?> UpdateAsync(string employeeCode, EmployeeDto dto, CancellationToken cancellationToken = default);
+    Task<bool> DeleteAsync(string employeeCode, CancellationToken cancellationToken = default);
+    Task<int> ImportAsync(IReadOnlyList<EmployeeDto> items, CancellationToken cancellationToken = default);
 }

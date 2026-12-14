@@ -6,7 +6,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace CoreBiz.Erp.Web.Pages;
 
-public class CustomersModel(CustomerApiService customerService, AppLocalizer localizer) : PageModel
+public class CustomersModel(
+    CustomerApiService customerService,
+    AppLocalizer localizer,
+    ILogger<CustomersModel> logger) : PageModel
 {
     public List<CustomerDto> Items { get; set; } = [];
     public string? QueryCode { get; set; }
@@ -14,8 +17,12 @@ public class CustomersModel(CustomerApiService customerService, AppLocalizer loc
     public async Task OnGetAsync(string? code)
     {
         QueryCode = code;
-        try { Items = await customerService.GetAllAsync(); }
-        catch { Items = []; }
+        try { Items = await customerService.GetAllAsync(HttpContext.RequestAborted); }
+        catch (HttpRequestException ex)
+        {
+            logger.LogError(ex, "Không thể tải danh sách khách hàng.");
+            Items = [];
+        }
     }
 
     public async Task<IActionResult> OnPostSaveAsync([FromBody] SaveCustomerRequest request)
@@ -24,22 +31,22 @@ public class CustomersModel(CustomerApiService customerService, AppLocalizer loc
             return BadRequest(localizer["Msg.RequiredCustomerName"]);
 
         if (request.IsEdit)
-            await customerService.UpdateAsync(request.Data.CustomerCode, request.Data);
+            await customerService.UpdateAsync(request.Data.CustomerCode, request.Data, HttpContext.RequestAborted);
         else
-            await customerService.CreateAsync(request.Data);
+            await customerService.CreateAsync(request.Data, HttpContext.RequestAborted);
 
         return new OkResult();
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(string customerCode)
     {
-        await customerService.DeleteAsync(customerCode);
+        await customerService.DeleteAsync(customerCode, HttpContext.RequestAborted);
         return new OkResult();
     }
 
     public async Task<IActionResult> OnGetExportCsvAsync()
     {
-        var items = await customerService.GetAllAsync();
+        var items = await customerService.GetAllAsync(HttpContext.RequestAborted);
         var headers = new[] { "CustomerCode", "CompanyName", "ContactPerson", "Phone", "Email", "Segment", "CreditLimit", "Note" };
         var rows = items.Select(x => new[]
         {
@@ -85,7 +92,7 @@ public class CustomersModel(CustomerApiService customerService, AppLocalizer loc
             });
         }
 
-        var count = await customerService.ImportAsync(items);
+        var count = await customerService.ImportAsync(items, HttpContext.RequestAborted);
         return new JsonResult(new { count });
     }
 

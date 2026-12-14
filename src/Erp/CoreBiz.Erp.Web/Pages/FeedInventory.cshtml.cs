@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace CoreBiz.Erp.Web.Pages;
 
-public class FeedInventoryModel(FeedErpApiService feedApi) : PageModel
+public class FeedInventoryModel(FeedErpApiService feedApi, ILogger<FeedInventoryModel> logger) : PageModel
 {
     public List<FeedWarehouseLotDto> Lots { get; set; } = [];
     public List<FeedSkuDto> Skus { get; set; } = [];
@@ -14,28 +14,32 @@ public class FeedInventoryModel(FeedErpApiService feedApi) : PageModel
     {
         try
         {
-            Lots = await feedApi.GetLotsAsync();
-            Skus = await feedApi.GetSkusAsync();
+            var ct = HttpContext.RequestAborted;
+            Lots = await feedApi.GetLotsAsync(ct);
+            Skus = await feedApi.GetSkusAsync(ct);
         }
-        catch { }
+        catch (HttpRequestException ex)
+        {
+            logger.LogError(ex, "Không thể tải dữ liệu tồn kho FEFO.");
+        }
     }
 
     public async Task<IActionResult> OnPostSaveLotAsync([FromBody] SaveLotReq req)
     {
-        if (req.IsEdit) await feedApi.UpdateLotAsync(req.Data.LotCode, req.Data);
-        else await feedApi.CreateLotAsync(req.Data);
+        if (req.IsEdit) await feedApi.UpdateLotAsync(req.Data.LotCode, req.Data, HttpContext.RequestAborted);
+        else await feedApi.CreateLotAsync(req.Data, HttpContext.RequestAborted);
         return new OkResult();
     }
 
     public async Task<IActionResult> OnPostDeleteLotAsync(string lotCode)
     {
-        await feedApi.DeleteLotAsync(lotCode);
+        await feedApi.DeleteLotAsync(lotCode, HttpContext.RequestAborted);
         return new OkResult();
     }
 
     public async Task<IActionResult> OnPostRepackAsync([FromBody] RepackDamagedRequest req)
     {
-        await feedApi.RepackDamagedAsync(req);
+        await feedApi.RepackDamagedAsync(req, HttpContext.RequestAborted);
         return new OkResult();
     }
 

@@ -3,7 +3,11 @@ using CoreBiz.Shared.Contracts.Erp;
 
 namespace CoreBiz.Erp.Api.Services;
 
-public class CustomerService(IAuditLogService auditLog) : ICustomerService
+public class CustomerService(
+    IAuditLogService auditLog,
+    ISalesOrderService salesOrderService,
+    IInvoiceService invoiceService,
+    ITradeDossierService tradeDossierService) : ICustomerService
 {
     private readonly object _sync = new();
     private readonly List<CustomerDto> _customers =
@@ -34,16 +38,18 @@ public class CustomerService(IAuditLogService auditLog) : ICustomerService
 
     private int _nextCustomerNumber = 3;
 
-    public Task<IReadOnlyList<CustomerDto>> GetAllAsync()
+    public Task<IReadOnlyList<CustomerDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             return Task.FromResult<IReadOnlyList<CustomerDto>>(_customers.ToList());
         }
     }
 
-    public Task<CustomerDto> CreateAsync(CustomerDto dto)
+    public Task<CustomerDto> CreateAsync(CustomerDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(dto.CustomerCode))
@@ -58,8 +64,9 @@ public class CustomerService(IAuditLogService auditLog) : ICustomerService
         return Task.FromResult(dto);
     }
 
-    public Task<CustomerDto?> UpdateAsync(string customerCode, CustomerDto dto)
+    public Task<CustomerDto?> UpdateAsync(string customerCode, CustomerDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         CustomerDto? existing;
         lock (_sync)
         {
@@ -79,23 +86,29 @@ public class CustomerService(IAuditLogService auditLog) : ICustomerService
         return Task.FromResult<CustomerDto?>(existing);
     }
 
-    public Task<bool> DeleteAsync(string customerCode)
+    public async Task<bool> DeleteAsync(string customerCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         CustomerDto? existing;
         lock (_sync)
         {
             existing = _customers.FirstOrDefault(c => c.CustomerCode.Equals(customerCode, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return Task.FromResult(false);
+            if (existing is null) return false;
 
             _customers.Remove(existing);
         }
 
+        await salesOrderService.DeleteByCustomerNameAsync(existing.CompanyName, cancellationToken);
+        await invoiceService.DeleteByCustomerNameAsync(existing.CompanyName, cancellationToken);
+        await tradeDossierService.DeleteByPartnerAsync(existing.CustomerCode, existing.CompanyName, cancellationToken);
+
         auditLog.Record("Kinh doanh", "CRM", "Xóa khách hàng", $"{existing.CustomerCode} - {existing.CompanyName}");
-        return Task.FromResult(true);
+        return true;
     }
 
-    public Task<int> ImportAsync(IReadOnlyList<CustomerDto> items)
+    public Task<int> ImportAsync(IReadOnlyList<CustomerDto> items, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var importedCount = 0;
         lock (_sync)
         {

@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace CoreBiz.Erp.Web.Pages;
 
-public class FeedDebtCodModel(FeedErpApiService feedApi) : PageModel
+public class FeedDebtCodModel(FeedErpApiService feedApi, ILogger<FeedDebtCodModel> logger) : PageModel
 {
     public List<FeedCustomerDto> Customers { get; set; } = [];
     public List<CodCollectionDto> Cods { get; set; } = [];
@@ -14,30 +14,34 @@ public class FeedDebtCodModel(FeedErpApiService feedApi) : PageModel
     {
         try
         {
-            Customers = await feedApi.GetCustomersAsync();
-            Cods = await feedApi.GetCodAsync();
+            var ct = HttpContext.RequestAborted;
+            Customers = await feedApi.GetCustomersAsync(ct);
+            Cods = await feedApi.GetCodAsync(ct);
         }
-        catch { }
+        catch (HttpRequestException ex)
+        {
+            logger.LogError(ex, "Không thể tải dữ liệu công nợ & COD.");
+        }
     }
 
     public async Task<IActionResult> OnPostSaveCodAsync([FromBody] SaveCodReq req)
     {
         if (string.IsNullOrWhiteSpace(req.Data.CustomerName) || req.Data.Amount <= 0)
             return BadRequest("Vui lòng nhập khách hàng và số tiền thu hộ.");
-        if (req.IsEdit) await feedApi.UpdateCodAsync(req.Data.CodCode, req.Data);
-        else await feedApi.CreateCodAsync(req.Data);
+        if (req.IsEdit) await feedApi.UpdateCodAsync(req.Data.CodCode, req.Data, HttpContext.RequestAborted);
+        else await feedApi.CreateCodAsync(req.Data, HttpContext.RequestAborted);
         return new OkResult();
     }
 
     public async Task<IActionResult> OnPostDeleteCodAsync(string codCode)
     {
-        await feedApi.DeleteCodAsync(codCode);
+        await feedApi.DeleteCodAsync(codCode, HttpContext.RequestAborted);
         return new OkResult();
     }
 
     public async Task<IActionResult> OnPostConfirmCodAsync(string codCode)
     {
-        await feedApi.ConfirmCodAsync(codCode);
+        await feedApi.ConfirmCodAsync(codCode, HttpContext.RequestAborted);
         return new OkResult();
     }
 

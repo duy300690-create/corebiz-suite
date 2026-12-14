@@ -6,7 +6,10 @@ namespace CoreBiz.Erp.Api.Services;
 /// <summary>
 /// Dịch vụ mô phỏng đầy đủ 4 tầng P0 → P3 cho ERP phân phối Thức ăn Chăn nuôi & Thủy sản (dữ liệu giả lập trong RAM).
 /// </summary>
-public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistributionService
+public class FeedDistributionService(
+    IAuditLogService auditLog,
+    IServiceProvider serviceProvider,
+    ILogger<FeedDistributionService> logger) : IFeedDistributionService
 {
     private readonly object _sync = new();
 
@@ -160,8 +163,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         new() { TripCode = "GHE-2026-02", TripDate = DateTime.Today, VehicleType = "Ghe sà lan 25 tấn", VehiclePlate = "SG-0099-DEMO", DriverName = "Nguyễn Văn Tám", Route = "Tuyến Sông Tiền", CapacityTons = 25.0m, LoadedTons = 21.5m, OrderCodes = "GT-2026-205, DH-2026-105", FreightCost = 5_200_000m, StevedoreRatePerTon = 35_000m, HasEpod = false, Status = "Đang giao" }
     ];
 
-    public Task<FeedDashboardDto> GetDashboardAsync()
+    public Task<FeedDashboardDto> GetDashboardAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var mainLots = _lots.Where(l => l.WarehouseCode == "KHO-CHINH").ToList();
@@ -221,8 +225,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         }
     }
 
-    public Task<PeriodLockStatusDto> TogglePeriodLockAsync(string actor)
+    public Task<PeriodLockStatusDto> TogglePeriodLockAsync(string actor, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             _periodLock.IsLocked = !_periodLock.IsLocked;
@@ -234,13 +239,15 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         return Task.FromResult(_periodLock);
     }
 
-    public Task<IReadOnlyList<FeedSkuDto>> GetSkusAsync()
+    public Task<IReadOnlyList<FeedSkuDto>> GetSkusAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult<IReadOnlyList<FeedSkuDto>>(_skus.ToList()); }
     }
 
-    public Task<FeedSkuDto> CreateSkuAsync(FeedSkuDto dto)
+    public Task<FeedSkuDto> CreateSkuAsync(FeedSkuDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(dto.Sku))
@@ -252,8 +259,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         return Task.FromResult(dto);
     }
 
-    public Task<FeedSkuDto?> UpdateSkuAsync(string sku, FeedSkuDto dto)
+    public Task<FeedSkuDto?> UpdateSkuAsync(string sku, FeedSkuDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         FeedSkuDto? existing;
         lock (_sync)
         {
@@ -276,24 +284,50 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         return Task.FromResult<FeedSkuDto?>(existing);
     }
 
-    public Task<bool> DeleteSkuAsync(string sku)
+    public async Task<bool> DeleteSkuAsync(string sku, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        FeedSkuDto? existing;
+        int removedLots;
+        List<string> removedOrderCodes = [];
+
         lock (_sync)
         {
-            var existing = _skus.FirstOrDefault(s => s.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return Task.FromResult(false);
+            existing = _skus.FirstOrDefault(s => s.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return false;
+
             _skus.Remove(existing);
-            return Task.FromResult(true);
+            removedLots = _lots.RemoveAll(l => l.Sku.Equals(existing.Sku, StringComparison.OrdinalIgnoreCase));
+
+            foreach (var order in _orders)
+            {
+                order.Lines.RemoveAll(line => line.Sku.Equals(existing.Sku, StringComparison.OrdinalIgnoreCase));
+            }
+
+            var emptyOrders = _orders.Where(o => o.Lines.Count == 0).ToList();
+            foreach (var emptyOrder in emptyOrders)
+            {
+                _orders.Remove(emptyOrder);
+                removedOrderCodes.Add(emptyOrder.OrderCode);
+                CleanupOrderChildrenLocked(emptyOrder.OrderCode);
+            }
         }
+
+        await CascadeDeleteSmeInvoicesForOrdersAsync(removedOrderCodes, cancellationToken);
+        logger.LogInformation("Đã xóa SKU {Sku} và cascade {RemovedLots} lô kho, {RemovedOrders} đơn hàng trống.", existing.Sku, removedLots, removedOrderCodes.Count);
+        auditLog.Record("Admin", "Mặt hàng", "Xóa mặt hàng", $"{existing.Sku} (đã xóa đồng bộ {removedLots} lô kho, {removedOrderCodes.Count} đơn hàng)");
+        return true;
     }
 
-    public Task<IReadOnlyList<FeedCustomerDto>> GetCustomersAsync()
+    public Task<IReadOnlyList<FeedCustomerDto>> GetCustomersAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult<IReadOnlyList<FeedCustomerDto>>(_customers.ToList()); }
     }
 
-    public Task<FeedCustomerDto> CreateCustomerAsync(FeedCustomerDto dto)
+    public Task<FeedCustomerDto> CreateCustomerAsync(FeedCustomerDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var prefix = dto.Group == "Trại nuôi" ? "TR" : dto.Group == "Hộ lẻ" ? "HL" : "DL";
@@ -306,8 +340,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         return Task.FromResult(dto);
     }
 
-    public Task<FeedCustomerDto?> UpdateCustomerAsync(string customerCode, FeedCustomerDto dto)
+    public Task<FeedCustomerDto?> UpdateCustomerAsync(string customerCode, FeedCustomerDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         FeedCustomerDto? existing;
         lock (_sync)
         {
@@ -327,19 +362,49 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         return Task.FromResult<FeedCustomerDto?>(existing);
     }
 
-    public Task<bool> DeleteCustomerAsync(string customerCode)
+    public async Task<bool> DeleteCustomerAsync(string customerCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        FeedCustomerDto? existing;
+        List<string> removedOrderCodes;
+        int removedCods;
+
         lock (_sync)
         {
-            var existing = _customers.FirstOrDefault(c => c.CustomerCode.Equals(customerCode, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return Task.FromResult(false);
+            existing = _customers.FirstOrDefault(c => c.CustomerCode.Equals(customerCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return false;
+
             _customers.Remove(existing);
-            return Task.FromResult(true);
+
+            var customerOrders = _orders
+                .Where(o => o.CustomerCode.Equals(existing.CustomerCode, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            removedOrderCodes = customerOrders.Select(o => o.OrderCode).ToList();
+
+            foreach (var order in customerOrders)
+            {
+                _orders.Remove(order);
+                CleanupOrderChildrenLocked(order.OrderCode);
+            }
+
+            removedCods = _cods.RemoveAll(c => c.CustomerName.Equals(existing.Name, StringComparison.OrdinalIgnoreCase));
         }
+
+        await CascadeDeleteSmeInvoicesForOrdersAsync(removedOrderCodes, cancellationToken);
+        var smeService = serviceProvider.GetService<ISmeTradeService>();
+        if (smeService is not null)
+        {
+            await smeService.XoaHoaDonTheoChungTuHoacDoiTacAsync(null, existing.CustomerCode, existing.Name, cancellationToken);
+        }
+
+        logger.LogInformation("Đã xóa khách hàng {CustomerCode} và cascade {OrderCount} đơn hàng, {CodCount} phiếu COD.", existing.CustomerCode, removedOrderCodes.Count, removedCods);
+        auditLog.Record("Kế toán", "Khách hàng", "Xóa khách hàng", $"{existing.CustomerCode} - {existing.Name} (đã xóa đồng bộ {removedOrderCodes.Count} đơn hàng)");
+        return true;
     }
 
-    public Task<IReadOnlyList<FeedWarehouseLotDto>> GetWarehouseLotsAsync()
+    public Task<IReadOnlyList<FeedWarehouseLotDto>> GetWarehouseLotsAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             return Task.FromResult<IReadOnlyList<FeedWarehouseLotDto>>(
@@ -347,8 +412,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         }
     }
 
-    public Task<FeedWarehouseLotDto> CreateLotAsync(FeedWarehouseLotDto dto)
+    public Task<FeedWarehouseLotDto> CreateLotAsync(FeedWarehouseLotDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(dto.LotCode))
@@ -366,8 +432,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         return Task.FromResult(dto);
     }
 
-    public Task<FeedWarehouseLotDto?> UpdateLotAsync(string lotCode, FeedWarehouseLotDto dto)
+    public Task<FeedWarehouseLotDto?> UpdateLotAsync(string lotCode, FeedWarehouseLotDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var existing = _lots.FirstOrDefault(l => l.LotCode.Equals(lotCode, StringComparison.OrdinalIgnoreCase));
@@ -381,8 +448,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         }
     }
 
-    public Task<bool> DeleteLotAsync(string lotCode)
+    public Task<bool> DeleteLotAsync(string lotCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var existing = _lots.FirstOrDefault(l => l.LotCode.Equals(lotCode, StringComparison.OrdinalIgnoreCase));
@@ -392,8 +460,21 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         }
     }
 
-    public Task<bool> RepackDamagedBagsAsync(RepackDamagedRequest req)
+    public Task<int> DeleteLotsByPrefixAsync(string lotCodePrefix, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(lotCodePrefix)) return Task.FromResult(0);
+
+        lock (_sync)
+        {
+            var removed = _lots.RemoveAll(l => l.LotCode.StartsWith(lotCodePrefix, StringComparison.OrdinalIgnoreCase));
+            return Task.FromResult(removed);
+        }
+    }
+
+    public Task<bool> RepackDamagedBagsAsync(RepackDamagedRequest req, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var source = _lots.FirstOrDefault(l => l.LotCode.Equals(req.SourceLotCode, StringComparison.OrdinalIgnoreCase));
@@ -429,13 +510,15 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         }
     }
 
-    public Task<IReadOnlyList<FeedSalesOrderDto>> GetOrdersAsync()
+    public Task<IReadOnlyList<FeedSalesOrderDto>> GetOrdersAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult<IReadOnlyList<FeedSalesOrderDto>>(_orders.ToList()); }
     }
 
-    public Task<FeedSalesOrderDto> CreateOrderAsync(FeedSalesOrderDto dto)
+    public Task<FeedSalesOrderDto> CreateOrderAsync(FeedSalesOrderDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var prefix = dto.OrderType == "Giao thẳng 3 bên" ? "GT" : dto.OrderType.StartsWith("Đổi") ? "TH" : "DH";
@@ -482,8 +565,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         return Task.FromResult(dto);
     }
 
-    public Task<FeedSalesOrderDto?> UpdateOrderAsync(string orderCode, FeedSalesOrderDto dto)
+    public Task<FeedSalesOrderDto?> UpdateOrderAsync(string orderCode, FeedSalesOrderDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var existing = _orders.FirstOrDefault(o => o.OrderCode.Equals(orderCode, StringComparison.OrdinalIgnoreCase));
@@ -498,19 +582,27 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         }
     }
 
-    public Task<bool> DeleteOrderAsync(string orderCode)
+    public async Task<bool> DeleteOrderAsync(string orderCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        FeedSalesOrderDto? existing;
         lock (_sync)
         {
-            var existing = _orders.FirstOrDefault(o => o.OrderCode.Equals(orderCode, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return Task.FromResult(false);
+            existing = _orders.FirstOrDefault(o => o.OrderCode.Equals(orderCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return false;
+
             _orders.Remove(existing);
-            return Task.FromResult(true);
+            CleanupOrderChildrenLocked(existing.OrderCode);
         }
+
+        await CascadeDeleteSmeInvoicesForOrdersAsync([existing.OrderCode], cancellationToken);
+        auditLog.Record("Kế toán bán hàng", existing.OrderType, "Xóa đơn hàng", $"{existing.OrderCode} - {existing.CustomerName}");
+        return true;
     }
 
-    public Task<FeedSalesOrderDto?> ApproveOrderAsync(string orderCode, bool approved, string note)
+    public Task<FeedSalesOrderDto?> ApproveOrderAsync(string orderCode, bool approved, string note, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         FeedSalesOrderDto? order;
         lock (_sync)
         {
@@ -530,13 +622,15 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         return Task.FromResult<FeedSalesOrderDto?>(order);
     }
 
-    public Task<IReadOnlyList<CodCollectionDto>> GetCodCollectionsAsync()
+    public Task<IReadOnlyList<CodCollectionDto>> GetCodCollectionsAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult<IReadOnlyList<CodCollectionDto>>(_cods.ToList()); }
     }
 
-    public Task<CodCollectionDto> CreateCodAsync(CodCollectionDto dto)
+    public Task<CodCollectionDto> CreateCodAsync(CodCollectionDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             dto.CodCode = $"COD-2026-{_nextCodNum++:D2}";
@@ -552,8 +646,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         return Task.FromResult(dto);
     }
 
-    public Task<CodCollectionDto?> UpdateCodAsync(string codCode, CodCollectionDto dto)
+    public Task<CodCollectionDto?> UpdateCodAsync(string codCode, CodCollectionDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var existing = _cods.FirstOrDefault(c => c.CodCode.Equals(codCode, StringComparison.OrdinalIgnoreCase));
@@ -568,8 +663,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         }
     }
 
-    public Task<bool> DeleteCodAsync(string codCode)
+    public Task<bool> DeleteCodAsync(string codCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var existing = _cods.FirstOrDefault(c => c.CodCode.Equals(codCode, StringComparison.OrdinalIgnoreCase));
@@ -579,8 +675,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         }
     }
 
-    public Task<CodCollectionDto?> ConfirmCodReceiptAsync(string codCode)
+    public Task<CodCollectionDto?> ConfirmCodReceiptAsync(string codCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         CodCollectionDto? cod;
         lock (_sync)
         {
@@ -593,13 +690,15 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         return Task.FromResult<CodCollectionDto?>(cod);
     }
 
-    public Task<IReadOnlyList<DispatchTripDto>> GetDispatchTripsAsync()
+    public Task<IReadOnlyList<DispatchTripDto>> GetDispatchTripsAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult<IReadOnlyList<DispatchTripDto>>(_trips.ToList()); }
     }
 
-    public Task<DispatchTripDto> CreateDispatchTripAsync(DispatchTripDto dto)
+    public Task<DispatchTripDto> CreateDispatchTripAsync(DispatchTripDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var prefix = dto.VehicleType.Contains("Ghe", StringComparison.OrdinalIgnoreCase) ? "GHE" : "XE";
@@ -611,8 +710,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         return Task.FromResult(dto);
     }
 
-    public Task<DispatchTripDto?> UpdateDispatchTripAsync(string tripCode, DispatchTripDto dto)
+    public Task<DispatchTripDto?> UpdateDispatchTripAsync(string tripCode, DispatchTripDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var existing = _trips.FirstOrDefault(t => t.TripCode.Equals(tripCode, StringComparison.OrdinalIgnoreCase));
@@ -630,8 +730,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         }
     }
 
-    public Task<bool> DeleteDispatchTripAsync(string tripCode)
+    public Task<bool> DeleteDispatchTripAsync(string tripCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var existing = _trips.FirstOrDefault(t => t.TripCode.Equals(tripCode, StringComparison.OrdinalIgnoreCase));
@@ -641,8 +742,9 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
         }
     }
 
-    public Task<DispatchTripDto?> ConfirmEpodAsync(string tripCode)
+    public Task<DispatchTripDto?> ConfirmEpodAsync(string tripCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         DispatchTripDto? trip;
         lock (_sync)
         {
@@ -654,6 +756,32 @@ public class FeedDistributionService(IAuditLogService auditLog) : IFeedDistribut
 
         auditLog.Record("Tài xế", "e-POD", "Xác nhận giao hàng điện tử", $"{trip.TripCode} - {trip.Route}");
         return Task.FromResult<DispatchTripDto?>(trip);
+    }
+
+    private void CleanupOrderChildrenLocked(string orderCode)
+    {
+        _cods.RemoveAll(c => c.OrderCode.Equals(orderCode, StringComparison.OrdinalIgnoreCase));
+
+        foreach (var trip in _trips)
+        {
+            if (string.IsNullOrWhiteSpace(trip.OrderCodes)) continue;
+            var remainingCodes = trip.OrderCodes
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(c => !c.Equals(orderCode, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            trip.OrderCodes = string.Join(", ", remainingCodes);
+        }
+    }
+
+    private async Task CascadeDeleteSmeInvoicesForOrdersAsync(IEnumerable<string> orderCodes, CancellationToken cancellationToken)
+    {
+        var smeService = serviceProvider.GetService<ISmeTradeService>();
+        if (smeService is null) return;
+
+        foreach (var code in orderCodes)
+        {
+            await smeService.XoaHoaDonTheoChungTuHoacDoiTacAsync(code, null, null, cancellationToken);
+        }
     }
 }
 

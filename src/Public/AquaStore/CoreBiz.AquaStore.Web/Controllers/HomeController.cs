@@ -8,8 +8,9 @@ public class HomeController(AquaStoreClientService storeApi) : Controller
 {
     public async Task<IActionResult> Index()
     {
-        var products = await storeApi.GetProductsAsync();
-        var articles = await storeApi.GetArticlesAsync();
+        var ct = HttpContext.RequestAborted;
+        var products = await storeApi.GetProductsAsync(ct);
+        var articles = await storeApi.GetArticlesAsync(ct);
 
         var vm = new HomeViewModel
         {

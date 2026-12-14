@@ -9,22 +9,22 @@ namespace CoreBiz.Public.Api.Controllers;
 public class PublicContentController(IPublicContentService contentService) : ControllerBase
 {
     [HttpGet("profile")]
-    public async Task<ActionResult<CompanyProfileDto>> GetProfile()
-        => Ok(await contentService.GetProfileAsync());
+    public async Task<ActionResult<CompanyProfileDto>> GetProfileAsync(CancellationToken cancellationToken)
+        => Ok(await contentService.GetProfileAsync(cancellationToken));
 
     [HttpGet("products")]
-    public async Task<ActionResult<IReadOnlyList<FeaturedProductDto>>> GetProducts()
-        => Ok(await contentService.GetFeaturedProductsAsync());
+    public async Task<ActionResult<IReadOnlyList<FeaturedProductDto>>> GetProductsAsync(CancellationToken cancellationToken)
+        => Ok(await contentService.GetFeaturedProductsAsync(cancellationToken));
 
     [HttpGet("news")]
-    public async Task<ActionResult<IReadOnlyList<NewsPostDto>>> GetNews()
-        => Ok(await contentService.GetNewsAsync());
+    public async Task<ActionResult<IReadOnlyList<NewsPostDto>>> GetNewsAsync(CancellationToken cancellationToken)
+        => Ok(await contentService.GetNewsAsync(cancellationToken));
 
     [HttpPost("contact")]
-    public async Task<ActionResult<ContactInquiryDto>> SubmitContact([FromBody] ContactInquiryDto dto)
-        => Ok(await contentService.SubmitInquiryAsync(dto));
+    public async Task<ActionResult<ContactInquiryDto>> SubmitContactAsync([FromBody] ContactInquiryDto dto, CancellationToken cancellationToken)
+        => Ok(await contentService.SubmitInquiryAsync(dto, cancellationToken));
 
     [HttpGet("contact")]
-    public async Task<ActionResult<IReadOnlyList<ContactInquiryDto>>> GetInquiries()
-        => Ok(await contentService.GetInquiriesAsync());
+    public async Task<ActionResult<IReadOnlyList<ContactInquiryDto>>> GetInquiriesAsync(CancellationToken cancellationToken)
+        => Ok(await contentService.GetInquiriesAsync(cancellationToken));
 }

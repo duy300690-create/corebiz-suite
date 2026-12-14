@@ -3,7 +3,7 @@ using CoreBiz.Shared.Contracts.Erp;
 
 namespace CoreBiz.Erp.Api.Services;
 
-public class HrService(IAuditLogService auditLog) : IHrService
+public class HrService(IAuditLogService auditLog, IPayrollService payrollService) : IHrService
 {
     private readonly object _sync = new();
     private readonly List<EmployeeDto> _employees =
@@ -45,13 +45,15 @@ public class HrService(IAuditLogService auditLog) : IHrService
 
     private int _nextEmployeeNumber = 4;
 
-    public Task<IReadOnlyList<EmployeeDto>> GetAllAsync()
+    public Task<IReadOnlyList<EmployeeDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult<IReadOnlyList<EmployeeDto>>(_employees.ToList()); }
     }
 
-    public Task<EmployeeDto> CreateAsync(EmployeeDto dto)
+    public Task<EmployeeDto> CreateAsync(EmployeeDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(dto.EmployeeCode))
@@ -66,8 +68,9 @@ public class HrService(IAuditLogService auditLog) : IHrService
         return Task.FromResult(dto);
     }
 
-    public Task<EmployeeDto?> UpdateAsync(string employeeCode, EmployeeDto dto)
+    public Task<EmployeeDto?> UpdateAsync(string employeeCode, EmployeeDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         EmployeeDto? existing;
         lock (_sync)
         {
@@ -87,23 +90,26 @@ public class HrService(IAuditLogService auditLog) : IHrService
         return Task.FromResult<EmployeeDto?>(existing);
     }
 
-    public Task<bool> DeleteAsync(string employeeCode)
+    public async Task<bool> DeleteAsync(string employeeCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         EmployeeDto? existing;
         lock (_sync)
         {
             existing = _employees.FirstOrDefault(e => e.EmployeeCode.Equals(employeeCode, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return Task.FromResult(false);
+            if (existing is null) return false;
 
             _employees.Remove(existing);
         }
 
+        await payrollService.DeleteByEmployeeCodeAsync(existing.EmployeeCode, cancellationToken);
         auditLog.Record("Nhân sự", "Nhân sự", "Xóa nhân viên", $"{existing.EmployeeCode} - {existing.FullName}");
-        return Task.FromResult(true);
+        return true;
     }
 
-    public Task<int> ImportAsync(IReadOnlyList<EmployeeDto> items)
+    public Task<int> ImportAsync(IReadOnlyList<EmployeeDto> items, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var importedCount = 0;
         lock (_sync)
         {

@@ -23,7 +23,7 @@ public class ContactModel(PublicApiService publicApi) : PageModel
 
     public async Task OnGetAsync()
     {
-        Profile = await publicApi.GetProfileAsync();
+        Profile = await publicApi.GetProfileAsync(HttpContext.RequestAborted);
 
         if (!string.IsNullOrWhiteSpace(QuoteSku))
         {
@@ -34,7 +34,7 @@ public class ContactModel(PublicApiService publicApi) : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        Profile = await publicApi.GetProfileAsync();
+        Profile = await publicApi.GetProfileAsync(HttpContext.RequestAborted);
 
         if (string.IsNullOrWhiteSpace(Inquiry.FullName) || string.IsNullOrWhiteSpace(Inquiry.Phone))
         {
@@ -42,7 +42,7 @@ public class ContactModel(PublicApiService publicApi) : PageModel
             return Page();
         }
 
-        var sent = await publicApi.SubmitContactAsync(Inquiry);
+        var sent = await publicApi.SubmitContactAsync(Inquiry, HttpContext.RequestAborted);
         ContactSubmitted = true;
         ContactFeedback = sent
             ? "Cảm ơn bạn! Yêu cầu báo giá đại lý đã được ghi nhận trên hệ thống Demo."

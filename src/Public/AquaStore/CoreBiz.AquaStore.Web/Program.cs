@@ -21,6 +21,8 @@ builder.Services.AddHttpContextAccessor();
 var apiUrl = builder.Configuration["AquaStoreApi:BaseUrl"] ?? "http://localhost:5103";
 builder.Services.AddHttpClient<AquaStoreClientService>(client =>
     client.BaseAddress = new Uri(apiUrl));
+builder.Services.AddScoped<IAquaCatalogService, AquaCatalogService>();
+builder.Services.AddScoped<ICartSessionService, CartSessionService>();
 
 var app = builder.Build();
 

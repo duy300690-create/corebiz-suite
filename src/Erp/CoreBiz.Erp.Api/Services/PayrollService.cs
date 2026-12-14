@@ -48,13 +48,15 @@ public class PayrollService(IAuditLogService auditLog) : IPayrollService
 
     private int _nextPayrollNumber = 4;
 
-    public Task<IReadOnlyList<PayrollEntryDto>> GetAllAsync()
+    public Task<IReadOnlyList<PayrollEntryDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync) { return Task.FromResult<IReadOnlyList<PayrollEntryDto>>(_entries.ToList()); }
     }
 
-    public Task<PayrollEntryDto> CreateAsync(PayrollEntryDto dto)
+    public Task<PayrollEntryDto> CreateAsync(PayrollEntryDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(dto.PayrollCode))
@@ -69,8 +71,9 @@ public class PayrollService(IAuditLogService auditLog) : IPayrollService
         return Task.FromResult(dto);
     }
 
-    public Task<PayrollEntryDto?> UpdateAsync(string payrollCode, PayrollEntryDto dto)
+    public Task<PayrollEntryDto?> UpdateAsync(string payrollCode, PayrollEntryDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         PayrollEntryDto? existing;
         lock (_sync)
         {
@@ -91,8 +94,9 @@ public class PayrollService(IAuditLogService auditLog) : IPayrollService
         return Task.FromResult<PayrollEntryDto?>(existing);
     }
 
-    public Task<bool> DeleteAsync(string payrollCode)
+    public Task<bool> DeleteAsync(string payrollCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         PayrollEntryDto? existing;
         lock (_sync)
         {
@@ -104,5 +108,24 @@ public class PayrollService(IAuditLogService auditLog) : IPayrollService
 
         auditLog.Record("Nhân sự", "Tiền lương", "Xóa phiếu lương", $"{existing.PayrollCode} - {existing.EmployeeName}");
         return Task.FromResult(true);
+    }
+
+    public Task<int> DeleteByEmployeeCodeAsync(string employeeCode, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(employeeCode)) return Task.FromResult(0);
+
+        int removed;
+        lock (_sync)
+        {
+            removed = _entries.RemoveAll(p => p.EmployeeCode.Equals(employeeCode, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (removed > 0)
+        {
+            auditLog.Record("Nhân sự", "Tiền lương", "Xóa đồng bộ theo nhân viên", $"Đã xóa {removed} phiếu lương của nhân viên {employeeCode}");
+        }
+
+        return Task.FromResult(removed);
     }
 }

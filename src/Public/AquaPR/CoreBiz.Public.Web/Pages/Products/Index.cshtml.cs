@@ -18,7 +18,7 @@ public class IndexModel(PublicApiService publicApi) : PageModel
 
     public async Task OnGetAsync()
     {
-        var allProducts = await publicApi.GetProductsAsync();
+        var allProducts = await publicApi.GetProductsAsync(HttpContext.RequestAborted);
         Categories = allProducts
             .Select(p => p.Category)
             .Where(c => !string.IsNullOrWhiteSpace(c))

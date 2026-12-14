@@ -4,6 +4,6 @@ namespace CoreBiz.Erp.Api.Interfaces;
 
 public interface IGlobalSearchService
 {
-    Task<IReadOnlyList<GlobalCodeSearchResultDto>> SearchByCodeAsync(string keyword);
+    Task<IReadOnlyList<GlobalCodeSearchResultDto>> SearchByCodeAsync(string keyword, CancellationToken cancellationToken = default);
 }
 

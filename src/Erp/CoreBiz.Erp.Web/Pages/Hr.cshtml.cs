@@ -6,7 +6,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace CoreBiz.Erp.Web.Pages;
 
-public class HrModel(HrApiService hrService, AppLocalizer localizer) : PageModel
+public class HrModel(
+    HrApiService hrService,
+    AppLocalizer localizer,
+    ILogger<HrModel> logger) : PageModel
 {
     public List<EmployeeDto> Items { get; set; } = [];
     public string? QueryCode { get; set; }
@@ -14,8 +17,12 @@ public class HrModel(HrApiService hrService, AppLocalizer localizer) : PageModel
     public async Task OnGetAsync(string? code)
     {
         QueryCode = code;
-        try { Items = await hrService.GetAllAsync(); }
-        catch { Items = []; }
+        try { Items = await hrService.GetAllAsync(HttpContext.RequestAborted); }
+        catch (HttpRequestException ex)
+        {
+            logger.LogError(ex, "Không thể tải danh sách nhân sự.");
+            Items = [];
+        }
     }
 
     public async Task<IActionResult> OnPostSaveAsync([FromBody] SaveEmployeeRequest request)
@@ -24,22 +31,22 @@ public class HrModel(HrApiService hrService, AppLocalizer localizer) : PageModel
             return BadRequest(localizer["Msg.RequiredEmployeeName"]);
 
         if (request.IsEdit)
-            await hrService.UpdateAsync(request.Data.EmployeeCode, request.Data);
+            await hrService.UpdateAsync(request.Data.EmployeeCode, request.Data, HttpContext.RequestAborted);
         else
-            await hrService.CreateAsync(request.Data);
+            await hrService.CreateAsync(request.Data, HttpContext.RequestAborted);
 
         return new OkResult();
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(string employeeCode)
     {
-        await hrService.DeleteAsync(employeeCode);
+        await hrService.DeleteAsync(employeeCode, HttpContext.RequestAborted);
         return new OkResult();
     }
 
     public async Task<IActionResult> OnGetExportCsvAsync()
     {
-        var items = await hrService.GetAllAsync();
+        var items = await hrService.GetAllAsync(HttpContext.RequestAborted);
         var headers = new[] { "EmployeeCode", "FullName", "Department", "Position", "Email", "Phone", "JoinDate", "Status" };
         var rows = items.Select(x => new[]
         {
@@ -85,7 +92,7 @@ public class HrModel(HrApiService hrService, AppLocalizer localizer) : PageModel
             });
         }
 
-        var count = await hrService.ImportAsync(items);
+        var count = await hrService.ImportAsync(items, HttpContext.RequestAborted);
         return new JsonResult(new { count });
     }
 

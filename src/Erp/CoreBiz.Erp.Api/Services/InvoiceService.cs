@@ -64,8 +64,9 @@ public class InvoiceService(IAuditLogService auditLog) : IInvoiceService
 
     private int _nextNumber = 4;
 
-    public Task<IReadOnlyList<InvoiceDto>> GetAllAsync(DateTime? fromDate = null, DateTime? toDate = null)
+    public Task<IReadOnlyList<InvoiceDto>> GetAllAsync(DateTime? fromDate = null, DateTime? toDate = null, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             IEnumerable<InvoiceDto> query = _invoices;
@@ -86,8 +87,9 @@ public class InvoiceService(IAuditLogService auditLog) : IInvoiceService
         }
     }
 
-    public Task<InvoiceDto> CreateAsync(InvoiceDto dto)
+    public Task<InvoiceDto> CreateAsync(InvoiceDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             if (string.IsNullOrWhiteSpace(dto.InvoiceCode))
@@ -102,8 +104,9 @@ public class InvoiceService(IAuditLogService auditLog) : IInvoiceService
         return Task.FromResult(dto);
     }
 
-    public Task<InvoiceDto?> UpdateAsync(string invoiceCode, InvoiceDto dto)
+    public Task<InvoiceDto?> UpdateAsync(string invoiceCode, InvoiceDto dto, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         InvoiceDto? existing;
         lock (_sync)
         {
@@ -126,8 +129,9 @@ public class InvoiceService(IAuditLogService auditLog) : IInvoiceService
         return Task.FromResult<InvoiceDto?>(existing);
     }
 
-    public Task<bool> DeleteAsync(string invoiceCode)
+    public Task<bool> DeleteAsync(string invoiceCode, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         InvoiceDto? existing;
         lock (_sync)
         {
@@ -139,6 +143,69 @@ public class InvoiceService(IAuditLogService auditLog) : IInvoiceService
 
         auditLog.Record("Kế toán", "Hóa đơn", "Xóa hóa đơn", $"{existing.InvoiceCode} - {existing.CustomerName}");
         return Task.FromResult(true);
+    }
+
+    public Task<int> DeleteByOrderCodeAsync(string orderCode, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(orderCode)) return Task.FromResult(0);
+
+        int removed;
+        lock (_sync)
+        {
+            removed = _invoices.RemoveAll(x => x.OrderCode.Equals(orderCode, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (removed > 0)
+        {
+            auditLog.Record("Kế toán", "Hóa đơn", "Xóa đồng bộ theo đơn hàng", $"Đã xóa {removed} hóa đơn thuộc đơn {orderCode}");
+        }
+
+        return Task.FromResult(removed);
+    }
+
+    public Task<int> DeleteByCustomerNameAsync(string customerName, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(customerName)) return Task.FromResult(0);
+
+        int removed;
+        lock (_sync)
+        {
+            removed = _invoices.RemoveAll(x => x.CustomerName.Equals(customerName, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (removed > 0)
+        {
+            auditLog.Record("Kế toán", "Hóa đơn", "Xóa đồng bộ theo khách hàng", $"Đã xóa {removed} hóa đơn của {customerName}");
+        }
+
+        return Task.FromResult(removed);
+    }
+
+    public Task<int> RemoveItemsBySkuAsync(string sku, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(sku)) return Task.FromResult(0);
+
+        var removedLines = 0;
+        var removedInvoices = 0;
+        lock (_sync)
+        {
+            foreach (var invoice in _invoices)
+            {
+                removedLines += invoice.Items.RemoveAll(i => i.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
+            }
+
+            removedInvoices = _invoices.RemoveAll(inv => inv.Items.Count == 0);
+        }
+
+        if (removedLines > 0 || removedInvoices > 0)
+        {
+            auditLog.Record("Kế toán", "Hóa đơn", "Xóa đồng bộ theo sản phẩm", $"SKU {sku}: đã gỡ {removedLines} dòng hàng và xóa {removedInvoices} hóa đơn trống");
+        }
+
+        return Task.FromResult(removedLines);
     }
 }
 

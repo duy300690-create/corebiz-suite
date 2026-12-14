@@ -9,7 +9,7 @@ public class OrdersController(AquaStoreClientService storeApi) : Controller
 {
     public async Task<IActionResult> Lookup(string? q)
     {
-        var orders = await storeApi.SearchOrdersAsync(q);
+        var orders = await storeApi.SearchOrdersAsync(q, HttpContext.RequestAborted);
         return View(new LookupQuoteViewModel
         {
             SearchKeyword = q,
@@ -26,8 +26,9 @@ public class OrdersController(AquaStoreClientService storeApi) : Controller
             return RedirectToAction(nameof(Lookup));
         }
 
-        var created = await storeApi.CreateQuoteAsync(quoteForm);
-        var orders = await storeApi.SearchOrdersAsync(null);
+        var ct = HttpContext.RequestAborted;
+        var created = await storeApi.CreateQuoteAsync(quoteForm, ct);
+        var orders = await storeApi.SearchOrdersAsync(null, ct);
 
         return View("Lookup", new LookupQuoteViewModel
         {
@@ -42,7 +43,7 @@ public class OrdersController(AquaStoreClientService storeApi) : Controller
         if (quote is null || string.IsNullOrWhiteSpace(quote.ContactName) || string.IsNullOrWhiteSpace(quote.Phone))
             return BadRequest(new { ok = false });
 
-        var created = await storeApi.CreateQuoteAsync(quote);
+        var created = await storeApi.CreateQuoteAsync(quote, HttpContext.RequestAborted);
         return Json(new { ok = true, quoteCode = created.QuoteCode });
     }
 }

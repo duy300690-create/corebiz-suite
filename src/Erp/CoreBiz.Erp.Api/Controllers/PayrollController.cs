@@ -9,21 +9,21 @@ namespace CoreBiz.Erp.Api.Controllers;
 public class PayrollController(IPayrollService payrollService) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<PayrollEntryDto>>> GetAll()
-        => Ok(await payrollService.GetAllAsync());
+    public async Task<ActionResult<IReadOnlyList<PayrollEntryDto>>> GetAllAsync(CancellationToken cancellationToken)
+        => Ok(await payrollService.GetAllAsync(cancellationToken));
 
     [HttpPost]
-    public async Task<ActionResult<PayrollEntryDto>> Create([FromBody] PayrollEntryDto dto)
-        => Ok(await payrollService.CreateAsync(dto));
+    public async Task<ActionResult<PayrollEntryDto>> CreateAsync([FromBody] PayrollEntryDto dto, CancellationToken cancellationToken)
+        => Ok(await payrollService.CreateAsync(dto, cancellationToken));
 
     [HttpPut("{payrollCode}")]
-    public async Task<ActionResult<PayrollEntryDto>> Update(string payrollCode, [FromBody] PayrollEntryDto dto)
+    public async Task<ActionResult<PayrollEntryDto>> UpdateAsync(string payrollCode, [FromBody] PayrollEntryDto dto, CancellationToken cancellationToken)
     {
-        var updated = await payrollService.UpdateAsync(payrollCode, dto);
+        var updated = await payrollService.UpdateAsync(payrollCode, dto, cancellationToken);
         return updated is null ? NotFound() : Ok(updated);
     }
 
     [HttpDelete("{payrollCode}")]
-    public async Task<IActionResult> Delete(string payrollCode)
-        => await payrollService.DeleteAsync(payrollCode) ? NoContent() : NotFound();
+    public async Task<IActionResult> DeleteAsync(string payrollCode, CancellationToken cancellationToken)
+        => await payrollService.DeleteAsync(payrollCode, cancellationToken) ? NoContent() : NotFound();
 }
