@@ -15,18 +15,27 @@ function layTokenBaoMat() {
 
 // Gọi GET lấy dữ liệu JSON từ Server
 // VD: goiGet('/FeedMaster?handler=Check', { ma: 'SP01' }, function(kq) { anHien('#oNhap', kq.isHidden); });
-function goiGet(url, thamSo, khiThanhCong) {
+function goiGet(url, thamSo, khiThanhCong, tuyChon) {
     if (typeof thamSo === 'function') {
+        tuyChon = khiThanhCong;
         khiThanhCong = thamSo;
         thamSo = {};
     }
     const lang = window.NgonNgu || {};
+    const dungLoading = Boolean(tuyChon && tuyChon.hienLoading === true);
+    if (dungLoading) {
+        hienLoading((tuyChon && tuyChon.tieuDeLoading) || 'Đang tải dữ liệu...', (tuyChon && tuyChon.noiDungLoading) || 'Vui lòng chờ trong giây lát');
+    }
     $.ajax({
         url: url,
         type: 'GET',
         data: thamSo || {},
         success: function (ketQua) {
-            if (khiThanhCong) khiThanhCong(ketQua);
+            try {
+                if (khiThanhCong) khiThanhCong(ketQua);
+            } finally {
+                if (dungLoading) anLoading();
+            }
         },
         error: function (xhr) {
             thongBaoPopup(lang.errorTitle || 'Có lỗi xảy ra', xhr.responseText || 'Không thể tải dữ liệu', 'error');
@@ -36,8 +45,12 @@ function goiGet(url, thamSo, khiThanhCong) {
 
 // Gửi dữ liệu dạng JSON (POST) lên Server — dùng cho Thêm / Sửa
 // VD: goiPostJson('/FeedMaster?handler=SaveSku', { Name: 'Cám tôm' }, function() { thongBaoVaTaiLai('Đã lưu!'); });
-function goiPostJson(url, duLieu, khiThanhCong) {
+function goiPostJson(url, duLieu, khiThanhCong, tuyChon) {
     const lang = window.NgonNgu || {};
+    const dungLoading = !(tuyChon && tuyChon.anLoading === true);
+    if (dungLoading) {
+        hienLoading((tuyChon && tuyChon.tieuDeLoading) || 'Đang xử lý...', (tuyChon && tuyChon.noiDungLoading) || 'Vui lòng chờ trong giây lát');
+    }
     $.ajax({
         url: url,
         type: 'POST',
@@ -45,7 +58,11 @@ function goiPostJson(url, duLieu, khiThanhCong) {
         headers: { 'RequestVerificationToken': layTokenBaoMat() },
         data: JSON.stringify(duLieu),
         success: function (ketQua) {
-            if (khiThanhCong) khiThanhCong(ketQua);
+            try {
+                if (khiThanhCong) khiThanhCong(ketQua);
+            } finally {
+                if (dungLoading) anLoading();
+            }
         },
         error: function (xhr) {
             thongBaoPopup(lang.errorTitle || 'Có lỗi xảy ra', xhr.responseText || 'Lỗi xử lý dữ liệu', 'error');
@@ -55,14 +72,22 @@ function goiPostJson(url, duLieu, khiThanhCong) {
 
 // Gọi POST đơn giản không cần body — dùng cho Xóa, Duyệt, Khóa/Mở khóa
 // VD: goiPost('/FeedMaster?handler=ToggleLock', function() { thongBaoVaTaiLai('Đã khóa sổ!'); });
-function goiPost(url, khiThanhCong) {
+function goiPost(url, khiThanhCong, tuyChon) {
     const lang = window.NgonNgu || {};
+    const dungLoading = !(tuyChon && tuyChon.anLoading === true);
+    if (dungLoading) {
+        hienLoading((tuyChon && tuyChon.tieuDeLoading) || 'Đang xử lý...', (tuyChon && tuyChon.noiDungLoading) || 'Vui lòng chờ trong giây lát');
+    }
     $.ajax({
         url: url,
         type: 'POST',
         headers: { 'RequestVerificationToken': layTokenBaoMat() },
         success: function (ketQua) {
-            if (khiThanhCong) khiThanhCong(ketQua);
+            try {
+                if (khiThanhCong) khiThanhCong(ketQua);
+            } finally {
+                if (dungLoading) anLoading();
+            }
         },
         error: function (xhr) {
             thongBaoPopup(lang.errorTitle || 'Có lỗi xảy ra', xhr.responseText || 'Lỗi xử lý yêu cầu', 'error');
@@ -94,12 +119,60 @@ function guiFormAjax(formSelector, url, khiThanhCong) {
 
 
 // -------------------------------------------------------------------------
-// 2. THÔNG BÁO & HỘP THOẠI XÁC NHẬN (SweetAlert2)
+// 2. THÔNG BÁO, LOADING & HỘP THOẠI XÁC NHẬN (SweetAlert2)
 // -------------------------------------------------------------------------
+
+let _soTacVuDangChay = 0;
+let _dangHienLoading = false;
+
+// Hiện popup Loading khóa thao tác tức thì (dùng DOM overlay không bị trễ khi chuyển trang GET/reload)
+// VD: hienLoading('Đang lưu dữ liệu...', 'Vui lòng chờ trong giây lát');
+function hienLoading(tieuDe, noiDung) {
+    _soTacVuDangChay++;
+    _dangHienLoading = true;
+
+    const overlay = document.getElementById('erpLoadingOverlay');
+    if (overlay) {
+        const titleEl = document.getElementById('erpLoadingTitle');
+        const textEl = document.getElementById('erpLoadingText');
+        if (titleEl) titleEl.textContent = tieuDe || 'Đang xử lý...';
+        if (textEl) textEl.textContent = noiDung || 'Vui lòng chờ trong giây lát';
+        overlay.classList.add('show');
+        return;
+    }
+
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: tieuDe || 'Đang xử lý...',
+            text: noiDung || 'Vui lòng chờ trong giây lát',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: function () {
+                Swal.showLoading();
+            }
+        });
+    }
+}
+
+// Ẩn popup Loading khi hoàn tất thao tác
+function anLoading(batBuoc) {
+    _soTacVuDangChay = batBuoc ? 0 : Math.max(0, _soTacVuDangChay - 1);
+    if (_soTacVuDangChay === 0 && _dangHienLoading) {
+        _dangHienLoading = false;
+        const overlay = document.getElementById('erpLoadingOverlay');
+        if (overlay) {
+            overlay.classList.remove('show');
+        } else if (typeof Swal !== 'undefined') {
+            Swal.close();
+        }
+    }
+}
 
 // Hiện thông báo nhỏ ở góc trên bên phải (loai: 'success' | 'error' | 'warning' | 'info')
 // VD: thongBaoNhanh('Đã sao chép!', 'success');
 function thongBaoNhanh(noiDung, loai) {
+    anLoading(true);
     Swal.fire({
         toast: true,
         position: 'top-end',
@@ -114,6 +187,7 @@ function thongBaoNhanh(noiDung, loai) {
 // Hiện popup thông báo giữa màn hình
 // VD: thongBaoPopup('Thiếu dữ liệu', 'Vui lòng nhập tên sản phẩm', 'warning');
 function thongBaoPopup(tieuDe, noiDung, loai) {
+    anLoading(true);
     Swal.fire({
         icon: loai || 'info',
         title: tieuDe || '',
@@ -121,15 +195,19 @@ function thongBaoPopup(tieuDe, noiDung, loai) {
     });
 }
 
-// Hiện tích xanh thành công rồi tự tải lại trang
+// Hiện tích xanh thành công rồi giữ popup Loading cho tới khi tải xong trang mới
 // VD: thongBaoVaTaiLai('Đã lưu thành công!');
 function thongBaoVaTaiLai(noiDung) {
+    anLoading(true);
     Swal.fire({
         icon: 'success',
         title: noiDung || (window.NgonNgu && window.NgonNgu.savedSuccess) || 'Thành công!',
-        timer: 950,
-        showConfirmButton: false
+        timer: 900,
+        showConfirmButton: false,
+        allowOutsideClick: false,
+        allowEscapeKey: false
     }).then(function () {
+        hienLoading('Đang tải lại dữ liệu...', 'Vui lòng chờ trong giây lát');
         window.location.reload();
     });
 }
@@ -357,7 +435,7 @@ const baoThanhCong = function (msg) { thongBaoNhanh(msg, 'success'); };
 
 
 // -------------------------------------------------------------------------
-// 7. TỰ ĐỘNG KÍCH HOẠT KHI TẢI TRANG (FORMAT Ô TIỀN TỆ .money-input)
+// 7. TỰ ĐỘNG KÍCH HOẠT KHI TẢI TRANG (FORMAT TIỀN TỆ & LOADING CHUYỂN TRANG)
 // -------------------------------------------------------------------------
 $(document).ready(function () {
     $('.money-input').each(function () {
@@ -369,5 +447,39 @@ $(document).ready(function () {
         const allowNeg = $(this).data('allow-negative') === true || $(this).data('allow-negative') === 'true';
         $(this).val(dinhDangChuoiTien($(this).val(), allowNeg));
     });
+
+    // Tự hiện popup Loading khi bấm link điều hướng nội bộ (Sidebar, Global Search, chuyển trang GET)
+    $(document).on('click', 'a[href]', function (e) {
+        if (e.isDefaultPrevented() || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.which === 2) return;
+
+        const $a = $(this);
+        const href = ($a.attr('href') || '').trim();
+        if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
+        if ($a.attr('target') === '_blank' || $a.is('[download]') || $a.is('[data-bs-toggle]') || $a.is('[data-no-loading]')) return;
+        if (/handler=export/i.test(href)) return; // Không bật loading cho link tải file CSV/Excel
+
+        try {
+            const targetUrl = new URL(href, window.location.origin);
+            if (targetUrl.origin !== window.location.origin) return;
+        } catch {
+            return;
+        }
+
+        hienLoading('Đang tải dữ liệu...', 'Vui lòng chờ trong giây lát');
+    });
+
+    // Tự hiện popup Loading khi submit form GET/POST thông thường (VD: form lọc ngày)
+    $(document).on('submit', 'form', function (e) {
+        if (e.isDefaultPrevented()) return;
+        const $form = $(this);
+        if ($form.attr('target') === '_blank' || $form.is('[data-no-loading]')) return;
+
+        hienLoading('Đang tải dữ liệu...', 'Vui lòng chờ trong giây lát');
+    });
+});
+
+// Tự tắt popup Loading nếu người dùng bấm nút Back / Forward trên trình duyệt (bfcache)
+window.addEventListener('pageshow', function () {
+    anLoading(true);
 });
 

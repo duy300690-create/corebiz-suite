@@ -47,7 +47,7 @@
     <link href="~/lib/bootstrap/bootstrap.min.css" rel="stylesheet" />
     <link href="~/lib/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet" />
     <link href="~/lib/datatables/dataTables.bootstrap5.min.css" rel="stylesheet" />
-    <link href="~/css/erp.css" rel="stylesheet" />
+    <link href="~/css/erp.css" rel="stylesheet" asp-append-version="true" />
 </head>
 <body class="theme-default">
     <form id="antiForgeryForm" class="d-none">@Html.AntiForgeryToken()</form>
@@ -164,6 +164,15 @@
         </div>
     </div>
 
+    <!-- Overlay Loading toàn màn hình (hiển thị tức thì khi gọi API hoặc chuyển trang GET) -->
+    <div id="erpLoadingOverlay" class="erp-loading-overlay no-print" role="status" aria-live="polite" aria-busy="true">
+        <div class="erp-loading-box">
+            <div class="spinner-border text-primary" style="width: 2.6rem; height: 2.6rem;" role="status"></div>
+            <div id="erpLoadingTitle" class="fw-bold mt-3 text-dark">Đang xử lý...</div>
+            <div id="erpLoadingText" class="small text-muted mt-1">Vui lòng chờ trong giây lát</div>
+        </div>
+    </div>
+
     <!-- Truyền từ điển ngôn ngữ từ Server sang JS -->
     <script>
         window.NgonNgu = @Html.Raw(JsonSerializer.Serialize(jsDict));
@@ -175,8 +184,8 @@
     <script src="~/lib/datatables/dataTables.bootstrap5.min.js"></script>
     <script src="~/lib/sweetalert2/sweetalert2.all.min.js"></script>
     <script src="~/lib/chartjs/chart.umd.min.js"></script>
-    <script src="~/js/common-jq.js"></script>
-    <script src="~/js/erp.js"></script>
+    <script src="~/js/common-jq.js" asp-append-version="true"></script>
+    <script src="~/js/erp.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>
