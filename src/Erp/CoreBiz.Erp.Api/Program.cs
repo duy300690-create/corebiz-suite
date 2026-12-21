@@ -23,6 +23,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 // Chính thức kết nối PostgreSQL (Supabase) cho các nghiệp vụ CRUD ERP
 builder.Services.AddDbContext<ErpDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
+builder.Services.AddScoped<IErpDataSeeder, ErpDataSeeder>();
 builder.Services.AddSingleton<IAuditLogService, EfAuditLogService>();
 builder.Services.AddScoped<IFeedDistributionService, EfFeedDistributionService>();
 builder.Services.AddScoped<ISmeTradeService, EfSmeTradeService>();

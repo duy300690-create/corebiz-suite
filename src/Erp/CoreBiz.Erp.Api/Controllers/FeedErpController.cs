@@ -1,3 +1,4 @@
+using CoreBiz.Erp.Api.Data;
 using CoreBiz.Erp.Api.Interfaces;
 using CoreBiz.Shared.Contracts.Erp;
 using Microsoft.AspNetCore.Mvc;
@@ -8,16 +9,13 @@ namespace CoreBiz.Erp.Api.Controllers;
 [Route("api/feed")]
 public class FeedErpController(
     IFeedDistributionService feedService,
-    ISmeTradeService smeTradeService,
-    IAuditLogService auditLogService) : ControllerBase
+    IErpDataSeeder dataSeeder) : ControllerBase
 {
     [HttpPost("reset-data")]
-    public IActionResult KhoiPhucDuLieuMau()
+    public async Task<IActionResult> KhoiPhucDuLieuMauAsync(CancellationToken cancellationToken)
     {
-        feedService.ResetData();
-        smeTradeService.ResetData();
-        auditLogService.ResetData();
-        return Ok(new { message = "Đã hoàn tất xử lý yêu cầu khôi phục dữ liệu." });
+        await dataSeeder.ResetAndSeedAsync(cancellationToken);
+        return Ok(new { message = "Đã làm sạch database và khôi phục toàn bộ dữ liệu mẫu từ code thành công." });
     }
 
     [HttpGet("dashboard")]
