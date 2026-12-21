@@ -9,22 +9,22 @@ namespace CoreBiz.Erp.Api.Controllers;
 public class TradeDossiersController(ITradeDossierService dossierService) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<TradeDossierDto>>> GetAllAsync(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<TradeDossierDto>>> LayDanhSachHoSoAsync(CancellationToken cancellationToken)
         => Ok(await dossierService.GetAllAsync(cancellationToken));
 
     [HttpPost]
-    public async Task<ActionResult<TradeDossierDto>> CreateAsync([FromBody] TradeDossierDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<TradeDossierDto>> TaoHoSoAsync([FromBody] TradeDossierDto dto, CancellationToken cancellationToken)
         => Ok(await dossierService.CreateAsync(dto, cancellationToken));
 
     [HttpPut("{dossierCode}")]
-    public async Task<ActionResult<TradeDossierDto>> UpdateAsync(string dossierCode, [FromBody] TradeDossierDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<TradeDossierDto>> CapNhatHoSoAsync(string dossierCode, [FromBody] TradeDossierDto dto, CancellationToken cancellationToken)
     {
         var updated = await dossierService.UpdateAsync(dossierCode, dto, cancellationToken);
         return updated is null ? NotFound() : Ok(updated);
     }
 
     [HttpDelete("{dossierCode}")]
-    public async Task<IActionResult> DeleteAsync(string dossierCode, CancellationToken cancellationToken)
+    public async Task<IActionResult> XoaHoSoAsync(string dossierCode, CancellationToken cancellationToken)
         => await dossierService.DeleteAsync(dossierCode, cancellationToken) ? NoContent() : NotFound();
 }
 

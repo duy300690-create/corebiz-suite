@@ -9,22 +9,22 @@ namespace CoreBiz.Erp.Api.Controllers;
 public class SalesOrdersController(ISalesOrderService salesOrderService) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<SalesOrderDto>>> GetAllAsync(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<SalesOrderDto>>> LayDanhSachDonBanHangAsync(CancellationToken cancellationToken)
         => Ok(await salesOrderService.GetAllAsync(cancellationToken));
 
     [HttpPost]
-    public async Task<ActionResult<SalesOrderDto>> CreateAsync([FromBody] SalesOrderDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<SalesOrderDto>> TaoDonBanHangAsync([FromBody] SalesOrderDto dto, CancellationToken cancellationToken)
         => Ok(await salesOrderService.CreateAsync(dto, cancellationToken));
 
     [HttpPut("{orderCode}")]
-    public async Task<ActionResult<SalesOrderDto>> UpdateAsync(string orderCode, [FromBody] SalesOrderDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<SalesOrderDto>> CapNhatDonBanHangAsync(string orderCode, [FromBody] SalesOrderDto dto, CancellationToken cancellationToken)
     {
         var updated = await salesOrderService.UpdateAsync(orderCode, dto, cancellationToken);
         return updated is null ? NotFound() : Ok(updated);
     }
 
     [HttpDelete("{orderCode}")]
-    public async Task<IActionResult> DeleteAsync(string orderCode, CancellationToken cancellationToken)
+    public async Task<IActionResult> XoaDonBanHangAsync(string orderCode, CancellationToken cancellationToken)
         => await salesOrderService.DeleteAsync(orderCode, cancellationToken) ? NoContent() : NotFound();
 }
 

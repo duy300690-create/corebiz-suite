@@ -9,25 +9,25 @@ namespace CoreBiz.Erp.Api.Controllers;
 public class HrController(IHrService hrService) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<EmployeeDto>>> GetAllAsync(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<EmployeeDto>>> LayDanhSachNhanVienAsync(CancellationToken cancellationToken)
         => Ok(await hrService.GetAllAsync(cancellationToken));
 
     [HttpPost]
-    public async Task<ActionResult<EmployeeDto>> CreateAsync([FromBody] EmployeeDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<EmployeeDto>> TaoNhanVienAsync([FromBody] EmployeeDto dto, CancellationToken cancellationToken)
         => Ok(await hrService.CreateAsync(dto, cancellationToken));
 
     [HttpPut("{employeeCode}")]
-    public async Task<ActionResult<EmployeeDto>> UpdateAsync(string employeeCode, [FromBody] EmployeeDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<EmployeeDto>> CapNhatNhanVienAsync(string employeeCode, [FromBody] EmployeeDto dto, CancellationToken cancellationToken)
     {
         var updated = await hrService.UpdateAsync(employeeCode, dto, cancellationToken);
         return updated is null ? NotFound() : Ok(updated);
     }
 
     [HttpDelete("{employeeCode}")]
-    public async Task<IActionResult> DeleteAsync(string employeeCode, CancellationToken cancellationToken)
+    public async Task<IActionResult> XoaNhanVienAsync(string employeeCode, CancellationToken cancellationToken)
         => await hrService.DeleteAsync(employeeCode, cancellationToken) ? NoContent() : NotFound();
 
     [HttpPost("import")]
-    public async Task<ActionResult<int>> ImportAsync([FromBody] List<EmployeeDto> items, CancellationToken cancellationToken)
+    public async Task<ActionResult<int>> NhapDanhSachNhanVienAsync([FromBody] List<EmployeeDto> items, CancellationToken cancellationToken)
         => Ok(await hrService.ImportAsync(items, cancellationToken));
 }
