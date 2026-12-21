@@ -36,5 +36,11 @@ public class TienIchHeThongApiService(HttpClient httpClient)
         var res = await httpClient.PostAsync(url, null, cancellationToken);
         return await ApiResponseHelper.ReadResultAsync(res, cancellationToken);
     }
+
+    public async Task<List<PhienBanLichSuDto>> LayLichSuPhienBanAsync(string loaiBang, string maBanGhi, CancellationToken cancellationToken = default)
+    {
+        var url = $"api/tien-ich/lich-su-phien-ban?loaiBang={Uri.EscapeDataString(loaiBang)}&maBanGhi={Uri.EscapeDataString(maBanGhi)}";
+        return await httpClient.GetFromJsonAsync<List<PhienBanLichSuDto>>(url, cancellationToken) ?? [];
+    }
 }
 

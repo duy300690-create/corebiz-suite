@@ -80,6 +80,10 @@
                         <td class="text-end fw-bold">1 @dvt.MaDvt = @dvt.HeSoQuyDoi.ToString("#,##0.###") @dvt.MaDvtCoSo</td>
                         <td class="text-muted">@dvt.DienGiai</td>
                         <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-info py-0 px-2 nut-xem-lich-su"
+                                    data-loai="DonViTinh" data-ma="@dvt.MaDvt" data-ten="@dvt.MaDvt — @dvt.TenDvt" title="Xem lịch sử thay đổi hệ số quy đổi">
+                                <i class="bi bi-clock-history"></i> Lịch sử
+                            </button>
                             <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 nut-sua-dvt"
                                     data-ma="@dvt.MaDvt" data-ten="@dvt.TenDvt" data-coso="@dvt.MaDvtCoSo"
                                     data-heso="@dvt.HeSoQuyDoi" data-diengiai="@dvt.DienGiai" data-lacosao="@dvt.LaDvtCoSo.ToString().ToLower()">

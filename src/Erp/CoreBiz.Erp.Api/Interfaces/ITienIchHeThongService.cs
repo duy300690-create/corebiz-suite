@@ -21,5 +21,7 @@ public interface ITienIchHeThongService
     Task<IReadOnlyList<BanGhiDaXoaDto>> LayDanhSachThungRacAsync(CancellationToken cancellationToken = default);
 
     Task<KetQuaThaoTac> KhoiPhucBanGhiAsync(string loaiBang, string maBanGhi, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<PhienBanLichSuDto>> LayLichSuPhienBanAsync(string loaiBang, string maBanGhi, CancellationToken cancellationToken = default);
 }
 

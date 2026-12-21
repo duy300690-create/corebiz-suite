@@ -9,6 +9,7 @@ namespace CoreBiz.Erp.Api.Services;
 public class EfSmeTradeService(
     ErpDbContext db,
     IFeedDistributionService dichVuKhoPhanPhoi,
+    IAuditLogService nhatKy,
     ILogger<EfSmeTradeService> logger) : ISmeTradeService
 {
     public async Task<IReadOnlyList<DonViTinhDto>> LayDanhSachDonViTinhAsync(CancellationToken cancellationToken = default)
@@ -33,15 +34,50 @@ public class EfSmeTradeService(
     public async Task<DonViTinhDto> LuuDonViTinhAsync(DonViTinhDto duLieu, CancellationToken cancellationToken = default)
     {
         var ma = duLieu.MaDvt.Trim().ToUpperInvariant();
-        var hienCo = await db.DonViTinh.FirstOrDefaultAsync(x => x.MaDvt == ma, cancellationToken);
+        var maCoSoMoi = duLieu.MaDvtCoSo.Trim().ToUpperInvariant();
+        var heSoMoi = Math.Max(0.001m, duLieu.HeSoQuyDoi);
+        var hienCo = await db.DonViTinh.FirstOrDefaultAsync(x => x.MaDvt == ma && x.DangHoatDong, cancellationToken);
+
         if (hienCo is not null)
         {
-            hienCo.TenDvt = duLieu.TenDvt.Trim();
-            hienCo.MaDvtCoSo = duLieu.MaDvtCoSo.Trim().ToUpperInvariant();
-            hienCo.HeSoQuyDoi = Math.Max(0.001m, duLieu.HeSoQuyDoi);
-            hienCo.DienGiai = duLieu.DienGiai.Trim();
-            hienCo.LaDvtCoSo = duLieu.LaDvtCoSo;
-            hienCo.DangHoatDong = duLieu.DangHoatDong;
+            var thayDoiQuyDoi = hienCo.HeSoQuyDoi != heSoMoi
+                || !string.Equals(hienCo.MaDvtCoSo, maCoSoMoi, StringComparison.OrdinalIgnoreCase)
+                || hienCo.LaDvtCoSo != duLieu.LaDvtCoSo;
+
+            if (thayDoiQuyDoi)
+            {
+                // SCD Type 2: Đóng dòng cũ thành bản lịch sử, tạo 1 dòng mới để giữ nguyên lịch sử quy đổi theo thời điểm
+                var chiTietCu = $"1 {hienCo.MaDvt} = {hienCo.HeSoQuyDoi:0.###} {hienCo.MaDvtCoSo}";
+                await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+
+                hienCo.DangHoatDong = false;
+                hienCo.LaBanLichSu = true;
+                await db.SaveChangesAsync(cancellationToken);
+
+                db.DonViTinh.Add(new DonViTinhEntity
+                {
+                    MaDvt = ma,
+                    TenDvt = duLieu.TenDvt.Trim(),
+                    MaDvtCoSo = maCoSoMoi,
+                    HeSoQuyDoi = heSoMoi,
+                    DienGiai = duLieu.DienGiai.Trim(),
+                    LaDvtCoSo = duLieu.LaDvtCoSo,
+                    DangHoatDong = true,
+                    LaBanLichSu = false,
+                    NgayHieuLuc = DateTimeOffset.UtcNow
+                });
+                await db.SaveChangesAsync(cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+
+                nhatKy.Record("Admin", "Đơn vị tính", "Tạo phiên bản ĐVT mới", $"{ma}: {chiTietCu} → 1 {ma} = {heSoMoi:0.###} {maCoSoMoi}");
+            }
+            else
+            {
+                hienCo.TenDvt = duLieu.TenDvt.Trim();
+                hienCo.DienGiai = duLieu.DienGiai.Trim();
+                await db.SaveChangesAsync(cancellationToken);
+                nhatKy.Record("Admin", "Đơn vị tính", "Cập nhật ĐVT", $"{ma} - {hienCo.TenDvt}");
+            }
         }
         else
         {
@@ -49,15 +85,18 @@ public class EfSmeTradeService(
             {
                 MaDvt = ma,
                 TenDvt = duLieu.TenDvt.Trim(),
-                MaDvtCoSo = duLieu.MaDvtCoSo.Trim().ToUpperInvariant(),
-                HeSoQuyDoi = Math.Max(0.001m, duLieu.HeSoQuyDoi),
+                MaDvtCoSo = maCoSoMoi,
+                HeSoQuyDoi = heSoMoi,
                 DienGiai = duLieu.DienGiai.Trim(),
                 LaDvtCoSo = duLieu.LaDvtCoSo,
-                DangHoatDong = duLieu.DangHoatDong
+                DangHoatDong = true,
+                LaBanLichSu = false,
+                NgayHieuLuc = DateTimeOffset.UtcNow
             });
+            await db.SaveChangesAsync(cancellationToken);
+            nhatKy.Record("Admin", "Đơn vị tính", "Thêm ĐVT mới", $"{ma} (1 {ma} = {heSoMoi:0.###} {maCoSoMoi})");
         }
 
-        await db.SaveChangesAsync(cancellationToken);
         duLieu.MaDvt = ma;
         return duLieu;
     }

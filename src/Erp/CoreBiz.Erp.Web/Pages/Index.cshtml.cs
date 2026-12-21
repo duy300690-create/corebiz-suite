@@ -55,6 +55,20 @@ public class IndexModel(
         }
     }
 
+    public async Task<IActionResult> OnGetLichSuPhienBanAsync(string loaiBang, string maBanGhi)
+    {
+        try
+        {
+            var ds = await dichVuTienIch.LayLichSuPhienBanAsync(loaiBang, maBanGhi, HttpContext.RequestAborted);
+            return new JsonResult(ds);
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogError(ex, "Không thể tải lịch sử phiên bản {LoaiBang} - {MaBanGhi}.", loaiBang, maBanGhi);
+            return new JsonResult(Array.Empty<PhienBanLichSuDto>());
+        }
+    }
+
     public async Task<IActionResult> OnPostResetDataAsync()
     {
         await feedApi.ResetDataAsync(HttpContext.RequestAborted);

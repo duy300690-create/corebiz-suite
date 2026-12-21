@@ -188,7 +188,7 @@ public class EfTienIchHeThongService(
     {
         var ketQua = new List<BanGhiDaXoaDto>();
 
-        var dvtDaXoa = await db.DonViTinh.AsNoTracking().Where(x => !x.DangHoatDong).ToListAsync(cancellationToken);
+        var dvtDaXoa = await db.DonViTinh.AsNoTracking().Where(x => !x.DangHoatDong && !x.LaBanLichSu).ToListAsync(cancellationToken);
         ketQua.AddRange(dvtDaXoa.Select(x => new BanGhiDaXoaDto
         {
             LoaiBang = "DonViTinh",
@@ -228,7 +228,7 @@ public class EfTienIchHeThongService(
             GhiChu = $"Biển số: {x.BienSoXe} • Tuyến: {x.TuyenChinh}"
         }));
 
-        var spDaXoa = await db.SanPhamThucAn.AsNoTracking().Where(x => !x.DangHoatDong).ToListAsync(cancellationToken);
+        var spDaXoa = await db.SanPhamThucAn.AsNoTracking().Where(x => !x.DangHoatDong && !x.LaBanLichSu).ToListAsync(cancellationToken);
         ketQua.AddRange(spDaXoa.Select(x => new BanGhiDaXoaDto
         {
             LoaiBang = "SanPhamThucAn",
@@ -290,8 +290,10 @@ public class EfTienIchHeThongService(
         {
             case "DonViTinh":
             {
-                var e = await db.DonViTinh.FirstOrDefaultAsync(x => x.MaDvt == maBanGhi && !x.DangHoatDong, cancellationToken);
+                var e = await db.DonViTinh.FirstOrDefaultAsync(x => x.MaDvt == maBanGhi && !x.DangHoatDong && !x.LaBanLichSu, cancellationToken);
                 if (e is null) return KetQuaThaoTac.Loi($"Không tìm thấy ĐVT đã xóa '{maBanGhi}'.");
+                if (await db.DonViTinh.AnyAsync(x => x.MaDvt == maBanGhi && x.DangHoatDong, cancellationToken))
+                    return KetQuaThaoTac.Loi($"Đã có ĐVT '{maBanGhi}' đang hoạt động, không thể khôi phục trùng mã.");
                 e.DangHoatDong = true;
                 break;
             }
@@ -318,8 +320,10 @@ public class EfTienIchHeThongService(
             }
             case "SanPhamThucAn":
             {
-                var e = await db.SanPhamThucAn.FirstOrDefaultAsync(x => x.MaSanPham == maBanGhi && !x.DangHoatDong, cancellationToken);
+                var e = await db.SanPhamThucAn.FirstOrDefaultAsync(x => x.MaSanPham == maBanGhi && !x.DangHoatDong && !x.LaBanLichSu, cancellationToken);
                 if (e is null) return KetQuaThaoTac.Loi($"Không tìm thấy sản phẩm đã xóa '{maBanGhi}'.");
+                if (await db.SanPhamThucAn.AnyAsync(x => x.MaSanPham == maBanGhi && x.DangHoatDong, cancellationToken))
+                    return KetQuaThaoTac.Loi($"Đã có sản phẩm '{maBanGhi}' đang hoạt động, không thể khôi phục trùng mã.");
                 e.DangHoatDong = true;
                 break;
             }
@@ -358,6 +362,56 @@ public class EfTienIchHeThongService(
         await db.SaveChangesAsync(cancellationToken);
         nhatKyService.Record("Admin", "Thùng rác", "Khôi phục dữ liệu", $"{loaiBang}: {maBanGhi}");
         return KetQuaThaoTac.Ok($"Đã khôi phục thành công bản ghi '{maBanGhi}'.");
+    }
+
+    public async Task<IReadOnlyList<PhienBanLichSuDto>> LayLichSuPhienBanAsync(string loaiBang, string maBanGhi, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(loaiBang) || string.IsNullOrWhiteSpace(maBanGhi))
+            return [];
+
+        if (loaiBang.Equals("DonViTinh", StringComparison.OrdinalIgnoreCase))
+        {
+            var rows = await db.DonViTinh.AsNoTracking()
+                .Where(x => x.MaDvt == maBanGhi)
+                .OrderByDescending(x => x.DangHoatDong)
+                .ThenByDescending(x => x.NgayHieuLuc)
+                .ToListAsync(cancellationToken);
+
+            return rows.Select(x => new PhienBanLichSuDto
+            {
+                KhoaBanGhi = x.Key,
+                MaBanGhi = x.MaDvt,
+                TenHienThi = x.TenDvt,
+                NgayHieuLuc = x.NgayHieuLuc.LocalDateTime,
+                DangHieuLuc = x.DangHoatDong,
+                TrangThai = x.DangHoatDong ? "Đang hiệu lực" : x.LaBanLichSu ? "Phiên bản cũ" : "Đã xóa mềm",
+                ThongSoChinh = $"1 {x.MaDvt} = {x.HeSoQuyDoi:0.###} {x.MaDvtCoSo}",
+                GhiChu = x.DienGiai
+            }).ToList();
+        }
+
+        if (loaiBang.Equals("SanPhamThucAn", StringComparison.OrdinalIgnoreCase))
+        {
+            var rows = await db.SanPhamThucAn.AsNoTracking()
+                .Where(x => x.MaSanPham == maBanGhi)
+                .OrderByDescending(x => x.DangHoatDong)
+                .ThenByDescending(x => x.NgayHieuLuc)
+                .ToListAsync(cancellationToken);
+
+            return rows.Select(x => new PhienBanLichSuDto
+            {
+                KhoaBanGhi = x.Key,
+                MaBanGhi = x.MaSanPham,
+                TenHienThi = x.TenSanPham,
+                NgayHieuLuc = x.NgayHieuLuc.LocalDateTime,
+                DangHieuLuc = x.DangHoatDong,
+                TrangThai = x.DangHoatDong ? "Đang hiệu lực" : x.LaBanLichSu ? "Phiên bản cũ" : "Đã xóa mềm",
+                ThongSoChinh = $"Giá bán: {x.GiaBan:N0} VND | Giá vốn: {x.GiaVon:N0} VND | {x.TrongLuongKg:0.###}kg/{x.DonViTinh}",
+                GhiChu = $"{x.ThuongHieu} • {x.DoiTuongNuoi} • {x.CoVien}"
+            }).ToList();
+        }
+
+        return [];
     }
 }
 

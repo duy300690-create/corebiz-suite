@@ -156,22 +156,69 @@ public class EfFeedDistributionService(
 
     public async Task<FeedSkuDto?> UpdateSkuAsync(string sku, FeedSkuDto dto, CancellationToken cancellationToken = default)
     {
-        var existing = await db.SanPhamThucAn.FirstOrDefaultAsync(s => s.MaSanPham == sku, cancellationToken);
+        var existing = await db.SanPhamThucAn.FirstOrDefaultAsync(s => s.MaSanPham == sku && s.DangHoatDong, cancellationToken);
         if (existing is null) return null;
+
+        var thayDoiGiaHoacDvt = existing.GiaBan != dto.SalePrice
+            || existing.GiaVon != dto.CostPrice
+            || existing.TrongLuongKg != dto.WeightKgPerUnit
+            || !string.Equals(existing.DonViTinh, dto.Unit, StringComparison.OrdinalIgnoreCase);
+
+        if (thayDoiGiaHoacDvt)
+        {
+            // SCD Type 2: Không đè lên bản giá cũ — chuyển dòng cũ thành bản lịch sử và INSERT 1 dòng mới
+            var giaBanCu = existing.GiaBan;
+            var giaVonCu = existing.GiaVon;
+            var quyCachCu = $"{existing.TrongLuongKg:0.###}kg/{existing.DonViTinh}";
+
+            await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+
+            existing.DangHoatDong = false;
+            existing.LaBanLichSu = true;
+            await db.SaveChangesAsync(cancellationToken);
+
+            var phienBanMoi = new SanPhamThucAnEntity
+            {
+                MaSanPham = existing.MaSanPham,
+                TenSanPham = dto.Name,
+                MaLoai = string.IsNullOrWhiteSpace(dto.CategoryCode) ? existing.MaLoai : dto.CategoryCode,
+                ThuongHieu = dto.Brand,
+                DoiTuongNuoi = dto.Species,
+                DonViTinh = dto.Unit,
+                MaDvtCoSo = string.IsNullOrWhiteSpace(dto.BaseUnitCode) ? existing.MaDvtCoSo : dto.BaseUnitCode,
+                TrongLuongKg = dto.WeightKgPerUnit,
+                SoHopDong = string.IsNullOrWhiteSpace(dto.ContractNo) ? existing.SoHopDong : dto.ContractNo,
+                ThongTinChiTiet = string.IsNullOrWhiteSpace(dto.DetailInfo) ? existing.ThongTinChiTiet : dto.DetailInfo,
+                LaPhiCam = dto.IsNonFeed,
+                CoVien = dto.PelletSize,
+                DoDamPhanTram = dto.ProteinPercent,
+                GiaVon = dto.CostPrice,
+                GiaBan = dto.SalePrice,
+                TonToiThieuBao = dto.MinStockBags,
+                DangHoatDong = true,
+                LaBanLichSu = false,
+                NgayHieuLuc = DateTimeOffset.UtcNow
+            };
+
+            db.SanPhamThucAn.Add(phienBanMoi);
+            await db.SaveChangesAsync(cancellationToken);
+            await tx.CommitAsync(cancellationToken);
+
+            auditLog.Record("Admin", "Mặt hàng", "Tạo phiên bản giá mới",
+                $"{existing.MaSanPham}: Giá bán {giaBanCu:N0} → {dto.SalePrice:N0} VND | Giá vốn {giaVonCu:N0} → {dto.CostPrice:N0} VND | Quy cách {quyCachCu} → {dto.WeightKgPerUnit:0.###}kg/{dto.Unit}");
+            return ToSkuDto(phienBanMoi);
+        }
 
         existing.TenSanPham = dto.Name;
         existing.ThuongHieu = dto.Brand;
         existing.DoiTuongNuoi = dto.Species;
-        existing.DonViTinh = dto.Unit;
-        existing.TrongLuongKg = dto.WeightKgPerUnit;
         existing.LaPhiCam = dto.IsNonFeed;
         existing.CoVien = dto.PelletSize;
         existing.DoDamPhanTram = dto.ProteinPercent;
-        existing.GiaVon = dto.CostPrice;
-        existing.GiaBan = dto.SalePrice;
         existing.TonToiThieuBao = dto.MinStockBags;
 
         await db.SaveChangesAsync(cancellationToken);
+        auditLog.Record("Admin", "Mặt hàng", "Cập nhật thông tin mặt hàng", $"{existing.MaSanPham} - {existing.TenSanPham}");
         return ToSkuDto(existing);
     }
 

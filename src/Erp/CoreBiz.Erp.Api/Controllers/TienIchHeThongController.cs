@@ -36,5 +36,12 @@ public class TienIchHeThongController(ITienIchHeThongService dichVuTienIch) : Co
         var kq = await dichVuTienIch.KhoiPhucBanGhiAsync(loaiBang, maBanGhi, cancellationToken);
         return kq.ThanhCong ? Ok(new { message = kq.ThongBao }) : BadRequest(new { message = kq.ThongBao });
     }
+
+    [HttpGet("lich-su-phien-ban")]
+    public async Task<ActionResult<IReadOnlyList<PhienBanLichSuDto>>> LayLichSuPhienBanAsync(
+        [FromQuery] string loaiBang,
+        [FromQuery] string maBanGhi,
+        CancellationToken cancellationToken = default)
+        => Ok(await dichVuTienIch.LayLichSuPhienBanAsync(loaiBang, maBanGhi, cancellationToken));
 }
 

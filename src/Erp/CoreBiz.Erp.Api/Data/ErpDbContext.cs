@@ -52,7 +52,10 @@ public class ErpDbContext(DbContextOptions<ErpDbContext> options) : DbContext(op
         modelBuilder.Entity<DonViTinhEntity>(e =>
         {
             e.ToTable("don_vi_tinh", "public");
-            e.HasIndex(x => x.MaDvt).IsUnique();
+            e.HasIndex(x => x.MaDvt)
+                .IsUnique()
+                .HasDatabaseName("IX_don_vi_tinh_ma_dvt_hieu_luc")
+                .HasFilter("dang_hoat_dong = true");
             e.Property(x => x.MaDvt).HasColumnName("ma_dvt");
             e.Property(x => x.TenDvt).HasColumnName("ten_dvt");
             e.Property(x => x.MaDvtCoSo).HasColumnName("ma_dvt_co_so");
@@ -60,6 +63,8 @@ public class ErpDbContext(DbContextOptions<ErpDbContext> options) : DbContext(op
             e.Property(x => x.DienGiai).HasColumnName("dien_giai");
             e.Property(x => x.LaDvtCoSo).HasColumnName("la_dvt_co_so");
             e.Property(x => x.DangHoatDong).HasColumnName("dang_hoat_dong");
+            e.Property(x => x.LaBanLichSu).HasColumnName("la_ban_lich_su");
+            e.Property(x => x.NgayHieuLuc).HasColumnName("ngay_hieu_luc");
         });
 
         modelBuilder.Entity<LoaiSanPhamEntity>(e =>
@@ -111,7 +116,10 @@ public class ErpDbContext(DbContextOptions<ErpDbContext> options) : DbContext(op
         modelBuilder.Entity<SanPhamThucAnEntity>(e =>
         {
             e.ToTable("san_pham_thuc_an", "public");
-            e.HasIndex(x => x.MaSanPham).IsUnique();
+            e.HasIndex(x => x.MaSanPham)
+                .IsUnique()
+                .HasDatabaseName("IX_san_pham_thuc_an_ma_san_pham_hieu_luc")
+                .HasFilter("dang_hoat_dong = true");
             e.HasIndex(x => x.MaLoai);
             e.Property(x => x.MaSanPham).HasColumnName("ma_san_pham");
             e.Property(x => x.TenSanPham).HasColumnName("ten_san_pham");
@@ -130,6 +138,8 @@ public class ErpDbContext(DbContextOptions<ErpDbContext> options) : DbContext(op
             e.Property(x => x.GiaBan).HasColumnName("gia_ban");
             e.Property(x => x.TonToiThieuBao).HasColumnName("ton_toi_thieu_bao");
             e.Property(x => x.DangHoatDong).HasColumnName("dang_hoat_dong");
+            e.Property(x => x.LaBanLichSu).HasColumnName("la_ban_lich_su");
+            e.Property(x => x.NgayHieuLuc).HasColumnName("ngay_hieu_luc");
         });
 
         modelBuilder.Entity<KhachHangPhanPhoiEntity>(e =>

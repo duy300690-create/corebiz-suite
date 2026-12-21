@@ -38,3 +38,18 @@ public class KetQuaNhatKyPhanTrangDto
     public List<string> DanhSachPhanHe { get; set; } = [];
 }
 
+/// <summary>
+/// Một dòng phiên bản lịch sử của Sản phẩm (đơn giá/quy cách) hoặc Đơn vị tính (hệ số quy đổi).
+/// </summary>
+public class PhienBanLichSuDto
+{
+    public string KhoaBanGhi { get; set; } = string.Empty;
+    public string MaBanGhi { get; set; } = string.Empty;
+    public string TenHienThi { get; set; } = string.Empty;
+    public DateTime NgayHieuLuc { get; set; }
+    public bool DangHieuLuc { get; set; }
+    public string TrangThai { get; set; } = string.Empty;
+    public string ThongSoChinh { get; set; } = string.Empty;
+    public string GhiChu { get; set; } = string.Empty;
+}
+

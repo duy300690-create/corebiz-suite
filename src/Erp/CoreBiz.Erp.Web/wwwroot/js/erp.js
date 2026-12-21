@@ -357,6 +357,34 @@ function taiCanhBaoTopbar(moPopupSauKhiTai) {
     });
 }
 
+// Xem toàn bộ các phiên bản lịch sử (giá vốn/giá bán sản phẩm hoặc hệ số quy đổi ĐVT)
+function xemLichSuPhienBan(loaiBang, maBanGhi, tieuDe) {
+    $('#tieuDeLichSuPhienBan').html('<i class="bi bi-clock-history text-primary me-2"></i>Lịch sử thay đổi: ' + escapeHtmlSafe(tieuDe || maBanGhi));
+    $('#noiDungLichSuPhienBan').html('<div class="text-center py-4 text-muted small"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Đang tải lịch sử phiên bản...</div>');
+    moModal('#hopThoaiLichSuPhienBan');
+
+    goiGet('/?handler=LichSuPhienBan', { loaiBang: loaiBang, maBanGhi: maBanGhi }, function (danhSach) {
+        if (!danhSach || danhSach.length === 0) {
+            $('#noiDungLichSuPhienBan').html('<div class="alert alert-light border mb-0 text-center text-muted">Chưa có dữ liệu lịch sử phiên bản.</div>');
+            return;
+        }
+        let html = '<div class="table-responsive"><table class="table table-bordered table-sm align-middle small mb-0" data-no-filter="true">';
+        html += '<thead class="table-light"><tr><th style="width:155px;">Ngày hiệu lực</th><th style="width:125px;">Trạng thái</th><th>Thông số (Giá / Quy đổi)</th><th>Ghi chú</th></tr></thead><tbody>';
+        danhSach.forEach(function (pb) {
+            const ngay = pb.ngayHieuLuc ? new Date(pb.ngayHieuLuc).toLocaleString('vi-VN') : '';
+            const badge = pb.dangHieuLuc ? 'bg-success' : 'bg-secondary';
+            html += '<tr class="' + (pb.dangHieuLuc ? 'table-success' : '') + '">';
+            html += '  <td class="font-monospace">' + escapeHtmlSafe(ngay) + '</td>';
+            html += '  <td><span class="badge ' + badge + '">' + escapeHtmlSafe(pb.trangThai) + '</span></td>';
+            html += '  <td class="fw-semibold">' + escapeHtmlSafe(pb.thongSoChinh) + '</td>';
+            html += '  <td class="text-muted">' + escapeHtmlSafe(pb.ghiChu) + '</td>';
+            html += '</tr>';
+        });
+        html += '</tbody></table></div>';
+        $('#noiDungLichSuPhienBan').html(html);
+    });
+}
+
 $(document).ready(function () {
     localStorage.removeItem('corebiz_theme');
     localStorage.removeItem('corebiz_demo_role');
@@ -365,6 +393,12 @@ $(document).ready(function () {
 
     // Khởi tạo thanh lọc nhanh + Excel + In A4 cho mọi màn hình + xử lý ?code=... từ Ctrl+K
     khoiTaoBoLocBangToanHeThong();
+
+    // Bắt sự kiện nút Xem lịch sử phiên bản (giá sản phẩm / hệ số ĐVT) dùng chung
+    $(document).on('click', '.nut-xem-lich-su', function () {
+        const $btn = $(this);
+        xemLichSuPhienBan($btn.data('loai'), $btn.data('ma'), $btn.data('ten'));
+    });
 
     // Tải ngầm số lượng cảnh báo cho chuông Topbar
     if ($('#btnMoCanhBao').length > 0) {

@@ -9,6 +9,8 @@ public class DonViTinhEntity : BaseEntity
     public string DienGiai { get; set; } = string.Empty;
     public bool LaDvtCoSo { get; set; }
     public bool DangHoatDong { get; set; } = true;
+    public bool LaBanLichSu { get; set; }
+    public DateTimeOffset NgayHieuLuc { get; set; } = DateTimeOffset.UtcNow;
 }
 
 public class LoaiSanPhamEntity : BaseEntity
@@ -69,6 +71,8 @@ public class SanPhamThucAnEntity : BaseEntity
     public decimal GiaBan { get; set; }
     public int TonToiThieuBao { get; set; } = 50;
     public bool DangHoatDong { get; set; } = true;
+    public bool LaBanLichSu { get; set; }
+    public DateTimeOffset NgayHieuLuc { get; set; } = DateTimeOffset.UtcNow;
 }
 
 public class KhachHangPhanPhoiEntity : BaseEntity

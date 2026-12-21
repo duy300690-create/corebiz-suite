@@ -52,6 +52,10 @@
                         <td class="text-end text-nowrap fw-semibold text-danger cost-sensitive">@MoneyHelper.Vnd(s.CostPrice)</td>
                         <td class="text-end text-nowrap fw-bold">@MoneyHelper.Vnd(s.SalePrice)</td>
                         <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-outline-info py-0 px-2 nut-xem-lich-su"
+                                    data-loai="SanPhamThucAn" data-ma="@s.Sku" data-ten="@s.Sku — @s.Name" title="Xem lịch sử thay đổi giá vốn / giá bán">
+                                <i class="bi bi-clock-history"></i> Lịch sử
+                            </button>
                             <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-edit-sku"
                                     data-sku="@s.Sku" data-name="@s.Name" data-brand="@s.Brand" data-species="@s.Species"
                                     data-unit="@s.Unit" data-weight="@s.WeightKgPerUnit" data-protein="@s.ProteinPercent"
