@@ -40,7 +40,10 @@ public class FeedErpController(
 
     [HttpDelete("skus/{sku}")]
     public async Task<IActionResult> XoaSanPhamAsync(string sku, CancellationToken cancellationToken)
-        => await feedService.DeleteSkuAsync(sku, cancellationToken) ? NoContent() : NotFound();
+    {
+        var kq = await feedService.DeleteSkuAsync(sku, cancellationToken);
+        return kq.ThanhCong ? NoContent() : BadRequest(new { message = kq.ThongBao });
+    }
 
     [HttpGet("customers")]
     public async Task<ActionResult<IReadOnlyList<FeedCustomerDto>>> LayDanhSachKhachHangAsync(CancellationToken cancellationToken)
@@ -56,7 +59,10 @@ public class FeedErpController(
 
     [HttpDelete("customers/{customerCode}")]
     public async Task<IActionResult> XoaKhachHangAsync(string customerCode, CancellationToken cancellationToken)
-        => await feedService.DeleteCustomerAsync(customerCode, cancellationToken) ? NoContent() : NotFound();
+    {
+        var kq = await feedService.DeleteCustomerAsync(customerCode, cancellationToken);
+        return kq.ThanhCong ? NoContent() : BadRequest(new { message = kq.ThongBao });
+    }
 
     [HttpGet("lots")]
     public async Task<ActionResult<IReadOnlyList<FeedWarehouseLotDto>>> LayDanhSachLoTonKhoAsync(CancellationToken cancellationToken)
@@ -72,7 +78,10 @@ public class FeedErpController(
 
     [HttpDelete("lots/{lotCode}")]
     public async Task<IActionResult> XoaLoTonKhoAsync(string lotCode, CancellationToken cancellationToken)
-        => await feedService.DeleteLotAsync(lotCode, cancellationToken) ? NoContent() : NotFound();
+    {
+        var kq = await feedService.DeleteLotAsync(lotCode, cancellationToken);
+        return kq.ThanhCong ? NoContent() : BadRequest(new { message = kq.ThongBao });
+    }
 
     [HttpPost("lots/repack")]
     public async Task<IActionResult> DonBaoRachAsync([FromBody] RepackDamagedRequest req, CancellationToken cancellationToken)
@@ -92,7 +101,10 @@ public class FeedErpController(
 
     [HttpDelete("orders/{orderCode}")]
     public async Task<IActionResult> XoaDonBanHangAsync(string orderCode, CancellationToken cancellationToken)
-        => await feedService.DeleteOrderAsync(orderCode, cancellationToken) ? NoContent() : NotFound();
+    {
+        var kq = await feedService.DeleteOrderAsync(orderCode, cancellationToken);
+        return kq.ThanhCong ? NoContent() : BadRequest(new { message = kq.ThongBao });
+    }
 
     [HttpPost("orders/{orderCode}/approve")]
     public async Task<ActionResult<FeedSalesOrderDto>> DuyetDonBanHangAsync(string orderCode, [FromQuery] bool approved = true, [FromQuery] string note = "", CancellationToken cancellationToken = default)
@@ -112,7 +124,10 @@ public class FeedErpController(
 
     [HttpDelete("cod/{codCode}")]
     public async Task<IActionResult> XoaPhieuThuHoCodAsync(string codCode, CancellationToken cancellationToken)
-        => await feedService.DeleteCodAsync(codCode, cancellationToken) ? NoContent() : NotFound();
+    {
+        var kq = await feedService.DeleteCodAsync(codCode, cancellationToken);
+        return kq.ThanhCong ? NoContent() : BadRequest(new { message = kq.ThongBao });
+    }
 
     [HttpPost("cod/{codCode}/confirm")]
     public async Task<ActionResult<CodCollectionDto>> XacNhanNopQuyCodAsync(string codCode, CancellationToken cancellationToken)
@@ -132,7 +147,10 @@ public class FeedErpController(
 
     [HttpDelete("dispatch/{tripCode}")]
     public async Task<IActionResult> XoaChuyenXeAsync(string tripCode, CancellationToken cancellationToken)
-        => await feedService.DeleteDispatchTripAsync(tripCode, cancellationToken) ? NoContent() : NotFound();
+    {
+        var kq = await feedService.DeleteDispatchTripAsync(tripCode, cancellationToken);
+        return kq.ThanhCong ? NoContent() : BadRequest(new { message = kq.ThongBao });
+    }
 
     [HttpPost("dispatch/{tripCode}/epod")]
     public async Task<ActionResult<DispatchTripDto>> XacNhanGiaoHangEpodAsync(string tripCode, CancellationToken cancellationToken)

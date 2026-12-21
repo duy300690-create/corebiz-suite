@@ -18,7 +18,10 @@ public class SmeTradeController(ISmeTradeService dichVuThuongMai) : ControllerBa
 
     [HttpDelete("units/{maDvt}")]
     public async Task<IActionResult> XoaDonViTinhAsync(string maDvt, CancellationToken cancellationToken)
-        => await dichVuThuongMai.XoaDonViTinhAsync(maDvt, cancellationToken) ? NoContent() : BadRequest("Không thể xóa đơn vị tính cơ sở hoặc không tìm thấy.");
+    {
+        var kq = await dichVuThuongMai.XoaDonViTinhAsync(maDvt, cancellationToken);
+        return kq.ThanhCong ? NoContent() : BadRequest(new { message = kq.ThongBao });
+    }
 
     [HttpGet("categories")]
     public async Task<ActionResult<IReadOnlyList<LoaiSanPhamDto>>> LayDanhSachLoaiSanPhamAsync(CancellationToken cancellationToken)
@@ -30,7 +33,10 @@ public class SmeTradeController(ISmeTradeService dichVuThuongMai) : ControllerBa
 
     [HttpDelete("categories/{maLoai}")]
     public async Task<IActionResult> XoaLoaiSanPhamAsync(string maLoai, CancellationToken cancellationToken)
-        => await dichVuThuongMai.XoaLoaiSanPhamAsync(maLoai, cancellationToken) ? NoContent() : NotFound();
+    {
+        var kq = await dichVuThuongMai.XoaLoaiSanPhamAsync(maLoai, cancellationToken);
+        return kq.ThanhCong ? NoContent() : BadRequest(new { message = kq.ThongBao });
+    }
 
     [HttpGet("suppliers")]
     public async Task<ActionResult<IReadOnlyList<NhaCungCapDto>>> LayDanhSachNhaCungCapAsync(CancellationToken cancellationToken)
@@ -42,7 +48,10 @@ public class SmeTradeController(ISmeTradeService dichVuThuongMai) : ControllerBa
 
     [HttpDelete("suppliers/{maNcc}")]
     public async Task<IActionResult> XoaNhaCungCapAsync(string maNcc, CancellationToken cancellationToken)
-        => await dichVuThuongMai.XoaNhaCungCapAsync(maNcc, cancellationToken) ? NoContent() : NotFound();
+    {
+        var kq = await dichVuThuongMai.XoaNhaCungCapAsync(maNcc, cancellationToken);
+        return kq.ThanhCong ? NoContent() : BadRequest(new { message = kq.ThongBao });
+    }
 
     [HttpGet("transports")]
     public async Task<ActionResult<IReadOnlyList<CongTyVanTaiDto>>> LayDanhSachVanTaiAsync(CancellationToken cancellationToken)
@@ -54,7 +63,10 @@ public class SmeTradeController(ISmeTradeService dichVuThuongMai) : ControllerBa
 
     [HttpDelete("transports/{maVanTai}")]
     public async Task<IActionResult> XoaVanTaiAsync(string maVanTai, CancellationToken cancellationToken)
-        => await dichVuThuongMai.XoaVanTaiAsync(maVanTai, cancellationToken) ? NoContent() : NotFound();
+    {
+        var kq = await dichVuThuongMai.XoaVanTaiAsync(maVanTai, cancellationToken);
+        return kq.ThanhCong ? NoContent() : BadRequest(new { message = kq.ThongBao });
+    }
 
     [HttpGet("inbound")]
     public async Task<ActionResult<IReadOnlyList<PhieuNhapKhoDto>>> LayDanhSachPhieuNhapAsync(CancellationToken cancellationToken)
@@ -66,7 +78,10 @@ public class SmeTradeController(ISmeTradeService dichVuThuongMai) : ControllerBa
 
     [HttpDelete("inbound/{maPhieuNhap}")]
     public async Task<IActionResult> XoaPhieuNhapKhoAsync(string maPhieuNhap, CancellationToken cancellationToken)
-        => await dichVuThuongMai.XoaPhieuNhapKhoAsync(maPhieuNhap, cancellationToken) ? NoContent() : NotFound();
+    {
+        var kq = await dichVuThuongMai.XoaPhieuNhapKhoAsync(maPhieuNhap, cancellationToken);
+        return kq.ThanhCong ? NoContent() : BadRequest(new { message = kq.ThongBao });
+    }
 
     [HttpGet("invoices")]
     public async Task<ActionResult<IReadOnlyList<HoaDonMuaBanDto>>> LayDanhSachHoaDonAsync(CancellationToken cancellationToken)

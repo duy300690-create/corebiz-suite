@@ -42,7 +42,7 @@ public class FeedOrdersModel(FeedErpApiService feedApi, ILogger<FeedOrdersModel>
 
     public async Task<IActionResult> OnPostDeleteOrderAsync(string orderCode)
     {
-        await feedApi.DeleteOrderAsync(orderCode, HttpContext.RequestAborted);
-        return new OkResult();
+        var kq = await feedApi.DeleteOrderAsync(orderCode, HttpContext.RequestAborted);
+        return kq.ThanhCong ? new OkResult() : BadRequest(kq.ThongBao);
     }
 }

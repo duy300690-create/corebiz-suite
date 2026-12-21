@@ -38,8 +38,8 @@ public class SmePartnersModel(
 
     public async Task<IActionResult> OnPostXoaNhaCungCapAsync(string maNcc)
     {
-        await dichVuThuongMai.XoaNhaCungCapAsync(maNcc, HttpContext.RequestAborted);
-        return new OkResult();
+        var kq = await dichVuThuongMai.XoaNhaCungCapAsync(maNcc, HttpContext.RequestAborted);
+        return kq.ThanhCong ? new OkResult() : BadRequest(kq.ThongBao);
     }
 
     public async Task<IActionResult> OnPostLuuKhachHangAsync([FromBody] YeuCauLuuKhachHang yeuCau)
@@ -52,8 +52,8 @@ public class SmePartnersModel(
 
     public async Task<IActionResult> OnPostXoaKhachHangAsync(string maKh)
     {
-        await dichVuPhanPhoi.DeleteCustomerAsync(maKh, HttpContext.RequestAborted);
-        return new OkResult();
+        var kq = await dichVuPhanPhoi.DeleteCustomerAsync(maKh, HttpContext.RequestAborted);
+        return kq.ThanhCong ? new OkResult() : BadRequest(kq.ThongBao);
     }
 
     public async Task<IActionResult> OnPostLuuVanTaiAsync([FromBody] CongTyVanTaiDto duLieu)
@@ -65,8 +65,8 @@ public class SmePartnersModel(
 
     public async Task<IActionResult> OnPostXoaVanTaiAsync(string maVanTai)
     {
-        await dichVuThuongMai.XoaVanTaiAsync(maVanTai, HttpContext.RequestAborted);
-        return new OkResult();
+        var kq = await dichVuThuongMai.XoaVanTaiAsync(maVanTai, HttpContext.RequestAborted);
+        return kq.ThanhCong ? new OkResult() : BadRequest(kq.ThongBao);
     }
 
     public class YeuCauLuuKhachHang { public bool LaCapNhat { get; set; } public FeedCustomerDto DuLieu { get; set; } = new(); }

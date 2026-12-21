@@ -36,8 +36,8 @@ public class SmeUnitsCategoriesModel(
 
     public async Task<IActionResult> OnPostXoaDonViTinhAsync(string maDvt)
     {
-        await dichVuThuongMai.XoaDonViTinhAsync(maDvt, HttpContext.RequestAborted);
-        return new OkResult();
+        var kq = await dichVuThuongMai.XoaDonViTinhAsync(maDvt, HttpContext.RequestAborted);
+        return kq.ThanhCong ? new OkResult() : BadRequest(kq.ThongBao);
     }
 
     public async Task<IActionResult> OnPostLuuLoaiSanPhamAsync([FromBody] LoaiSanPhamDto duLieu)
@@ -50,7 +50,7 @@ public class SmeUnitsCategoriesModel(
 
     public async Task<IActionResult> OnPostXoaLoaiSanPhamAsync(string maLoai)
     {
-        await dichVuThuongMai.XoaLoaiSanPhamAsync(maLoai, HttpContext.RequestAborted);
-        return new OkResult();
+        var kq = await dichVuThuongMai.XoaLoaiSanPhamAsync(maLoai, HttpContext.RequestAborted);
+        return kq.ThanhCong ? new OkResult() : BadRequest(kq.ThongBao);
     }
 }

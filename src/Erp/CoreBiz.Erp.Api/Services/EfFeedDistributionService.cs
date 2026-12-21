@@ -20,12 +20,16 @@ public class EfFeedDistributionService(
 
         var skuPrices = await db.SanPhamThucAn
             .AsNoTracking()
+            .Where(s => s.DangHoatDong)
             .ToDictionaryAsync(s => s.MaSanPham, s => s.GiaVon, StringComparer.OrdinalIgnoreCase, cancellationToken);
 
         var customers = await db.KhachHangPhanPhoi.AsNoTracking().ToListAsync(cancellationToken);
-        var orders = await db.DonBanHang.AsNoTracking().ToListAsync(cancellationToken);
-        var orderLines = await db.ChiTietDonBanHang.AsNoTracking().ToListAsync(cancellationToken);
-        var cods = await db.PhieuThuHoCod.AsNoTracking().ToListAsync(cancellationToken);
+        var orders = await db.DonBanHang.AsNoTracking().Where(o => o.TrangThai != "Đã xóa").ToListAsync(cancellationToken);
+        var activeOrderCodes = orders.Select(o => o.MaDonHang).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var orderLines = (await db.ChiTietDonBanHang.AsNoTracking().ToListAsync(cancellationToken))
+            .Where(ln => activeOrderCodes.Contains(ln.MaDonHang))
+            .ToList();
+        var cods = await db.PhieuThuHoCod.AsNoTracking().Where(c => c.TrangThai != "Đã xóa").ToListAsync(cancellationToken);
         var lockEntity = await db.KhoaKyKeToan.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
 
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -108,6 +112,7 @@ public class EfFeedDistributionService(
     public async Task<IReadOnlyList<FeedSkuDto>> GetSkusAsync(CancellationToken cancellationToken = default)
     {
         return await db.SanPhamThucAn.AsNoTracking()
+            .Where(s => s.DangHoatDong)
             .OrderBy(x => x.MaSanPham)
             .Select(s => ToSkuDto(s))
             .ToListAsync(cancellationToken);
@@ -170,45 +175,48 @@ public class EfFeedDistributionService(
         return ToSkuDto(existing);
     }
 
-    public async Task<bool> DeleteSkuAsync(string sku, CancellationToken cancellationToken = default)
+    public async Task<KetQuaThaoTac> DeleteSkuAsync(string sku, CancellationToken cancellationToken = default)
     {
-        var existing = await db.SanPhamThucAn.FirstOrDefaultAsync(s => s.MaSanPham == sku, cancellationToken);
-        if (existing is null) return false;
+        var existing = await db.SanPhamThucAn.FirstOrDefaultAsync(s => s.MaSanPham == sku && s.DangHoatDong, cancellationToken);
+        if (existing is null)
+            return KetQuaThaoTac.Loi($"Không tìm thấy sản phẩm '{sku}' hoặc sản phẩm đã bị xóa.");
 
-        // Quản lý khóa ngoại & Cascade Delete tường minh trong Transaction ở tầng code
-        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+        var lyDo = new List<string>();
 
-        var affectedOrderCodes = await db.ChiTietDonBanHang
-            .Where(ln => ln.MaSanPham == existing.MaSanPham)
+        var lots = await db.LoTonKho.AsNoTracking()
+            .Where(l => l.MaSanPham == existing.MaSanPham)
+            .Select(l => l.SoLuongBao)
+            .ToListAsync(cancellationToken);
+        if (lots.Count > 0)
+            lyDo.Add($"{lots.Count} lô tồn kho (tổng {lots.Sum()} bao)");
+
+        var activeOrders = db.DonBanHang.AsNoTracking().Where(o => o.TrangThai != "Đã xóa").Select(o => o.MaDonHang);
+        var soDonBan = await db.ChiTietDonBanHang.AsNoTracking()
+            .Where(ln => ln.MaSanPham == existing.MaSanPham && activeOrders.Contains(ln.MaDonHang))
             .Select(ln => ln.MaDonHang)
             .Distinct()
-            .ToListAsync(cancellationToken);
+            .CountAsync(cancellationToken);
+        if (soDonBan > 0)
+            lyDo.Add($"{soDonBan} đơn bán hàng đã đặt");
 
-        await db.LoTonKho.Where(l => l.MaSanPham == existing.MaSanPham).ExecuteDeleteAsync(cancellationToken);
-        await db.ChiTietDonBanHang.Where(ln => ln.MaSanPham == existing.MaSanPham).ExecuteDeleteAsync(cancellationToken);
-        db.SanPhamThucAn.Remove(existing);
+        var activeReceipts = db.PhieuNhapKho.AsNoTracking().Where(p => p.TrangThaiKho != "Đã xóa").Select(p => p.MaPhieuNhap);
+        var soPhieuNhap = await db.ChiTietPhieuNhapKho.AsNoTracking()
+            .Where(ct => ct.MaSanPham == existing.MaSanPham && activeReceipts.Contains(ct.MaPhieuNhap))
+            .Select(ct => ct.MaPhieuNhap)
+            .Distinct()
+            .CountAsync(cancellationToken);
+        if (soPhieuNhap > 0)
+            lyDo.Add($"{soPhieuNhap} phiếu nhập kho");
+
+        if (lyDo.Count > 0)
+            return KetQuaThaoTac.Loi($"Không thể xóa sản phẩm '{existing.TenSanPham}' ({existing.MaSanPham}) vì đang có dữ liệu con liên kết: {string.Join("; ", lyDo)}. Vui lòng xóa các bản ghi liên quan trước.");
+
+        existing.DangHoatDong = false;
         await db.SaveChangesAsync(cancellationToken);
 
-        if (affectedOrderCodes.Count > 0)
-        {
-            var nonEmptyOrderCodes = await db.ChiTietDonBanHang
-                .Where(ln => affectedOrderCodes.Contains(ln.MaDonHang))
-                .Select(ln => ln.MaDonHang)
-                .Distinct()
-                .ToListAsync(cancellationToken);
-
-            var emptyOrderCodes = affectedOrderCodes.Except(nonEmptyOrderCodes, StringComparer.OrdinalIgnoreCase).ToList();
-            if (emptyOrderCodes.Count > 0)
-            {
-                await CascadeDeleteOrdersCoreAsync(emptyOrderCodes, cancellationToken);
-                await db.SaveChangesAsync(cancellationToken);
-            }
-        }
-
-        await tx.CommitAsync(cancellationToken);
-        logger.LogInformation("Đã xóa sản phẩm {MaSanPham} và xóa đồng bộ lô kho, dòng đơn hàng liên quan.", existing.MaSanPham);
-        auditLog.Record("Admin", "Mặt hàng", "Xóa mặt hàng", existing.MaSanPham);
-        return true;
+        logger.LogInformation("Đã xóa mềm sản phẩm {MaSanPham}.", existing.MaSanPham);
+        auditLog.Record("Admin", "Mặt hàng", "Xóa mềm mặt hàng", existing.MaSanPham);
+        return KetQuaThaoTac.Ok($"Đã xóa sản phẩm '{existing.TenSanPham}'.");
     }
 
     public async Task<IReadOnlyList<FeedCustomerDto>> GetCustomersAsync(CancellationToken cancellationToken = default)
@@ -271,35 +279,40 @@ public class EfFeedDistributionService(
         return ToCustomerDto(existing);
     }
 
-    public async Task<bool> DeleteCustomerAsync(string customerCode, CancellationToken cancellationToken = default)
+    public async Task<KetQuaThaoTac> DeleteCustomerAsync(string customerCode, CancellationToken cancellationToken = default)
     {
         var existing = await db.KhachHangPhanPhoi.FirstOrDefaultAsync(c => c.MaKhachHang == customerCode, cancellationToken);
-        if (existing is null) return false;
+        if (existing is null)
+            return KetQuaThaoTac.Loi($"Không tìm thấy khách hàng '{customerCode}'.");
 
-        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+        var lyDo = new List<string>();
+        if (existing.CongNoHienTai > 0)
+            lyDo.Add($"còn công nợ hiện tại {existing.CongNoHienTai:N0} VND");
 
-        var orderCodes = await db.DonBanHang
-            .Where(o => o.MaKhachHang == existing.MaKhachHang)
-            .Select(o => o.MaDonHang)
-            .ToListAsync(cancellationToken);
+        var soDonHang = await db.DonBanHang.AsNoTracking()
+            .CountAsync(o => o.TrangThai != "Đã xóa" && o.MaKhachHang == existing.MaKhachHang, cancellationToken);
+        if (soDonHang > 0)
+            lyDo.Add($"{soDonHang} đơn bán hàng");
 
-        if (orderCodes.Count > 0)
-        {
-            await CascadeDeleteOrdersCoreAsync(orderCodes, cancellationToken);
-        }
+        var soPhieuCod = await db.PhieuThuHoCod.AsNoTracking()
+            .CountAsync(c => c.TrangThai != "Đã xóa" && c.TenKhachHang == existing.TenKhachHang, cancellationToken);
+        if (soPhieuCod > 0)
+            lyDo.Add($"{soPhieuCod} phiếu thu hộ COD");
 
-        await db.PhieuThuHoCod.Where(c => c.TenKhachHang == existing.TenKhachHang).ExecuteDeleteAsync(cancellationToken);
-        await db.HoaDonMuaBan
-            .Where(i => i.MaDoiTac == existing.MaKhachHang || i.TenDoiTac == existing.TenKhachHang)
-            .ExecuteDeleteAsync(cancellationToken);
+        var soHoaDon = await db.HoaDonMuaBan.AsNoTracking()
+            .CountAsync(i => i.MaDoiTac == existing.MaKhachHang || i.TenDoiTac == existing.TenKhachHang, cancellationToken);
+        if (soHoaDon > 0)
+            lyDo.Add($"{soHoaDon} hóa đơn mua bán");
+
+        if (lyDo.Count > 0)
+            return KetQuaThaoTac.Loi($"Không thể xóa khách hàng '{existing.TenKhachHang}' ({existing.MaKhachHang}) vì: {string.Join("; ", lyDo)}. Vui lòng xử lý/xóa các chứng từ con trước.");
 
         db.KhachHangPhanPhoi.Remove(existing);
         await db.SaveChangesAsync(cancellationToken);
-        await tx.CommitAsync(cancellationToken);
 
-        logger.LogInformation("Đã xóa khách hàng {MaKhachHang} và xóa đồng bộ {OrderCount} đơn hàng.", existing.MaKhachHang, orderCodes.Count);
+        logger.LogInformation("Đã xóa khách hàng {MaKhachHang}.", existing.MaKhachHang);
         auditLog.Record("Kế toán", "Khách hàng", "Xóa khách hàng", $"{existing.MaKhachHang} - {existing.TenKhachHang}");
-        return true;
+        return KetQuaThaoTac.Ok($"Đã xóa khách hàng '{existing.TenKhachHang}'.");
     }
 
     public async Task<IReadOnlyList<FeedWarehouseLotDto>> GetWarehouseLotsAsync(CancellationToken cancellationToken = default)
@@ -358,14 +371,18 @@ public class EfFeedDistributionService(
         return ToLotDto(existing);
     }
 
-    public async Task<bool> DeleteLotAsync(string lotCode, CancellationToken cancellationToken = default)
+    public async Task<KetQuaThaoTac> DeleteLotAsync(string lotCode, CancellationToken cancellationToken = default)
     {
         var existing = await db.LoTonKho.FirstOrDefaultAsync(l => l.MaLo == lotCode, cancellationToken);
-        if (existing is null) return false;
+        if (existing is null)
+            return KetQuaThaoTac.Loi($"Không tìm thấy lô tồn kho '{lotCode}'.");
+
+        if (existing.SoLuongBao > 0)
+            return KetQuaThaoTac.Loi($"Không thể xóa lô tồn kho '{existing.MaLo}' ({existing.TenSanPham}) vì vẫn còn tồn {existing.SoLuongBao} bao trong kho. Vui lòng xuất hết hoặc điều chỉnh số lượng về 0 trước.");
 
         db.LoTonKho.Remove(existing);
         await db.SaveChangesAsync(cancellationToken);
-        return true;
+        return KetQuaThaoTac.Ok($"Đã xóa lô tồn kho '{existing.MaLo}'.");
     }
 
     public async Task<int> DeleteLotsByPrefixAsync(string lotCodePrefix, CancellationToken cancellationToken = default)
@@ -418,6 +435,7 @@ public class EfFeedDistributionService(
     public async Task<IReadOnlyList<FeedSalesOrderDto>> GetOrdersAsync(CancellationToken cancellationToken = default)
     {
         var orders = await db.DonBanHang.AsNoTracking()
+            .Where(o => o.TrangThai != "Đã xóa")
             .OrderByDescending(o => o.NgayDatHang)
             .ThenByDescending(o => o.MaDonHang)
             .ToListAsync(cancellationToken);
@@ -530,18 +548,53 @@ public class EfFeedDistributionService(
         return ToOrderDto(existing, lines);
     }
 
-    public async Task<bool> DeleteOrderAsync(string orderCode, CancellationToken cancellationToken = default)
+    public async Task<KetQuaThaoTac> DeleteOrderAsync(string orderCode, CancellationToken cancellationToken = default)
     {
-        var existing = await db.DonBanHang.FirstOrDefaultAsync(o => o.MaDonHang == orderCode, cancellationToken);
-        if (existing is null) return false;
+        var existing = await db.DonBanHang.FirstOrDefaultAsync(o => o.MaDonHang == orderCode && o.TrangThai != "Đã xóa", cancellationToken);
+        if (existing is null)
+            return KetQuaThaoTac.Loi($"Không tìm thấy đơn bán hàng '{orderCode}'.");
 
-        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
-        await CascadeDeleteOrdersCoreAsync([existing.MaDonHang], cancellationToken);
+        var lyDo = new List<string>();
+
+        var khoaKy = await db.KhoaKyKeToan.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+        if (khoaKy is { DaKhoaSo: true } && string.CompareOrdinal(existing.NgayDatHang.ToString("yyyy-MM"), khoaKy.KhoaDenKy) <= 0)
+            lyDo.Add($"kỳ kế toán đã khóa sổ đến tháng {khoaKy.KhoaDenKy}");
+
+        var trangThaiCamXoa = new[] { "Đã duyệt", "Đang giao", "Hoàn tất", "Đã xuất kho", "Đã giao" };
+        if (trangThaiCamXoa.Contains(existing.TrangThai, StringComparer.OrdinalIgnoreCase))
+            lyDo.Add($"đơn hàng đang ở trạng thái '{existing.TrangThai}'");
+
+        var soPhieuCod = await db.PhieuThuHoCod.AsNoTracking()
+            .CountAsync(c => c.TrangThai != "Đã xóa" && c.MaDonHang == existing.MaDonHang, cancellationToken);
+        if (soPhieuCod > 0)
+            lyDo.Add($"đang có {soPhieuCod} phiếu thu hộ COD liên kết");
+
+        var soHoaDon = await db.HoaDonMuaBan.AsNoTracking()
+            .CountAsync(i => i.MaChungTuGoc == existing.MaDonHang, cancellationToken);
+        if (soHoaDon > 0)
+            lyDo.Add($"đã xuất {soHoaDon} hóa đơn mua bán");
+
+        var activeTrips = await db.ChuyenXeGiaoHang.AsNoTracking()
+            .Where(t => t.TrangThai != "Đã xóa" && !string.IsNullOrEmpty(t.DanhSachMaDonHang))
+            .Select(t => new { t.MaChuyenXe, t.DanhSachMaDonHang })
+            .ToListAsync(cancellationToken);
+        var linkedTrips = activeTrips
+            .Where(t => t.DanhSachMaDonHang
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Contains(existing.MaDonHang, StringComparer.OrdinalIgnoreCase))
+            .Select(t => t.MaChuyenXe)
+            .ToList();
+        if (linkedTrips.Count > 0)
+            lyDo.Add($"đang gắn trên chuyến xe {string.Join(", ", linkedTrips)}");
+
+        if (lyDo.Count > 0)
+            return KetQuaThaoTac.Loi($"Không thể xóa đơn bán hàng '{existing.MaDonHang}' vì: {string.Join("; ", lyDo)}. Vui lòng xử lý/gỡ các chứng từ liên quan trước.");
+
+        existing.TrangThai = "Đã xóa";
         await db.SaveChangesAsync(cancellationToken);
-        await tx.CommitAsync(cancellationToken);
 
-        auditLog.Record("Kế toán bán hàng", existing.LoaiDonHang, "Xóa đơn hàng", $"{existing.MaDonHang} - {existing.TenKhachHang}");
-        return true;
+        auditLog.Record("Kế toán bán hàng", existing.LoaiDonHang, "Xóa mềm đơn hàng", $"{existing.MaDonHang} - {existing.TenKhachHang}");
+        return KetQuaThaoTac.Ok($"Đã xóa đơn bán hàng '{existing.MaDonHang}'.");
     }
 
     public async Task<FeedSalesOrderDto?> ApproveOrderAsync(string orderCode, bool approved, string note, CancellationToken cancellationToken = default)
@@ -570,6 +623,7 @@ public class EfFeedDistributionService(
     public async Task<IReadOnlyList<CodCollectionDto>> GetCodCollectionsAsync(CancellationToken cancellationToken = default)
     {
         return await db.PhieuThuHoCod.AsNoTracking()
+            .Where(c => c.TrangThai != "Đã xóa")
             .OrderByDescending(c => c.ThoiGianThu)
             .Select(c => ToCodDto(c))
             .ToListAsync(cancellationToken);
@@ -616,14 +670,23 @@ public class EfFeedDistributionService(
         return ToCodDto(existing);
     }
 
-    public async Task<bool> DeleteCodAsync(string codCode, CancellationToken cancellationToken = default)
+    public async Task<KetQuaThaoTac> DeleteCodAsync(string codCode, CancellationToken cancellationToken = default)
     {
-        var existing = await db.PhieuThuHoCod.FirstOrDefaultAsync(c => c.MaPhieuCod == codCode, cancellationToken);
-        if (existing is null) return false;
+        var existing = await db.PhieuThuHoCod.FirstOrDefaultAsync(c => c.MaPhieuCod == codCode && c.TrangThai != "Đã xóa", cancellationToken);
+        if (existing is null)
+            return KetQuaThaoTac.Loi($"Không tìm thấy phiếu thu hộ COD '{codCode}'.");
 
-        db.PhieuThuHoCod.Remove(existing);
+        if (existing.TrangThai.Contains("xác nhận", StringComparison.OrdinalIgnoreCase) ||
+            existing.TrangThai.Contains("Đã nộp", StringComparison.OrdinalIgnoreCase) ||
+            existing.TrangThai.Contains("Hoàn tất", StringComparison.OrdinalIgnoreCase))
+        {
+            return KetQuaThaoTac.Loi($"Không thể xóa phiếu thu hộ COD '{existing.MaPhieuCod}' vì đang ở trạng thái '{existing.TrangThai}'.");
+        }
+
+        existing.TrangThai = "Đã xóa";
         await db.SaveChangesAsync(cancellationToken);
-        return true;
+        auditLog.Record("Thủ quỹ", "Thu hộ COD", "Xóa mềm phiếu COD", existing.MaPhieuCod);
+        return KetQuaThaoTac.Ok($"Đã xóa phiếu thu hộ COD '{existing.MaPhieuCod}'.");
     }
 
     public async Task<CodCollectionDto?> ConfirmCodReceiptAsync(string codCode, CancellationToken cancellationToken = default)
@@ -640,6 +703,7 @@ public class EfFeedDistributionService(
     public async Task<IReadOnlyList<DispatchTripDto>> GetDispatchTripsAsync(CancellationToken cancellationToken = default)
     {
         return await db.ChuyenXeGiaoHang.AsNoTracking()
+            .Where(t => t.TrangThai != "Đã xóa")
             .OrderByDescending(t => t.NgayGiaoHang)
             .Select(t => ToTripDto(t))
             .ToListAsync(cancellationToken);
@@ -689,14 +753,30 @@ public class EfFeedDistributionService(
         return ToTripDto(existing);
     }
 
-    public async Task<bool> DeleteDispatchTripAsync(string tripCode, CancellationToken cancellationToken = default)
+    public async Task<KetQuaThaoTac> DeleteDispatchTripAsync(string tripCode, CancellationToken cancellationToken = default)
     {
-        var existing = await db.ChuyenXeGiaoHang.FirstOrDefaultAsync(t => t.MaChuyenXe == tripCode, cancellationToken);
-        if (existing is null) return false;
+        var existing = await db.ChuyenXeGiaoHang.FirstOrDefaultAsync(t => t.MaChuyenXe == tripCode && t.TrangThai != "Đã xóa", cancellationToken);
+        if (existing is null)
+            return KetQuaThaoTac.Loi($"Không tìm thấy chuyến xe '{tripCode}'.");
 
-        db.ChuyenXeGiaoHang.Remove(existing);
+        var lyDo = new List<string>();
+        if (existing.DaXacNhanEpod)
+            lyDo.Add("chuyến xe đã xác nhận giao hàng e-POD");
+
+        var trangThaiCamXoa = new[] { "Đang giao", "Hoàn tất", "Đã giao" };
+        if (trangThaiCamXoa.Contains(existing.TrangThai, StringComparer.OrdinalIgnoreCase))
+            lyDo.Add($"chuyến xe đang ở trạng thái '{existing.TrangThai}'");
+
+        if (!string.IsNullOrWhiteSpace(existing.DanhSachMaDonHang))
+            lyDo.Add($"đang gắn các đơn hàng ({existing.DanhSachMaDonHang})");
+
+        if (lyDo.Count > 0)
+            return KetQuaThaoTac.Loi($"Không thể xóa chuyến xe '{existing.MaChuyenXe}' vì: {string.Join("; ", lyDo)}. Vui lòng gỡ đơn hàng hoặc kiểm tra lại trạng thái chuyến xe trước.");
+
+        existing.TrangThai = "Đã xóa";
         await db.SaveChangesAsync(cancellationToken);
-        return true;
+        auditLog.Record("Điều vận", "Chuyến xe giao hàng", "Xóa mềm chuyến xe", existing.MaChuyenXe);
+        return KetQuaThaoTac.Ok($"Đã xóa chuyến xe '{existing.MaChuyenXe}'.");
     }
 
     public async Task<DispatchTripDto?> ConfirmEpodAsync(string tripCode, CancellationToken cancellationToken = default)

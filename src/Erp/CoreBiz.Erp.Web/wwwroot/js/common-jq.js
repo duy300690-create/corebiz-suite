@@ -13,6 +13,34 @@ function layTokenBaoMat() {
     return $('input[name="__RequestVerificationToken"]').first().val() || '';
 }
 
+// Trích xuất nội dung lỗi chi tiết từ response của Server (hỗ trợ JSON { message/detail/title } hoặc text thuần)
+function trichXuatThongBaoLoi(xhr, macDinh) {
+    if (xhr && xhr.responseJSON) {
+        const j = xhr.responseJSON;
+        if (j.message) return j.message;
+        if (j.detail) return j.detail;
+        if (j.title) return j.title;
+    }
+    const raw = (xhr && xhr.responseText ? String(xhr.responseText).trim() : '');
+    if (raw) {
+        if (raw.startsWith('{')) {
+            try {
+                const parsed = JSON.parse(raw);
+                if (parsed.message) return parsed.message;
+                if (parsed.detail) return parsed.detail;
+                if (parsed.title) return parsed.title;
+            } catch {
+                // Giữ nguyên raw nếu không parse được
+            }
+        }
+        if (!raw.startsWith('<!DOCTYPE') && !raw.startsWith('<html')) {
+            return raw.replace(/^"|"$/g, '');
+        }
+    }
+    if (xhr && xhr.status === 0) return 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng hoặc trạng thái API.';
+    return (macDinh || 'Lỗi xử lý yêu cầu') + (xhr && xhr.status ? ' (HTTP ' + xhr.status + ')' : '');
+}
+
 // Gọi GET lấy dữ liệu JSON từ Server
 // VD: goiGet('/FeedMaster?handler=Check', { ma: 'SP01' }, function(kq) { anHien('#oNhap', kq.isHidden); });
 function goiGet(url, thamSo, khiThanhCong, tuyChon) {
@@ -38,7 +66,7 @@ function goiGet(url, thamSo, khiThanhCong, tuyChon) {
             }
         },
         error: function (xhr) {
-            thongBaoPopup(lang.errorTitle || 'Có lỗi xảy ra', xhr.responseText || 'Không thể tải dữ liệu', 'error');
+            thongBaoPopup(lang.errorTitle || 'Có lỗi xảy ra', trichXuatThongBaoLoi(xhr, 'Không thể tải dữ liệu'), 'error');
         }
     });
 }
@@ -65,7 +93,7 @@ function goiPostJson(url, duLieu, khiThanhCong, tuyChon) {
             }
         },
         error: function (xhr) {
-            thongBaoPopup(lang.errorTitle || 'Có lỗi xảy ra', xhr.responseText || 'Lỗi xử lý dữ liệu', 'error');
+            thongBaoPopup(lang.errorTitle || 'Có lỗi xảy ra', trichXuatThongBaoLoi(xhr, 'Lỗi xử lý dữ liệu'), 'error');
         }
     });
 }
@@ -90,7 +118,7 @@ function goiPost(url, khiThanhCong, tuyChon) {
             }
         },
         error: function (xhr) {
-            thongBaoPopup(lang.errorTitle || 'Có lỗi xảy ra', xhr.responseText || 'Lỗi xử lý yêu cầu', 'error');
+            thongBaoPopup(lang.errorTitle || 'Có lỗi xảy ra', trichXuatThongBaoLoi(xhr, 'Lỗi xử lý yêu cầu'), 'error');
         }
     });
 }

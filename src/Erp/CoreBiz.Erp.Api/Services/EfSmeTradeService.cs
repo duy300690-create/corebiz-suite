@@ -14,6 +14,7 @@ public class EfSmeTradeService(
     public async Task<IReadOnlyList<DonViTinhDto>> LayDanhSachDonViTinhAsync(CancellationToken cancellationToken = default)
     {
         return await db.DonViTinh.AsNoTracking()
+            .Where(u => u.DangHoatDong)
             .OrderByDescending(u => u.LaDvtCoSo)
             .ThenBy(u => u.MaDvt)
             .Select(u => new DonViTinhDto
@@ -61,25 +62,41 @@ public class EfSmeTradeService(
         return duLieu;
     }
 
-    public async Task<bool> XoaDonViTinhAsync(string maDvt, CancellationToken cancellationToken = default)
+    public async Task<KetQuaThaoTac> XoaDonViTinhAsync(string maDvt, CancellationToken cancellationToken = default)
     {
-        var muc = await db.DonViTinh.FirstOrDefaultAsync(x => x.MaDvt == maDvt, cancellationToken);
-        if (muc is null || muc.LaDvtCoSo) return false;
+        var muc = await db.DonViTinh.FirstOrDefaultAsync(x => x.MaDvt == maDvt && x.DangHoatDong, cancellationToken);
+        if (muc is null)
+            return KetQuaThaoTac.Loi($"Không tìm thấy đơn vị tính '{maDvt}'.");
 
-        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.LoaiSanPham
-            .Where(c => c.DvtMacDinh == muc.MaDvt)
-            .ExecuteUpdateAsync(s => s.SetProperty(c => c.DvtMacDinh, muc.MaDvtCoSo), cancellationToken);
+        if (muc.LaDvtCoSo)
+            return KetQuaThaoTac.Loi($"Không thể xóa đơn vị tính cơ sở chuẩn '{muc.MaDvt} ({muc.TenDvt})'.");
 
-        db.DonViTinh.Remove(muc);
+        var lyDo = new List<string>();
+        var soLoaiSp = await db.LoaiSanPham.AsNoTracking()
+            .CountAsync(c => c.DangHoatDong && c.DvtMacDinh == muc.MaDvt, cancellationToken);
+        if (soLoaiSp > 0) lyDo.Add($"{soLoaiSp} loại sản phẩm");
+
+        var soSanPham = await db.SanPhamThucAn.AsNoTracking()
+            .CountAsync(s => s.DangHoatDong && (s.DonViTinh == muc.MaDvt || s.DonViTinh == muc.TenDvt || s.MaDvtCoSo == muc.MaDvt), cancellationToken);
+        if (soSanPham > 0) lyDo.Add($"{soSanPham} sản phẩm");
+
+        var dsPhieuNhapConHieuLuc = db.PhieuNhapKho.AsNoTracking().Where(p => p.TrangThaiKho != "Đã xóa").Select(p => p.MaPhieuNhap);
+        var soChiTietNhap = await db.ChiTietPhieuNhapKho.AsNoTracking()
+            .CountAsync(ct => dsPhieuNhapConHieuLuc.Contains(ct.MaPhieuNhap) && (ct.DvtGiaoDich == muc.MaDvt || ct.DvtCoSo == muc.MaDvt), cancellationToken);
+        if (soChiTietNhap > 0) lyDo.Add($"{soChiTietNhap} dòng phiếu nhập kho");
+
+        if (lyDo.Count > 0)
+            return KetQuaThaoTac.Loi($"Không thể xóa đơn vị tính '{muc.MaDvt} ({muc.TenDvt})' vì đang được sử dụng trong: {string.Join(", ", lyDo)}. Vui lòng gỡ hoặc xóa dữ liệu con trước.");
+
+        muc.DangHoatDong = false;
         await db.SaveChangesAsync(cancellationToken);
-        await tx.CommitAsync(cancellationToken);
-        return true;
+        return KetQuaThaoTac.Ok($"Đã xóa đơn vị tính '{muc.MaDvt}'.");
     }
 
     public async Task<IReadOnlyList<LoaiSanPhamDto>> LayDanhSachLoaiSanPhamAsync(CancellationToken cancellationToken = default)
     {
         return await db.LoaiSanPham.AsNoTracking()
+            .Where(c => c.DangHoatDong)
             .OrderBy(c => c.MaLoai)
             .Select(c => new LoaiSanPhamDto
             {
@@ -120,19 +137,33 @@ public class EfSmeTradeService(
         return duLieu;
     }
 
-    public async Task<bool> XoaLoaiSanPhamAsync(string maLoai, CancellationToken cancellationToken = default)
+    public async Task<KetQuaThaoTac> XoaLoaiSanPhamAsync(string maLoai, CancellationToken cancellationToken = default)
     {
-        var muc = await db.LoaiSanPham.FirstOrDefaultAsync(x => x.MaLoai == maLoai, cancellationToken);
-        if (muc is null) return false;
+        var muc = await db.LoaiSanPham.FirstOrDefaultAsync(x => x.MaLoai == maLoai && x.DangHoatDong, cancellationToken);
+        if (muc is null)
+            return KetQuaThaoTac.Loi($"Không tìm thấy loại sản phẩm '{maLoai}'.");
 
-        db.LoaiSanPham.Remove(muc);
+        var dsSp = await db.SanPhamThucAn.AsNoTracking()
+            .Where(s => s.DangHoatDong && s.MaLoai == muc.MaLoai)
+            .Select(s => s.MaSanPham)
+            .ToListAsync(cancellationToken);
+
+        if (dsSp.Count > 0)
+        {
+            var mau = string.Join(", ", dsSp.Take(3));
+            var them = dsSp.Count > 3 ? ", ..." : string.Empty;
+            return KetQuaThaoTac.Loi($"Không thể xóa loại sản phẩm '{muc.TenLoai}' ({muc.MaLoai}) vì đang có {dsSp.Count} sản phẩm thuộc loại này ({mau}{them}). Vui lòng xóa hoặc chuyển loại các sản phẩm trước.");
+        }
+
+        muc.DangHoatDong = false;
         await db.SaveChangesAsync(cancellationToken);
-        return true;
+        return KetQuaThaoTac.Ok($"Đã xóa loại sản phẩm '{muc.TenLoai}'.");
     }
 
     public async Task<IReadOnlyList<NhaCungCapDto>> LayDanhSachNhaCungCapAsync(CancellationToken cancellationToken = default)
     {
         return await db.NhaCungCap.AsNoTracking()
+            .Where(s => s.DangHoatDong)
             .OrderBy(s => s.MaNcc)
             .Select(s => new NhaCungCapDto
             {
@@ -169,6 +200,7 @@ public class EfSmeTradeService(
             hienCo.NgayHetHanHopDong = exp;
             hienCo.NoPhaiTra = duLieu.NoPhaiTra;
             hienCo.GhiChu = duLieu.GhiChu.Trim();
+            hienCo.DangHoatDong = true;
         }
         else
         {
@@ -193,45 +225,39 @@ public class EfSmeTradeService(
         return duLieu;
     }
 
-    public async Task<bool> XoaNhaCungCapAsync(string maNcc, CancellationToken cancellationToken = default)
+    public async Task<KetQuaThaoTac> XoaNhaCungCapAsync(string maNcc, CancellationToken cancellationToken = default)
     {
-        var muc = await db.NhaCungCap.FirstOrDefaultAsync(x => x.MaNcc == maNcc, cancellationToken);
-        if (muc is null) return false;
+        var muc = await db.NhaCungCap.FirstOrDefaultAsync(x => x.MaNcc == maNcc && x.DangHoatDong, cancellationToken);
+        if (muc is null)
+            return KetQuaThaoTac.Loi($"Không tìm thấy nhà cung cấp '{maNcc}'.");
 
-        // Xóa đồng bộ cha - con tường minh trong Transaction ở tầng code
-        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+        var lyDo = new List<string>();
+        if (muc.NoPhaiTra > 0)
+            lyDo.Add($"còn công nợ phải trả {muc.NoPhaiTra:N0} VND");
 
-        var dsMaPhieu = await db.PhieuNhapKho
-            .Where(p => p.MaNcc == muc.MaNcc)
-            .Select(p => p.MaPhieuNhap)
-            .ToListAsync(cancellationToken);
+        var soPhieuNhap = await db.PhieuNhapKho.AsNoTracking()
+            .CountAsync(p => p.TrangThaiKho != "Đã xóa" && p.MaNcc == muc.MaNcc, cancellationToken);
+        if (soPhieuNhap > 0)
+            lyDo.Add($"{soPhieuNhap} phiếu nhập kho");
 
-        if (dsMaPhieu.Count > 0)
-        {
-            await db.ChiTietPhieuNhapKho.Where(ct => dsMaPhieu.Contains(ct.MaPhieuNhap)).ExecuteDeleteAsync(cancellationToken);
-            await db.PhieuNhapKho.Where(p => dsMaPhieu.Contains(p.MaPhieuNhap)).ExecuteDeleteAsync(cancellationToken);
-        }
+        var soHoaDon = await db.HoaDonMuaBan.AsNoTracking()
+            .CountAsync(h => h.MaDoiTac == muc.MaNcc || h.TenDoiTac == muc.TenCongTy, cancellationToken);
+        if (soHoaDon > 0)
+            lyDo.Add($"{soHoaDon} hóa đơn mua bán");
 
-        await db.HoaDonMuaBan
-            .Where(h => h.MaDoiTac == muc.MaNcc || dsMaPhieu.Contains(h.MaChungTuGoc))
-            .ExecuteDeleteAsync(cancellationToken);
+        if (lyDo.Count > 0)
+            return KetQuaThaoTac.Loi($"Không thể xóa nhà cung cấp '{muc.TenCongTy}' ({muc.MaNcc}) vì: {string.Join("; ", lyDo)}. Vui lòng xử lý/xóa các chứng từ con trước.");
 
-        db.NhaCungCap.Remove(muc);
+        muc.DangHoatDong = false;
         await db.SaveChangesAsync(cancellationToken);
-
-        foreach (var maPhieu in dsMaPhieu)
-        {
-            await dichVuKhoPhanPhoi.DeleteLotsByPrefixAsync($"LOT-{maPhieu}-", cancellationToken);
-        }
-
-        await tx.CommitAsync(cancellationToken);
-        logger.LogInformation("Đã xóa NCC {MaNcc} và xóa đồng bộ {PhieuCount} phiếu nhập.", muc.MaNcc, dsMaPhieu.Count);
-        return true;
+        logger.LogInformation("Đã xóa mềm NCC {MaNcc}.", muc.MaNcc);
+        return KetQuaThaoTac.Ok($"Đã xóa nhà cung cấp '{muc.TenCongTy}'.");
     }
 
     public async Task<IReadOnlyList<CongTyVanTaiDto>> LayDanhSachVanTaiAsync(CancellationToken cancellationToken = default)
     {
         return await db.CongTyVanTai.AsNoTracking()
+            .Where(v => v.DangHoatDong)
             .OrderBy(v => v.MaVanTai)
             .Select(v => new CongTyVanTaiDto
             {
@@ -267,6 +293,7 @@ public class EfSmeTradeService(
             hienCo.SoHopDong = duLieu.SoHopDong.Trim();
             hienCo.CuocMacDinh = duLieu.CuocMacDinh;
             hienCo.GhiChu = duLieu.GhiChu.Trim();
+            hienCo.DangHoatDong = true;
         }
         else
         {
@@ -291,27 +318,43 @@ public class EfSmeTradeService(
         return duLieu;
     }
 
-    public async Task<bool> XoaVanTaiAsync(string maVanTai, CancellationToken cancellationToken = default)
+    public async Task<KetQuaThaoTac> XoaVanTaiAsync(string maVanTai, CancellationToken cancellationToken = default)
     {
-        var muc = await db.CongTyVanTai.FirstOrDefaultAsync(x => x.MaVanTai == maVanTai, cancellationToken);
-        if (muc is null) return false;
+        var muc = await db.CongTyVanTai.FirstOrDefaultAsync(x => x.MaVanTai == maVanTai && x.DangHoatDong, cancellationToken);
+        if (muc is null)
+            return KetQuaThaoTac.Loi($"Không tìm thấy đơn vị vận tải '{maVanTai}'.");
 
-        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.PhieuNhapKho
-            .Where(p => p.MaVanTai == muc.MaVanTai)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(p => p.MaVanTai, string.Empty)
-                .SetProperty(p => p.TenVanTai, "(Đã xóa đơn vị vận tải)"), cancellationToken);
+        var lyDo = new List<string>();
+        var soPhieuNhap = await db.PhieuNhapKho.AsNoTracking()
+            .CountAsync(p => p.TrangThaiKho != "Đã xóa" && p.MaVanTai == muc.MaVanTai, cancellationToken);
+        if (soPhieuNhap > 0)
+            lyDo.Add($"{soPhieuNhap} phiếu nhập kho");
 
-        db.CongTyVanTai.Remove(muc);
+        var soHoaDon = await db.HoaDonMuaBan.AsNoTracking()
+            .CountAsync(h => h.TenVanTai == muc.TenCongTy, cancellationToken);
+        if (soHoaDon > 0)
+            lyDo.Add($"{soHoaDon} hóa đơn mua bán");
+
+        if (!string.IsNullOrWhiteSpace(muc.TenTaiXe))
+        {
+            var soChuyenXe = await db.ChuyenXeGiaoHang.AsNoTracking()
+                .CountAsync(t => t.TrangThai != "Đã xóa" && t.TenTaiXe == muc.TenTaiXe, cancellationToken);
+            if (soChuyenXe > 0)
+                lyDo.Add($"{soChuyenXe} chuyến xe giao hàng");
+        }
+
+        if (lyDo.Count > 0)
+            return KetQuaThaoTac.Loi($"Không thể xóa đơn vị vận tải '{muc.TenCongTy}' ({muc.MaVanTai}) vì đang gắn với: {string.Join("; ", lyDo)}. Vui lòng gỡ hoặc xóa các chứng từ liên quan trước.");
+
+        muc.DangHoatDong = false;
         await db.SaveChangesAsync(cancellationToken);
-        await tx.CommitAsync(cancellationToken);
-        return true;
+        return KetQuaThaoTac.Ok($"Đã xóa đơn vị vận tải '{muc.TenCongTy}'.");
     }
 
     public async Task<IReadOnlyList<PhieuNhapKhoDto>> LayDanhSachPhieuNhapAsync(CancellationToken cancellationToken = default)
     {
         var list = await db.PhieuNhapKho.AsNoTracking()
+            .Where(p => p.TrangThaiKho != "Đã xóa")
             .OrderByDescending(p => p.NgayNhap)
             .ToListAsync(cancellationToken);
 
@@ -433,31 +476,40 @@ public class EfSmeTradeService(
         return duLieu;
     }
 
-    public async Task<bool> XoaPhieuNhapKhoAsync(string maPhieuNhap, CancellationToken cancellationToken = default)
+    public async Task<KetQuaThaoTac> XoaPhieuNhapKhoAsync(string maPhieuNhap, CancellationToken cancellationToken = default)
     {
-        var muc = await db.PhieuNhapKho.FirstOrDefaultAsync(x => x.MaPhieuNhap == maPhieuNhap, cancellationToken);
-        if (muc is null) return false;
+        var muc = await db.PhieuNhapKho.FirstOrDefaultAsync(x => x.MaPhieuNhap == maPhieuNhap && x.TrangThaiKho != "Đã xóa", cancellationToken);
+        if (muc is null)
+            return KetQuaThaoTac.Loi($"Không tìm thấy phiếu nhập kho '{maPhieuNhap}'.");
 
-        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
-        var lines = await db.ChiTietPhieuNhapKho.AsNoTracking()
-            .Where(ct => ct.MaPhieuNhap == muc.MaPhieuNhap)
+        var lyDo = new List<string>();
+
+        var khoaKy = await db.KhoaKyKeToan.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+        if (khoaKy is { DaKhoaSo: true } && string.CompareOrdinal(muc.NgayNhap.ToString("yyyy-MM"), khoaKy.KhoaDenKy) <= 0)
+            lyDo.Add($"kỳ kế toán đã khóa sổ đến tháng {khoaKy.KhoaDenKy}");
+
+        if (!string.Equals(muc.TrangThaiThanhToan, "Chưa thanh toán", StringComparison.OrdinalIgnoreCase))
+            lyDo.Add($"phiếu đang ở trạng thái '{muc.TrangThaiThanhToan}'");
+
+        var soHoaDon = await db.HoaDonMuaBan.AsNoTracking()
+            .CountAsync(h => h.MaChungTuGoc == muc.MaPhieuNhap || (!string.IsNullOrWhiteSpace(muc.SoHoaDon) && h.SoHoaDon == muc.SoHoaDon), cancellationToken);
+        if (soHoaDon > 0)
+            lyDo.Add($"đã phát sinh {soHoaDon} hóa đơn liên quan");
+
+        var prefixLo = $"LOT-{muc.MaPhieuNhap}-";
+        var dsLoCon = await db.LoTonKho.AsNoTracking()
+            .Where(l => EF.Functions.ILike(l.MaLo, $"{prefixLo}%"))
+            .Select(l => l.SoLuongBao)
             .ToListAsync(cancellationToken);
-        var tongTienHang = lines.Sum(l => Math.Round(l.SoLuongGiaoDich * l.DonGiaVnd, 0));
+        if (dsLoCon.Count > 0)
+            lyDo.Add($"đang có {dsLoCon.Count} lô tồn kho liên kết (tổng {dsLoCon.Sum()} bao)");
 
-        await db.ChiTietPhieuNhapKho.Where(ct => ct.MaPhieuNhap == muc.MaPhieuNhap).ExecuteDeleteAsync(cancellationToken);
-        await db.HoaDonMuaBan
-            .Where(h => h.MaChungTuGoc == muc.MaPhieuNhap || h.SoHoaDon == muc.SoHoaDon)
-            .ExecuteDeleteAsync(cancellationToken);
-        db.PhieuNhapKho.Remove(muc);
+        if (lyDo.Count > 0)
+            return KetQuaThaoTac.Loi($"Không thể xóa phiếu nhập kho '{muc.MaPhieuNhap}' vì: {string.Join("; ", lyDo)}. Vui lòng xử lý/xóa hóa đơn và lô tồn kho liên quan trước.");
 
-        var nhaCungCap = await db.NhaCungCap.FirstOrDefaultAsync(s => s.MaNcc == muc.MaNcc, cancellationToken);
-        if (nhaCungCap is not null)
-            nhaCungCap.NoPhaiTra = Math.Max(0m, nhaCungCap.NoPhaiTra - tongTienHang);
-
+        muc.TrangThaiKho = "Đã xóa";
         await db.SaveChangesAsync(cancellationToken);
-        await dichVuKhoPhanPhoi.DeleteLotsByPrefixAsync($"LOT-{muc.MaPhieuNhap}-", cancellationToken);
-        await tx.CommitAsync(cancellationToken);
-        return true;
+        return KetQuaThaoTac.Ok($"Đã xóa phiếu nhập kho '{muc.MaPhieuNhap}'.");
     }
 
     public async Task<IReadOnlyList<HoaDonMuaBanDto>> LayDanhSachHoaDonAsync(CancellationToken cancellationToken = default)

@@ -284,39 +284,21 @@ public class FeedDistributionService(
         return Task.FromResult<FeedSkuDto?>(existing);
     }
 
-    public async Task<bool> DeleteSkuAsync(string sku, CancellationToken cancellationToken = default)
+    public Task<KetQuaThaoTac> DeleteSkuAsync(string sku, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        FeedSkuDto? existing;
-        int removedLots;
-        List<string> removedOrderCodes = [];
-
         lock (_sync)
         {
-            existing = _skus.FirstOrDefault(s => s.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return false;
+            var existing = _skus.FirstOrDefault(s => s.Sku.Equals(sku, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult(KetQuaThaoTac.Loi($"Không tìm thấy sản phẩm '{sku}'."));
+
+            var lotsCount = _lots.Count(l => l.Sku.Equals(existing.Sku, StringComparison.OrdinalIgnoreCase));
+            if (lotsCount > 0) return Task.FromResult(KetQuaThaoTac.Loi($"Không thể xóa sản phẩm '{existing.Name}' vì còn {lotsCount} lô tồn kho."));
 
             _skus.Remove(existing);
-            removedLots = _lots.RemoveAll(l => l.Sku.Equals(existing.Sku, StringComparison.OrdinalIgnoreCase));
-
-            foreach (var order in _orders)
-            {
-                order.Lines.RemoveAll(line => line.Sku.Equals(existing.Sku, StringComparison.OrdinalIgnoreCase));
-            }
-
-            var emptyOrders = _orders.Where(o => o.Lines.Count == 0).ToList();
-            foreach (var emptyOrder in emptyOrders)
-            {
-                _orders.Remove(emptyOrder);
-                removedOrderCodes.Add(emptyOrder.OrderCode);
-                CleanupOrderChildrenLocked(emptyOrder.OrderCode);
-            }
+            logger.LogInformation("Đã xóa SKU {Sku}.", existing.Sku);
+            return Task.FromResult(KetQuaThaoTac.Ok());
         }
-
-        await CascadeDeleteSmeInvoicesForOrdersAsync(removedOrderCodes, cancellationToken);
-        logger.LogInformation("Đã xóa SKU {Sku} và cascade {RemovedLots} lô kho, {RemovedOrders} đơn hàng trống.", existing.Sku, removedLots, removedOrderCodes.Count);
-        auditLog.Record("Admin", "Mặt hàng", "Xóa mặt hàng", $"{existing.Sku} (đã xóa đồng bộ {removedLots} lô kho, {removedOrderCodes.Count} đơn hàng)");
-        return true;
     }
 
     public Task<IReadOnlyList<FeedCustomerDto>> GetCustomersAsync(CancellationToken cancellationToken = default)
@@ -362,44 +344,20 @@ public class FeedDistributionService(
         return Task.FromResult<FeedCustomerDto?>(existing);
     }
 
-    public async Task<bool> DeleteCustomerAsync(string customerCode, CancellationToken cancellationToken = default)
+    public Task<KetQuaThaoTac> DeleteCustomerAsync(string customerCode, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        FeedCustomerDto? existing;
-        List<string> removedOrderCodes;
-        int removedCods;
-
         lock (_sync)
         {
-            existing = _customers.FirstOrDefault(c => c.CustomerCode.Equals(customerCode, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return false;
+            var existing = _customers.FirstOrDefault(c => c.CustomerCode.Equals(customerCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult(KetQuaThaoTac.Loi($"Không tìm thấy khách hàng '{customerCode}'."));
+
+            var orderCount = _orders.Count(o => o.CustomerCode.Equals(existing.CustomerCode, StringComparison.OrdinalIgnoreCase));
+            if (orderCount > 0) return Task.FromResult(KetQuaThaoTac.Loi($"Không thể xóa khách hàng '{existing.Name}' vì đang có {orderCount} đơn bán hàng."));
 
             _customers.Remove(existing);
-
-            var customerOrders = _orders
-                .Where(o => o.CustomerCode.Equals(existing.CustomerCode, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            removedOrderCodes = customerOrders.Select(o => o.OrderCode).ToList();
-
-            foreach (var order in customerOrders)
-            {
-                _orders.Remove(order);
-                CleanupOrderChildrenLocked(order.OrderCode);
-            }
-
-            removedCods = _cods.RemoveAll(c => c.CustomerName.Equals(existing.Name, StringComparison.OrdinalIgnoreCase));
+            return Task.FromResult(KetQuaThaoTac.Ok());
         }
-
-        await CascadeDeleteSmeInvoicesForOrdersAsync(removedOrderCodes, cancellationToken);
-        var smeService = serviceProvider.GetService<ISmeTradeService>();
-        if (smeService is not null)
-        {
-            await smeService.XoaHoaDonTheoChungTuHoacDoiTacAsync(null, existing.CustomerCode, existing.Name, cancellationToken);
-        }
-
-        logger.LogInformation("Đã xóa khách hàng {CustomerCode} và cascade {OrderCount} đơn hàng, {CodCount} phiếu COD.", existing.CustomerCode, removedOrderCodes.Count, removedCods);
-        auditLog.Record("Kế toán", "Khách hàng", "Xóa khách hàng", $"{existing.CustomerCode} - {existing.Name} (đã xóa đồng bộ {removedOrderCodes.Count} đơn hàng)");
-        return true;
     }
 
     public Task<IReadOnlyList<FeedWarehouseLotDto>> GetWarehouseLotsAsync(CancellationToken cancellationToken = default)
@@ -448,15 +406,16 @@ public class FeedDistributionService(
         }
     }
 
-    public Task<bool> DeleteLotAsync(string lotCode, CancellationToken cancellationToken = default)
+    public Task<KetQuaThaoTac> DeleteLotAsync(string lotCode, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var existing = _lots.FirstOrDefault(l => l.LotCode.Equals(lotCode, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return Task.FromResult(false);
+            if (existing is null) return Task.FromResult(KetQuaThaoTac.Loi($"Không tìm thấy lô tồn kho '{lotCode}'."));
+            if (existing.QuantityBags > 0) return Task.FromResult(KetQuaThaoTac.Loi($"Không thể xóa lô '{existing.LotCode}' vì vẫn còn tồn {existing.QuantityBags} bao."));
             _lots.Remove(existing);
-            return Task.FromResult(true);
+            return Task.FromResult(KetQuaThaoTac.Ok());
         }
     }
 
@@ -582,22 +541,16 @@ public class FeedDistributionService(
         }
     }
 
-    public async Task<bool> DeleteOrderAsync(string orderCode, CancellationToken cancellationToken = default)
+    public Task<KetQuaThaoTac> DeleteOrderAsync(string orderCode, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        FeedSalesOrderDto? existing;
         lock (_sync)
         {
-            existing = _orders.FirstOrDefault(o => o.OrderCode.Equals(orderCode, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return false;
-
+            var existing = _orders.FirstOrDefault(o => o.OrderCode.Equals(orderCode, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) return Task.FromResult(KetQuaThaoTac.Loi($"Không tìm thấy đơn bán hàng '{orderCode}'."));
             _orders.Remove(existing);
-            CleanupOrderChildrenLocked(existing.OrderCode);
+            return Task.FromResult(KetQuaThaoTac.Ok());
         }
-
-        await CascadeDeleteSmeInvoicesForOrdersAsync([existing.OrderCode], cancellationToken);
-        auditLog.Record("Kế toán bán hàng", existing.OrderType, "Xóa đơn hàng", $"{existing.OrderCode} - {existing.CustomerName}");
-        return true;
     }
 
     public Task<FeedSalesOrderDto?> ApproveOrderAsync(string orderCode, bool approved, string note, CancellationToken cancellationToken = default)
@@ -663,15 +616,15 @@ public class FeedDistributionService(
         }
     }
 
-    public Task<bool> DeleteCodAsync(string codCode, CancellationToken cancellationToken = default)
+    public Task<KetQuaThaoTac> DeleteCodAsync(string codCode, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var existing = _cods.FirstOrDefault(c => c.CodCode.Equals(codCode, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return Task.FromResult(false);
+            if (existing is null) return Task.FromResult(KetQuaThaoTac.Loi($"Không tìm thấy phiếu COD '{codCode}'."));
             _cods.Remove(existing);
-            return Task.FromResult(true);
+            return Task.FromResult(KetQuaThaoTac.Ok());
         }
     }
 
@@ -730,15 +683,15 @@ public class FeedDistributionService(
         }
     }
 
-    public Task<bool> DeleteDispatchTripAsync(string tripCode, CancellationToken cancellationToken = default)
+    public Task<KetQuaThaoTac> DeleteDispatchTripAsync(string tripCode, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         lock (_sync)
         {
             var existing = _trips.FirstOrDefault(t => t.TripCode.Equals(tripCode, StringComparison.OrdinalIgnoreCase));
-            if (existing is null) return Task.FromResult(false);
+            if (existing is null) return Task.FromResult(KetQuaThaoTac.Loi($"Không tìm thấy chuyến xe '{tripCode}'."));
             _trips.Remove(existing);
-            return Task.FromResult(true);
+            return Task.FromResult(KetQuaThaoTac.Ok());
         }
     }
 

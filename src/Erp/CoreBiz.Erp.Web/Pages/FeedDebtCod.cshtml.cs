@@ -35,8 +35,8 @@ public class FeedDebtCodModel(FeedErpApiService feedApi, ILogger<FeedDebtCodMode
 
     public async Task<IActionResult> OnPostDeleteCodAsync(string codCode)
     {
-        await feedApi.DeleteCodAsync(codCode, HttpContext.RequestAborted);
-        return new OkResult();
+        var kq = await feedApi.DeleteCodAsync(codCode, HttpContext.RequestAborted);
+        return kq.ThanhCong ? new OkResult() : BadRequest(kq.ThongBao);
     }
 
     public async Task<IActionResult> OnPostConfirmCodAsync(string codCode)

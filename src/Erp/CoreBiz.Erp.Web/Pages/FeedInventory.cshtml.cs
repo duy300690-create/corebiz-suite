@@ -33,8 +33,8 @@ public class FeedInventoryModel(FeedErpApiService feedApi, ILogger<FeedInventory
 
     public async Task<IActionResult> OnPostDeleteLotAsync(string lotCode)
     {
-        await feedApi.DeleteLotAsync(lotCode, HttpContext.RequestAborted);
-        return new OkResult();
+        var kq = await feedApi.DeleteLotAsync(lotCode, HttpContext.RequestAborted);
+        return kq.ThanhCong ? new OkResult() : BadRequest(kq.ThongBao);
     }
 
     public async Task<IActionResult> OnPostRepackAsync([FromBody] RepackDamagedRequest req)

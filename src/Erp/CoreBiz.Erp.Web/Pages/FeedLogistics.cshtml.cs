@@ -28,8 +28,8 @@ public class FeedLogisticsModel(FeedErpApiService feedApi, ILogger<FeedLogistics
 
     public async Task<IActionResult> OnPostDeleteTripAsync(string tripCode)
     {
-        await feedApi.DeleteDispatchAsync(tripCode, HttpContext.RequestAborted);
-        return new OkResult();
+        var kq = await feedApi.DeleteDispatchAsync(tripCode, HttpContext.RequestAborted);
+        return kq.ThanhCong ? new OkResult() : BadRequest(kq.ThongBao);
     }
 
     public async Task<IActionResult> OnPostConfirmEpodAsync(string tripCode)

@@ -44,7 +44,7 @@ public class SmeInboundModel(
 
     public async Task<IActionResult> OnPostXoaPhieuNhapAsync(string maPhieu)
     {
-        await dichVuThuongMai.XoaPhieuNhapKhoAsync(maPhieu, HttpContext.RequestAborted);
-        return new OkResult();
+        var kq = await dichVuThuongMai.XoaPhieuNhapKhoAsync(maPhieu, HttpContext.RequestAborted);
+        return kq.ThanhCong ? new OkResult() : BadRequest(kq.ThongBao);
     }
 }

@@ -37,7 +37,7 @@ description: Quy tắc dự án .NET và quy trình làm việc với AI Agent
 - Tránh lỗi **N+1 Query**: chủ động dùng `Include`, projection (`Select` thẳng sang DTO), hoặc gom truy vấn theo lô (`Where(x => ids.Contains(x.Id))`).
 - Các thao tác ghi dữ liệu liên quan nhiều bảng bắt buộc bọc trong **Transaction** và rollback đầy đủ khi phát sinh ngoại lệ.
 - Phân trang bắt buộc ở tầng truy vấn dữ liệu (`Skip`/`Take` hoặc `OFFSET`/`FETCH`) cho các danh sách lớn; không tải toàn bộ bảng về bộ nhớ rồi mới cắt.
-- **Dữ liệu giả lập (Mock Data) & Ràng buộc cha - con:** Khi chưa có Database thật, tạm thời sử dụng Mock Data (cài đặt sau Interface/Repository để dễ chuyển sang DB thật), nhưng vẫn phải đảm bảo kiểm tra ràng buộc và bắt ngoại lệ giữa tầng cha - con (Referential Integrity): khi xóa bản ghi cha bắt buộc phải xóa đồng bộ toàn bộ bản ghi con liên quan (Cascade Delete) để tránh phát sinh dữ liệu mồ côi (Orphan Data).
+- **Ràng buộc cha - con & Xóa mềm (Restrict Delete & Soft Delete):** Không tự ý xóa đồng bộ (Cascade Delete) bản ghi cha cùng các bản ghi con. Trước khi xóa bản ghi cha, bắt buộc kiểm tra các bảng con liên kết và trạng thái chứng từ; nếu còn dữ liệu liên quan hoặc trạng thái không cho phép xóa, phải chặn lại và trả về thông báo lỗi chi tiết (nêu rõ đang vướng chứng từ/trạng thái nào). Ưu tiên xóa mềm (cập nhật trạng thái / cờ hoạt động) thay vì xóa vật lý (`DELETE`).
 
 ## 5. Xử lý lỗi, Logging & Bảo mật
 - Không nuốt lỗi (`catch (Exception) {}` rỗng). Bắt đúng loại ngoại lệ cụ thể hoặc ghi log kèm ngữ cảnh (`ILogger<T>`) trước khi ném lại hoặc trả mã lỗi chuẩn (`ProblemDetails`).

@@ -36,8 +36,8 @@ public class FeedMasterModel(FeedErpApiService feedApi, ILogger<FeedMasterModel>
 
     public async Task<IActionResult> OnPostDeleteSkuAsync(string sku)
     {
-        await feedApi.DeleteSkuAsync(sku, HttpContext.RequestAborted);
-        return new OkResult();
+        var kq = await feedApi.DeleteSkuAsync(sku, HttpContext.RequestAborted);
+        return kq.ThanhCong ? new OkResult() : BadRequest(kq.ThongBao);
     }
 
     public async Task<IActionResult> OnPostSaveCustomerAsync([FromBody] SaveCustomerReq req)
@@ -51,8 +51,8 @@ public class FeedMasterModel(FeedErpApiService feedApi, ILogger<FeedMasterModel>
 
     public async Task<IActionResult> OnPostDeleteCustomerAsync(string code)
     {
-        await feedApi.DeleteCustomerAsync(code, HttpContext.RequestAborted);
-        return new OkResult();
+        var kq = await feedApi.DeleteCustomerAsync(code, HttpContext.RequestAborted);
+        return kq.ThanhCong ? new OkResult() : BadRequest(kq.ThongBao);
     }
 
     public async Task<IActionResult> OnPostToggleLockAsync()
