@@ -9,6 +9,8 @@ services:
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
 
   - type: web
     name: corebiz-public
@@ -33,4 +35,3 @@ services:
         value: Production
       - key: AquaStoreApi__BaseUrl
         value: http://127.0.0.1:5103
-
