@@ -1,0 +1,79 @@
+@page
+@model CoreBiz.Erp.Web.Pages.ThungRacModel
+@{
+    ViewData["Title"] = "Thùng rác & Khôi phục dữ liệu";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="bi bi-trash3 text-danger me-2"></i>Thùng rác &amp; Khôi phục dữ liệu đã xóa mềm</h3>
+        <div class="text-muted small">Toàn bộ danh mục và chứng từ đã xóa mềm được lưu an toàn tại đây. Bấm <strong>Khôi phục</strong> để đưa dữ liệu hoạt động trở lại.</div>
+    </div>
+    <span class="badge bg-danger-subtle text-danger fs-6">Đang có: @Model.DanhSachDaXoa.Count bản ghi</span>
+</div>
+
+<div class="card erp-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 190px;">Phân hệ</th>
+                    <th style="width: 180px;">Mã bản ghi</th>
+                    <th>Tên hiển thị</th>
+                    <th>Ghi chú</th>
+                    <th class="text-end" style="width: 140px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.DanhSachDaXoa.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4"><i class="bi bi-check-circle text-success me-1"></i>Thùng rác trống — chưa có bản ghi nào bị xóa mềm.</td></tr>
+                }
+                else
+                {
+                    foreach (var muc in Model.DanhSachDaXoa)
+                    {
+                        <tr>
+                            <td><span class="badge bg-secondary-subtle text-secondary">@muc.TenPhanHe</span></td>
+                            <td class="fw-bold font-monospace text-primary">@muc.MaBanGhi</td>
+                            <td class="fw-semibold">@muc.TenHienThi</td>
+                            <td class="text-muted">@muc.GhiChu</td>
+                            <td class="text-end">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-success rounded-pill px-3 nut-khoi-phuc"
+                                        data-loai="@muc.LoaiBang"
+                                        data-ma="@muc.MaBanGhi"
+                                        data-ten="@muc.TenHienThi">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Khôi phục
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    $('.nut-khoi-phuc').on('click', function () {
+        const $nut = $(this);
+        const loaiBang = $nut.data('loai');
+        const maBanGhi = $nut.data('ma');
+        const tenHienThi = $nut.data('ten');
+
+        hoiXacNhan(
+            'Khôi phục bản ghi?',
+            'Đưa "' + maBanGhi + ' — ' + tenHienThi + '" hoạt động trở lại?',
+            function () {
+                const url = '/ThungRac?handler=KhoiPhuc&loaiBang=' + encodeURIComponent(loaiBang) + '&maBanGhi=' + encodeURIComponent(maBanGhi);
+                goiPost(url, function () {
+                    thongBaoVaTaiLai('Đã khôi phục "' + maBanGhi + '" thành công!');
+                });
+            }
+        );
+    });
+</script>
+}
+

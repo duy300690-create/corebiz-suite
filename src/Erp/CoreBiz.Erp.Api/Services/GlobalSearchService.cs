@@ -1,89 +1,317 @@
+using CoreBiz.Erp.Api.Data;
 using CoreBiz.Erp.Api.Interfaces;
 using CoreBiz.Shared.Contracts.Erp;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoreBiz.Erp.Api.Services;
 
-public class GlobalSearchService(
-    IProductService productService,
-    ISalesOrderService salesOrderService,
-    ICustomerService customerService,
-    IProductionService productionService,
-    IPurchasingService purchasingService,
-    IAccountingService accountingService,
-    IHrService hrService,
-    IPayrollService payrollService,
-    ITradeDossierService tradeDossierService,
-    IInvoiceService invoiceService) : IGlobalSearchService
+/// <summary>
+/// Tra cứu mã nhanh tối ưu hiệu năng: đẩy toàn bộ điều kiện WHERE (ILIKE) và LIMIT (Take) xuống PostgreSQL,
+/// chỉ đọc tối đa vài dòng mỗi màn hình, không bao giờ tải toàn bộ bảng lên RAM.
+/// </summary>
+public class GlobalSearchService(ErpDbContext db) : IGlobalSearchService
 {
-    public async Task<IReadOnlyList<GlobalCodeSearchResultDto>> SearchByCodeAsync(string keyword, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<GlobalCodeSearchResultDto>> SearchByCodeAsync(
+        string? keyword,
+        string? nhomManHinh = null,
+        CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (string.IsNullOrWhiteSpace(keyword)) return [];
+        var q = (keyword ?? string.Empty).Trim();
+        var coTuKhoa = !string.IsNullOrWhiteSpace(q);
+        var pattern = $"%{q}%";
+        var nhom = (nhomManHinh ?? string.Empty).Trim();
+        var locTheoNhom = !string.IsNullOrWhiteSpace(nhom);
 
-        var q = keyword.Trim();
-        var results = new List<(int Rank, GlobalCodeSearchResultDto Item)>();
+        // Nếu chọn riêng 1 màn hình thì trả nhiều hơn (20 dòng); nếu quét tất cả thì mỗi bảng tối đa 5 dòng (hoặc 4 khi chưa gõ)
+        var gioiHan = locTheoNhom ? 20 : (coTuKhoa ? 6 : 4);
+        var ketQua = new List<GlobalCodeSearchResultDto>();
 
-        void AddIfMatch(string code, string module, string title, string subtitle, string route)
+        bool CanQuet(string maNhom) => !locTheoNhom || nhom.Equals(maNhom, StringComparison.OrdinalIgnoreCase);
+
+        // 1. Đơn vị tính
+        if (CanQuet("DVT"))
         {
-            var rank = GetMatchRank(code, title, q);
-            if (rank < int.MaxValue)
-            {
-                results.Add((rank, new GlobalCodeSearchResultDto
+            var query = db.DonViTinh.AsNoTracking().Where(x => x.DangHoatDong);
+            if (coTuKhoa)
+                query = query.Where(x => EF.Functions.ILike(x.MaDvt, pattern) || EF.Functions.ILike(x.TenDvt, pattern));
+
+            var items = await query.OrderBy(x => x.MaDvt).Take(gioiHan)
+                .Select(u => new GlobalCodeSearchResultDto
                 {
-                    Code = code,
-                    ModuleName = module,
-                    Title = title,
-                    Subtitle = subtitle,
-                    Route = route
-                }));
-            }
+                    Code = u.MaDvt,
+                    ModuleName = "1. Đơn vị tính & Loại SP (ĐVT)",
+                    Title = u.TenDvt,
+                    Subtitle = $"1 {u.MaDvt} = {u.HeSoQuyDoi:0.###} {u.MaDvtCoSo}" + (string.IsNullOrEmpty(u.DienGiai) ? "" : $" • {u.DienGiai}"),
+                    Route = $"/SmeUnitsCategories?code={Uri.EscapeDataString(u.MaDvt)}"
+                }).ToListAsync(cancellationToken);
+            ketQua.AddRange(items);
         }
 
-        foreach (var p in await productService.GetAllAsync(cancellationToken))
-            AddIfMatch(p.Sku, "Sản phẩm", p.Name, $"{p.Category} • {p.SalePrice:N0} đ", $"/Products?code={Uri.EscapeDataString(p.Sku)}");
+        // 2. Loại sản phẩm
+        if (CanQuet("LOAISP"))
+        {
+            var query = db.LoaiSanPham.AsNoTracking().Where(x => x.DangHoatDong);
+            if (coTuKhoa)
+                query = query.Where(x => EF.Functions.ILike(x.MaLoai, pattern) || EF.Functions.ILike(x.TenLoai, pattern));
 
-        foreach (var o in await salesOrderService.GetAllAsync(cancellationToken))
-            AddIfMatch(o.OrderCode, "Đơn bán hàng", o.CustomerName, $"{o.TotalAmount:N0} đ • {o.Status}", $"/SalesOrders?code={Uri.EscapeDataString(o.OrderCode)}");
+            var items = await query.OrderBy(x => x.MaLoai).Take(gioiHan)
+                .Select(c => new GlobalCodeSearchResultDto
+                {
+                    Code = c.MaLoai,
+                    ModuleName = "1. Đơn vị tính & Loại SP (Loại SP)",
+                    Title = c.TenLoai,
+                    Subtitle = $"ĐVT mặc định: {c.DvtMacDinh}" + (string.IsNullOrEmpty(c.MoTa) ? "" : $" • {c.MoTa}"),
+                    Route = $"/SmeUnitsCategories?code={Uri.EscapeDataString(c.MaLoai)}"
+                }).ToListAsync(cancellationToken);
+            ketQua.AddRange(items);
+        }
 
-        foreach (var c in await customerService.GetAllAsync(cancellationToken))
-            AddIfMatch(c.CustomerCode, "Khách hàng", c.CompanyName, $"{c.ContactPerson} • {c.Phone}", $"/Customers?code={Uri.EscapeDataString(c.CustomerCode)}");
+        // 3. Sản phẩm & Giá bán
+        if (CanQuet("SANPHAM"))
+        {
+            var query = db.SanPhamThucAn.AsNoTracking().Where(x => x.DangHoatDong);
+            if (coTuKhoa)
+                query = query.Where(x =>
+                    EF.Functions.ILike(x.MaSanPham, pattern) ||
+                    EF.Functions.ILike(x.TenSanPham, pattern) ||
+                    EF.Functions.ILike(x.ThuongHieu, pattern));
 
-        foreach (var prod in await productionService.GetAllAsync(cancellationToken))
-            AddIfMatch(prod.OrderCode, "Sản xuất", prod.ProductName, $"{prod.Workshop} • {prod.Status}", $"/Production?code={Uri.EscapeDataString(prod.OrderCode)}");
+            var rows = await query.OrderBy(x => x.MaSanPham).Take(gioiHan)
+                .Select(s => new { s.MaSanPham, s.TenSanPham, s.ThuongHieu, s.DoiTuongNuoi, s.GiaBan, s.DonViTinh })
+                .ToListAsync(cancellationToken);
 
-        foreach (var po in await purchasingService.GetOrdersAsync(cancellationToken))
-            AddIfMatch(po.PoCode, "Mua hàng (PO)", po.SupplierName, $"{po.TotalAmount:N0} đ • {po.Status}", $"/Purchasing?code={Uri.EscapeDataString(po.PoCode)}");
+            ketQua.AddRange(rows.Select(s => new GlobalCodeSearchResultDto
+            {
+                Code = s.MaSanPham,
+                ModuleName = "2. Sản phẩm & Giá bán",
+                Title = s.TenSanPham,
+                Subtitle = $"{s.ThuongHieu} • {s.DoiTuongNuoi} • Giá bán: {s.GiaBan:N0} VND/{s.DonViTinh}",
+                Route = $"/FeedMaster?code={Uri.EscapeDataString(s.MaSanPham)}"
+            }));
+        }
 
-        foreach (var v in await accountingService.GetAllAsync(cancellationToken))
-            AddIfMatch(v.VoucherCode, "Kế toán", $"{v.Type}: {v.Description}", $"{v.Amount:N0} đ • {v.Status}", $"/Accounting?code={Uri.EscapeDataString(v.VoucherCode)}");
+        // 4. Nhà cung cấp
+        if (CanQuet("NCC"))
+        {
+            var query = db.NhaCungCap.AsNoTracking().Where(x => x.DangHoatDong);
+            if (coTuKhoa)
+                query = query.Where(x =>
+                    EF.Functions.ILike(x.MaNcc, pattern) ||
+                    EF.Functions.ILike(x.TenCongTy, pattern) ||
+                    EF.Functions.ILike(x.SoHopDong, pattern));
 
-        foreach (var e in await hrService.GetAllAsync(cancellationToken))
-            AddIfMatch(e.EmployeeCode, "Nhân sự", e.FullName, $"{e.Department} • {e.Position}", $"/Hr?code={Uri.EscapeDataString(e.EmployeeCode)}");
+            var rows = await query.OrderBy(x => x.MaNcc).Take(gioiHan)
+                .Select(s => new { s.MaNcc, s.TenCongTy, s.SoHopDong, s.NoPhaiTra })
+                .ToListAsync(cancellationToken);
 
-        foreach (var pay in await payrollService.GetAllAsync(cancellationToken))
-            AddIfMatch(pay.PayrollCode, "Tiền lương", pay.EmployeeName, $"Kỳ {pay.Period} • {pay.NetSalary:N0} đ", $"/Payroll?code={Uri.EscapeDataString(pay.PayrollCode)}");
+            ketQua.AddRange(rows.Select(s => new GlobalCodeSearchResultDto
+            {
+                Code = s.MaNcc,
+                ModuleName = "3. Đối tác — Nhà cung cấp (NCC)",
+                Title = s.TenCongTy,
+                Subtitle = $"HĐ: {(string.IsNullOrWhiteSpace(s.SoHopDong) ? "—" : s.SoHopDong)} • Nợ phải trả: {s.NoPhaiTra:N0} VND",
+                Route = $"/SmePartners?code={Uri.EscapeDataString(s.MaNcc)}&tab=tabNhaCungCap"
+            }));
+        }
 
-        foreach (var d in await tradeDossierService.GetAllAsync(cancellationToken))
-            AddIfMatch(d.DossierCode, "Hồ sơ mua bán", d.Title, $"{d.PartnerName} • {d.GrandTotal:N0} đ", $"/TradeDossiers?code={Uri.EscapeDataString(d.DossierCode)}");
+        // 5. Khách hàng
+        if (CanQuet("KHACHHANG"))
+        {
+            var query = db.KhachHangPhanPhoi.AsNoTracking().AsQueryable();
+            if (coTuKhoa)
+                query = query.Where(x =>
+                    EF.Functions.ILike(x.MaKhachHang, pattern) ||
+                    EF.Functions.ILike(x.TenKhachHang, pattern) ||
+                    EF.Functions.ILike(x.SoZalo, pattern));
 
-        foreach (var inv in await invoiceService.GetAllAsync(cancellationToken: cancellationToken))
-            AddIfMatch(inv.InvoiceCode, "Hóa đơn", inv.CustomerName, $"{inv.InvoiceDate:dd/MM/yyyy} • {inv.TotalAmount:N0} đ", $"/Invoices?code={Uri.EscapeDataString(inv.InvoiceCode)}");
+            var rows = await query.OrderBy(x => x.MaKhachHang).Take(gioiHan)
+                .Select(c => new { c.MaKhachHang, c.TenKhachHang, c.NhomKhachHang, c.TuyenBanHang, c.CongNoHienTai })
+                .ToListAsync(cancellationToken);
 
-        return results
-            .OrderBy(r => r.Rank)
-            .ThenBy(r => r.Item.Code, StringComparer.OrdinalIgnoreCase)
-            .Take(20)
-            .Select(r => r.Item)
-            .ToList();
-    }
+            ketQua.AddRange(rows.Select(c => new GlobalCodeSearchResultDto
+            {
+                Code = c.MaKhachHang,
+                ModuleName = "3. Đối tác — Khách hàng",
+                Title = c.TenKhachHang,
+                Subtitle = $"{c.NhomKhachHang} • Tuyến: {c.TuyenBanHang} • Công nợ: {c.CongNoHienTai:N0} VND",
+                Route = $"/SmePartners?code={Uri.EscapeDataString(c.MaKhachHang)}&tab=tabKhachHang"
+            }));
+        }
 
-    private static int GetMatchRank(string code, string title, string query)
-    {
-        if (code.Equals(query, StringComparison.OrdinalIgnoreCase)) return 0;
-        if (code.StartsWith(query, StringComparison.OrdinalIgnoreCase)) return 1;
-        if (code.Contains(query, StringComparison.OrdinalIgnoreCase)) return 2;
-        if (title.Contains(query, StringComparison.OrdinalIgnoreCase)) return 3;
-        return int.MaxValue;
+        // 6. Công ty vận tải
+        if (CanQuet("VANTAI"))
+        {
+            var query = db.CongTyVanTai.AsNoTracking().Where(x => x.DangHoatDong);
+            if (coTuKhoa)
+                query = query.Where(x =>
+                    EF.Functions.ILike(x.MaVanTai, pattern) ||
+                    EF.Functions.ILike(x.TenCongTy, pattern) ||
+                    EF.Functions.ILike(x.BienSoXe, pattern));
+
+            var rows = await query.OrderBy(x => x.MaVanTai).Take(gioiHan)
+                .Select(v => new { v.MaVanTai, v.TenCongTy, v.BienSoXe, v.TuyenChinh })
+                .ToListAsync(cancellationToken);
+
+            ketQua.AddRange(rows.Select(v => new GlobalCodeSearchResultDto
+            {
+                Code = v.MaVanTai,
+                ModuleName = "3. Đối tác — Công ty vận tải",
+                Title = v.TenCongTy,
+                Subtitle = $"Xe: {v.BienSoXe} • Tuyến: {v.TuyenChinh}",
+                Route = $"/SmePartners?code={Uri.EscapeDataString(v.MaVanTai)}&tab=tabVanTai"
+            }));
+        }
+
+        // 7. Phiếu nhập kho
+        if (CanQuet("PHIEUNHAP"))
+        {
+            var query = db.PhieuNhapKho.AsNoTracking().Where(x => x.TrangThaiKho != "Đã xóa");
+            if (coTuKhoa)
+                query = query.Where(x =>
+                    EF.Functions.ILike(x.MaPhieuNhap, pattern) ||
+                    EF.Functions.ILike(x.TenNcc, pattern) ||
+                    EF.Functions.ILike(x.SoHoaDon, pattern));
+
+            var rows = await query.OrderByDescending(x => x.NgayNhap).Take(gioiHan)
+                .Select(p => new { p.MaPhieuNhap, p.TenNcc, p.NgayNhap, p.TrangThaiThanhToan, p.MaKho })
+                .ToListAsync(cancellationToken);
+
+            ketQua.AddRange(rows.Select(p => new GlobalCodeSearchResultDto
+            {
+                Code = p.MaPhieuNhap,
+                ModuleName = "4. Nhập hàng về kho",
+                Title = p.TenNcc,
+                Subtitle = $"{p.NgayNhap:dd/MM/yyyy} • Kho {p.MaKho} • {p.TrangThaiThanhToan}",
+                Route = $"/SmeInbound?code={Uri.EscapeDataString(p.MaPhieuNhap)}"
+            }));
+        }
+
+        // 8. Lô tồn kho (FEFO)
+        if (CanQuet("TONKHO"))
+        {
+            var query = db.LoTonKho.AsNoTracking().AsQueryable();
+            if (coTuKhoa)
+                query = query.Where(x =>
+                    EF.Functions.ILike(x.MaLo, pattern) ||
+                    EF.Functions.ILike(x.MaSanPham, pattern) ||
+                    EF.Functions.ILike(x.TenSanPham, pattern));
+
+            var rows = await query.OrderBy(x => x.HanSuDung).Take(gioiHan)
+                .Select(l => new { l.MaLo, l.MaKho, l.MaSanPham, l.TenSanPham, l.SoLuongBao, l.HanSuDung })
+                .ToListAsync(cancellationToken);
+
+            ketQua.AddRange(rows.Select(l => new GlobalCodeSearchResultDto
+            {
+                Code = l.MaLo,
+                ModuleName = "5. Tồn kho & Hạn sử dụng",
+                Title = $"{l.MaSanPham} — {l.TenSanPham}",
+                Subtitle = $"Kho {l.MaKho} • Tồn: {l.SoLuongBao} bao • HSD: {l.HanSuDung:dd/MM/yyyy}",
+                Route = $"/FeedInventory?code={Uri.EscapeDataString(l.MaLo)}"
+            }));
+        }
+
+        // 9. Đơn bán hàng
+        if (CanQuet("DONHANG"))
+        {
+            var query = db.DonBanHang.AsNoTracking().Where(x => x.TrangThai != "Đã xóa");
+            if (coTuKhoa)
+                query = query.Where(x =>
+                    EF.Functions.ILike(x.MaDonHang, pattern) ||
+                    EF.Functions.ILike(x.TenKhachHang, pattern) ||
+                    EF.Functions.ILike(x.MaKhachHang, pattern));
+
+            var rows = await query.OrderByDescending(x => x.NgayDatHang).Take(gioiHan)
+                .Select(o => new { o.MaDonHang, o.TenKhachHang, o.NgayDatHang, o.TrangThai, o.LoaiDonHang })
+                .ToListAsync(cancellationToken);
+
+            ketQua.AddRange(rows.Select(o => new GlobalCodeSearchResultDto
+            {
+                Code = o.MaDonHang,
+                ModuleName = "6. Bán hàng & Xuất kho",
+                Title = o.TenKhachHang,
+                Subtitle = $"{o.NgayDatHang:dd/MM/yyyy} • {o.LoaiDonHang} • {o.TrangThai}",
+                Route = $"/FeedOrders?code={Uri.EscapeDataString(o.MaDonHang)}"
+            }));
+        }
+
+        // 10. Hóa đơn Nhập / Xuất
+        if (CanQuet("HOADON"))
+        {
+            var query = db.HoaDonMuaBan.AsNoTracking().AsQueryable();
+            if (coTuKhoa)
+                query = query.Where(x =>
+                    EF.Functions.ILike(x.SoHoaDon, pattern) ||
+                    EF.Functions.ILike(x.TenDoiTac, pattern) ||
+                    EF.Functions.ILike(x.MaChungTuGoc, pattern));
+
+            var rows = await query.OrderByDescending(x => x.NgayHoaDon).Take(gioiHan)
+                .Select(h => new { h.SoHoaDon, h.LoaiHoaDon, h.NgayHoaDon, h.TenDoiTac, h.TienHang, h.PhiVanTai, h.DaThanhToan })
+                .ToListAsync(cancellationToken);
+
+            ketQua.AddRange(rows.Select(h =>
+            {
+                var tong = h.TienHang + h.PhiVanTai;
+                var tt = h.DaThanhToan <= 0 ? "Chưa thanh toán" : h.DaThanhToan >= tong ? "Đã thanh toán" : "Thanh toán một phần";
+                return new GlobalCodeSearchResultDto
+                {
+                    Code = h.SoHoaDon,
+                    ModuleName = "7. Hóa đơn Nhập / Xuất",
+                    Title = h.TenDoiTac,
+                    Subtitle = $"{h.LoaiHoaDon} • {h.NgayHoaDon:dd/MM/yyyy} • Tổng: {tong:N0} VND • {tt}",
+                    Route = $"/SmeInvoices?code={Uri.EscapeDataString(h.SoHoaDon)}"
+                };
+            }));
+        }
+
+        // 11. Chuyến xe giao hàng
+        if (CanQuet("CHUYENXE"))
+        {
+            var query = db.ChuyenXeGiaoHang.AsNoTracking().Where(x => x.TrangThai != "Đã xóa");
+            if (coTuKhoa)
+                query = query.Where(x =>
+                    EF.Functions.ILike(x.MaChuyenXe, pattern) ||
+                    EF.Functions.ILike(x.BienSoXe, pattern) ||
+                    EF.Functions.ILike(x.TenTaiXe, pattern) ||
+                    EF.Functions.ILike(x.DanhSachMaDonHang, pattern));
+
+            var rows = await query.OrderByDescending(x => x.NgayGiaoHang).Take(gioiHan)
+                .Select(t => new { t.MaChuyenXe, t.BienSoXe, t.TenTaiXe, t.TuyenDuong, t.DanhSachMaDonHang, t.TrangThai })
+                .ToListAsync(cancellationToken);
+
+            ketQua.AddRange(rows.Select(t => new GlobalCodeSearchResultDto
+            {
+                Code = t.MaChuyenXe,
+                ModuleName = "8. Điều phối & Phí vận tải",
+                Title = t.TuyenDuong,
+                Subtitle = $"{t.BienSoXe} • {t.TenTaiXe} • Đơn: {(string.IsNullOrWhiteSpace(t.DanhSachMaDonHang) ? "—" : t.DanhSachMaDonHang)} • {t.TrangThai}",
+                Route = $"/FeedLogistics?code={Uri.EscapeDataString(t.MaChuyenXe)}"
+            }));
+        }
+
+        // 12. Phiếu thu hộ COD
+        if (CanQuet("COD"))
+        {
+            var query = db.PhieuThuHoCod.AsNoTracking().Where(x => x.TrangThai != "Đã xóa");
+            if (coTuKhoa)
+                query = query.Where(x =>
+                    EF.Functions.ILike(x.MaPhieuCod, pattern) ||
+                    EF.Functions.ILike(x.MaDonHang, pattern) ||
+                    EF.Functions.ILike(x.TenKhachHang, pattern));
+
+            var rows = await query.OrderByDescending(x => x.ThoiGianThu).Take(gioiHan)
+                .Select(c => new { c.MaPhieuCod, c.MaDonHang, c.TenKhachHang, c.SoTien, c.TrangThai })
+                .ToListAsync(cancellationToken);
+
+            ketQua.AddRange(rows.Select(c => new GlobalCodeSearchResultDto
+            {
+                Code = c.MaPhieuCod,
+                ModuleName = "9. Công nợ & Thu hộ COD",
+                Title = c.TenKhachHang,
+                Subtitle = $"Đơn: {(string.IsNullOrWhiteSpace(c.MaDonHang) ? "—" : c.MaDonHang)} • {c.SoTien:N0} VND • {c.TrangThai}",
+                Route = $"/FeedDebtCod?code={Uri.EscapeDataString(c.MaPhieuCod)}"
+            }));
+        }
+
+        return ketQua;
     }
 }
-

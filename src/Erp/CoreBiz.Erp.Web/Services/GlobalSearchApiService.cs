@@ -5,11 +5,11 @@ namespace CoreBiz.Erp.Web.Services;
 
 public class GlobalSearchApiService(HttpClient httpClient)
 {
-    public async Task<List<GlobalCodeSearchResultDto>> SearchByCodeAsync(string code, CancellationToken cancellationToken = default)
+    public async Task<List<GlobalCodeSearchResultDto>> SearchByCodeAsync(string? code, string? nhom = null, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(code)) return [];
-
-        var url = $"api/search?code={Uri.EscapeDataString(code.Trim())}";
+        var query = string.IsNullOrWhiteSpace(code) ? string.Empty : Uri.EscapeDataString(code.Trim());
+        var group = string.IsNullOrWhiteSpace(nhom) ? string.Empty : Uri.EscapeDataString(nhom.Trim());
+        var url = $"api/search?code={query}&nhom={group}";
         var items = await httpClient.GetFromJsonAsync<List<GlobalCodeSearchResultDto>>(url, cancellationToken);
         return items ?? [];
     }

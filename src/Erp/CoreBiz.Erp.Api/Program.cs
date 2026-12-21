@@ -27,6 +27,7 @@ builder.Services.AddScoped<IErpDataSeeder, ErpDataSeeder>();
 builder.Services.AddSingleton<IAuditLogService, EfAuditLogService>();
 builder.Services.AddScoped<IFeedDistributionService, EfFeedDistributionService>();
 builder.Services.AddScoped<ISmeTradeService, EfSmeTradeService>();
+builder.Services.AddScoped<ITienIchHeThongService, EfTienIchHeThongService>();
 
 // Các module ERP Core mở rộng (dùng chung Interface -> Service)
 builder.Services.AddSingleton<IAccountingService, AccountingService>();
@@ -39,7 +40,7 @@ builder.Services.AddSingleton<ICustomerService, CustomerService>();
 builder.Services.AddSingleton<IPurchasingService, PurchasingService>();
 builder.Services.AddSingleton<ITradeDossierService, TradeDossierService>();
 builder.Services.AddSingleton<IInvoiceService, InvoiceService>();
-builder.Services.AddSingleton<IGlobalSearchService, GlobalSearchService>();
+builder.Services.AddScoped<IGlobalSearchService, GlobalSearchService>();
 
 var app = builder.Build();
 

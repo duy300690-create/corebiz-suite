@@ -57,16 +57,17 @@
     </div>
 
     <div class="table-responsive mb-3">
-        <table class="table table-bordered table-sm align-middle small mb-0">
+        <table class="table table-bordered table-sm align-middle small mb-0" data-no-filter="true">
             <thead class="table-light">
                 <tr>
-                    <th style="width:32%;">@T["Feed.Orders.ColItem"]</th>
-                    <th style="width:11%;">@T["Feed.Orders.ColBags"]</th>
-                    <th style="width:10%;">@T["Feed.Orders.ColTons"]</th>
+                    <th style="width:30%;">@T["Feed.Orders.ColItem"]</th>
+                    <th style="width:10%;">@T["Feed.Orders.ColBags"]</th>
+                    <th style="width:9%;">@T["Feed.Orders.ColTons"]</th>
                     <th style="width:14%;">@T["Feed.Orders.ColPrice"]</th>
                     <th style="width:12%;">@T["Feed.Orders.ColDisc"]</th>
-                    <th style="width:9%;" class="text-center">@T["Feed.Orders.ColGift"]</th>
+                    <th style="width:8%;" class="text-center">@T["Feed.Orders.ColGift"]</th>
                     <th style="width:12%;" class="text-end">@T["Feed.Orders.ColTotal"]</th>
+                    <th style="width:5%;" class="text-center">Xóa</th>
                 </tr>
             </thead>
             <tbody id="orderLinesBody">
@@ -97,6 +98,11 @@
                     </td>
                     <td class="text-center"><input type="checkbox" class="form-check-input line-gift" /></td>
                     <td class="text-end text-nowrap fw-bold line-total">24.400.000 VND</td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 nut-xoa-dong-don" title="Xóa dòng hàng này">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
                 </tr>
             </tbody>
         </table>
@@ -237,6 +243,14 @@
         const $clone = $('#orderLinesBody tr.order-line:first').clone();
         $clone.find('.line-qty').val(10); $clone.find('.line-gift').prop('checked', false);
         $('#orderLinesBody').append($clone); tinhLaiLuoiDon();
+    });
+    $(document).on('click', '.nut-xoa-dong-don', function () {
+        if ($('#orderLinesBody tr.order-line').length <= 1) {
+            thongBaoNhanh('Đơn hàng cần có ít nhất 1 dòng sản phẩm.', 'warning');
+            return;
+        }
+        $(this).closest('tr.order-line').remove();
+        tinhLaiLuoiDon();
     });
     $('#btnSubmitOrder').on('click', function () {
         const lines = [];
